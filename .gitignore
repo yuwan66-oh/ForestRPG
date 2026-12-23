@@ -1,0 +1,31 @@
+# Godot 4 keeps the imported cache locally. Track import options and UIDs.
+.godot/
+!*.import
+!*.uid
+/export_credentials.cfg
+/override.cfg
+
+# Local exhibition, comparison tools and third-party working tree.
+/showcase.html
+/tools/nb3-pixel-character-craft/
+
+# Keep only root test sources. This also excludes every generated directory,
+# including checks/arena/, checks/journey/, checks/six/ and checks/stag/.
+/checks/*
+!/checks/.gdignore
+!/checks/*.gd
+!/checks/*.py
+!/checks/*.ps1
+
+# Recordings, packaged builds and transient local files.
+*.mp4
+*.zip
+*.log
+*.blend[0-9]*
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+Thumbs.db
+.DS_Store

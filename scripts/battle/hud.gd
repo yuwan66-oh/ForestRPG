@@ -1,0 +1,555 @@
+extends Control
+## All coordinates are logical 1280 x 720 viewport points, shared by painting
+## and hit testing. Control receives Godot's already scaled local mouse events.
+signal choose(index:int)
+signal boost_requested
+signal cancel_requested
+signal finish(retry:bool)
+signal cursor_sound
+
+const GOLD=Color("f1cf8a")
+const INK=Color("09151df5")
+const PAPER=Color("fff3d8")
+const MUTE=Color("abc0c2")
+const SEA=Color("87f4e0")
+const RED=Color("fd867c")
+const COLORS=[Color("ffdc9c"),Color("ff925e"),Color("ffedac"),Color("74e9bc")]
+const BOOST_RECT=Rect2(1092,599,162,91)
+const RESULT_ACTIONS=[Rect2(381,424,247,54),Rect2(652,424,247,54)]
+const ITEM_BUTTON=Rect2(852,551,144,41)
+const ULT_BUTTON=Rect2(1006,551,247,41)
+const PACE=Rect2(583,20,114,36)
+const OPTIONS=[Rect2(791,208,439,60),Rect2(791,276,439,60)]
+const FOOD=[preload("res://assets/ui/bread.png"),preload("res://assets/ui/dew.png")]
+var inventory:=false
+var selection:=0
+var hover_tool:=-1
+var speed:=1.
+var rules
+var active := false
+var cursor := 0
+var result_cursor := 0
+var outcome := ""
+var result_age := 0.0
+var current_enemy := false
+var message := ""
+var badge := ""
+var banner := ""
+var banner_alpha := 0.0
+var border := 0.0
+var reveal_scale := [1.0,1.0,1.0]
+var turning := [false,false,false]
+var pulse := 0.0
+var cinematic := 0.0
+var font := SystemFont.new()
+var display := SystemFont.new()
+var number := SystemFont.new()
+var floats := []
+var hover_boost := false
+var title_tween: Tween
+var warn_time := 0.0
+
+func _ready():
+    font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","SimHei"])
+    display.font_names=PackedStringArray(["STZhongsong","SimSun","Noto Serif CJK SC"])
+    number.font_names=PackedStringArray(["Georgia","Cambria","Times New Roman"])
+    number.font_weight=700
+    texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+    mouse_filter=Control.MOUSE_FILTER_STOP
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _process(delta):
+    pulse+=delta
+    if outcome!="":result_age+=delta/Engine.time_scale
+    border=max(0.0,border-delta*1.22)
+    warn_time=max(0.0,warn_time-delta)
+    for f in floats: f.t+=delta
+    while floats.size() and floats[0].t>1.02: floats.pop_front()
+    queue_redraw()
+
+func card(i:int) -> Rect2:
+    return Rect2(352+i*184,599,176,91)
+
+func select(index:int):
+    if outcome!="":
+        if result_cursor!=index:
+            result_cursor=index
+            cursor_sound.emit()
+    elif index!=cursor:
+        cursor=index
+        cursor_sound.emit()
+        warn_time=0.0
+
+func switch_pace():
+    speed=1.65 if speed==1. else 1.
+    Engine.time_scale=speed
+    cursor_sound.emit()
+
+func _exit_tree():
+    Engine.time_scale=1.
+
+func open_bag():
+    inventory=not inventory
+    warn_time=0.
+    selection=0
+    if rules.reason(rules.BREAD)!="" and rules.reason(rules.DEW)=="":selection=1
+    cursor_sound.emit()
+
+func select_item(i):
+    if i==selection:return
+    selection=i
+    warn_time=0.
+    cursor_sound.emit()
+
+func _gui_input(e):
+    if not active or get_node("/root/Travel").busy: return
+    var clicked=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
+    if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_RIGHT and outcome=="":
+        if inventory:
+            open_bag()
+            return
+        cancel_requested.emit()
+        return
+    if not (clicked or e is InputEventMouseMotion):return
+    var hand=false
+    hover_boost=false
+    hover_tool=-1
+    if outcome!="":
+        for i in 2:
+            if RESULT_ACTIONS[i].has_point(e.position):
+                hand=true
+                select(i)
+                if clicked:finish.emit(i==0)
+    elif PACE.has_point(e.position):
+        hand=true
+        hover_tool=2
+        if clicked:switch_pace()
+    elif ITEM_BUTTON.has_point(e.position):
+        hand=true
+        hover_tool=0
+        if clicked:open_bag()
+    elif inventory:
+        for i in 2:
+            if OPTIONS[i].has_point(e.position):
+                hand=true
+                select_item(i)
+                if clicked:choose.emit(rules.BREAD+i)
+        if clicked and not hand:open_bag()
+    elif ULT_BUTTON.has_point(e.position):
+        hand=true
+        hover_tool=1
+        if clicked:choose.emit(rules.DAWN)
+    else:
+        if BOOST_RECT.has_point(e.position):
+            hand=true
+            hover_boost=true
+            if clicked:boost_requested.emit()
+        for i in 4:
+            if card(i).has_point(e.position):
+                hand=true
+                select(i)
+                if clicked:choose.emit(i)
+    mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if hand else Control.CURSOR_ARROW
+
+func _unhandled_key_input(e):
+    if not active or get_node("/root/Travel").busy or not e.pressed or e.echo: return
+    var k=e.keycode
+    var back=k in [KEY_LEFT,KEY_UP,KEY_A,KEY_W]
+    var forward=k in [KEY_RIGHT,KEY_DOWN,KEY_D,KEY_S]
+    var confirm=k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]
+    if outcome!="":
+        if back or forward: select(1-result_cursor)
+        elif confirm: finish.emit(result_cursor==0)
+        elif k==KEY_R: finish.emit(true)
+        elif k==KEY_ESCAPE: finish.emit(false)
+        else: return
+    elif k==KEY_F:switch_pace()
+    elif k in [KEY_I,KEY_5]:open_bag()
+    elif inventory:
+        if back or forward:select_item(1-selection)
+        elif k in [KEY_ESCAPE,KEY_BACKSPACE]:open_bag()
+        elif k in [KEY_1,KEY_2]:
+            select_item(k-KEY_1)
+            choose.emit(rules.BREAD+selection)
+        elif confirm or k==KEY_E:choose.emit(rules.BREAD+selection)
+    elif k in [KEY_Q,KEY_6]:choose.emit(rules.DAWN)
+    elif k==KEY_E: boost_requested.emit()
+    elif k in [KEY_ESCAPE,KEY_BACKSPACE]: cancel_requested.emit()
+    elif back or forward:
+        hover_boost=false
+        select(posmod(cursor+(-1 if back else 1),4))
+    elif k>=KEY_1 and k<=KEY_4:
+        select(k-KEY_1)
+        choose.emit(cursor)
+    elif confirm: choose.emit(cursor)
+    else: return
+    get_viewport().set_input_as_handled()
+
+func announce(text:String, duration:float):
+    if title_tween and title_tween.is_valid():title_tween.kill()
+    banner=text
+    banner_alpha=0
+    title_tween=create_tween()
+    title_tween.tween_property(self,"banner_alpha",1.0,.11)
+    title_tween.tween_interval(duration)
+    title_tween.tween_property(self,"banner_alpha",0.0,.24)
+
+func popup(text:String,where:Vector2,color:Color,large:=false,note:=""):
+    floats.append({"text":text,"pos":where,"color":color,"large":large,"t":0.0,"note":note})
+
+func warn(text:String):
+    message=text
+    warn_time=1.45
+
+func flip(i:int):
+    turning[i]=true
+    var t=create_tween()
+    t.tween_method(func(x):reveal_scale[i]=x,1.0,.03,.088)
+    t.tween_callback(func():turning[i]=false)
+    t.tween_method(func(x):reveal_scale[i]=x,.03,1.0,.29).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func label(text:String,x:float,y:float,sz:int,color:Color=PAPER,face:Font=null,align:=0):
+    var f=font if face==null else face
+    var w=f.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
+    var pos=Vector2(round(x-w*align*.5),round(y))
+    draw_string_outline(f,pos,text,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,3,Color(0,0,0,.52*color.a))
+    draw_string(f,pos,text,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,color)
+
+func line(a:Vector2,b:Vector2,c:Color,w:=1.0):
+    draw_line(a,b,c,w,true)
+
+func path(points:Array,c:Color,w:=1.5):
+    draw_polyline(PackedVector2Array(points),c,w,true)
+
+func diamond(p:Vector2,r:float,c:Color,fill:=true):
+    var pts=PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r,p+Vector2.UP*r])
+    if fill: draw_colored_polygon(pts,c)
+    else:draw_polyline(pts,c,1.5,true)
+
+func plate(rect:Rect2,c:Color,edge:Color,cut:=9.0):
+    var p=rect.position
+    var b=rect.end
+    var shape=PackedVector2Array([Vector2(p.x+cut,p.y),Vector2(b.x-cut,p.y),Vector2(b.x,p.y+cut),Vector2(b.x,b.y-cut),Vector2(b.x-cut,b.y),Vector2(p.x+cut,b.y),Vector2(p.x,b.y-cut),Vector2(p.x,p.y+cut),Vector2(p.x+cut,p.y)])
+    draw_colored_polygon(shape,c)
+    draw_polyline(shape,edge,1.35,true)
+
+func bar(x,y,width,h,ratio,c):
+    draw_rect(Rect2(x-1,y-1,width+2,h+2),Color("060e19"))
+    draw_rect(Rect2(x,y,width,h),Color("304451"))
+    if ratio>0:
+        draw_rect(Rect2(x,y,width*ratio,h),c)
+        draw_rect(Rect2(x,y,width*ratio,2),c.lightened(.36))
+
+func skill_icon(i:int,p:Vector2,s:float,c:Color):
+    draw_set_transform(p,0,Vector2.ONE*s)
+    match i:
+        0:
+            line(Vector2(-10,12),Vector2(6,-4),c,4)
+            path([Vector2(-3,-11),Vector2(12,3),Vector2(17,-2),Vector2(2,-16),Vector2(-3,-11)],c,2.8)
+            line(Vector2(-14,8),Vector2(-6,16),c,2.5)
+            line(Vector2(-15,-5),Vector2(-9,-5),c,2)
+            line(Vector2(-10,-13),Vector2(-7,-9),c,2)
+        1:
+            path([Vector2(0,16),Vector2(-9,12),Vector2(-13,4),Vector2(-8,-7),Vector2(-5,0),Vector2(0,-8),Vector2(0,-17),Vector2(9,-7),Vector2(13,4),Vector2(9,12),Vector2(0,16)],c,2.5)
+            diamond(Vector2(1,6),5,c)
+        2:
+            diamond(Vector2.ZERO,8,c,false)
+            diamond(Vector2.ZERO,3,c)
+            for j in 8:
+                var v=Vector2.from_angle(j*PI/4)
+                line(v*10,v*(18 if j%2==0 else 14),c,2.4)
+        3:
+            path([Vector2(-8,9),Vector2(-11,-2),Vector2(-5,-9),Vector2(13,-15),Vector2(11,1),Vector2(4,9),Vector2(-8,9)],c,2.3)
+            line(Vector2(-14,16),Vector2(7,-8),c,2.1)
+            line(Vector2(5,12),Vector2(15,12),c,2.5)
+            line(Vector2(10,7),Vector2(10,17),c,2.5)
+    draw_set_transform(Vector2.ZERO)
+
+func mark_stag(p:Vector2):
+    if rules.elite:
+        for s in [-1,1]:
+            var w=Vector2.RIGHT*s
+            var d=Vector2.UP
+            path([p,p+w*13+d*15,p+w*18+d*13,p+w*13+d*2,p+w*4,p+w*11-d*7,p+w*8-d*12,p],SEA,1.97)
+            diamond(p+w*10+d*7,3,GOLD)
+        diamond(p,4,PAPER)
+        return
+    for side in [-1,1]:
+        var dx=Vector2(side,0)
+        var dy=Vector2.DOWN
+        path([p+dy*12,p+dx*7+dy*4,p+dx*6-dy*4,p+dx*15-dy*10,p+dx*18-dy*19],GOLD,2.2)
+        path([p+dx*13-dy*9,p+dx*10-dy*15,p+dx*11-dy*21],GOLD,1.7)
+        path([p+dx*6,p+dx*15-dy*2,p+dx*10+dy*4],GOLD,1.7)
+    diamond(p,3,SEA)
+
+func boss_panel():
+    plate(Rect2(24,18,450,101),INK,Color("a48756"),13)
+    if rules.warm:
+        skill_icon(3,Vector2(59,43),.98,SEA)
+    else:mark_stag(Vector2(59,50))
+    label(rules.enemy,89,53,27,PAPER,display)
+    var badge_text="林间精灵" if rules.warm else ("觉醒" if rules.phase==2 else "守护者")
+    if rules.hard:badge_text="高难 · 觉醒"
+    if rules.elite:badge_text="绯月" if rules.phase==2 else "秘谷守望者"
+    label(badge_text,210,51,15,Color("dfb3ff") if rules.phase==2 else MUTE)
+    label("%d / %d"%[rules.stag_hp,rules.max_stag],452,52,18,GOLD,number,2)
+    bar(46,64,406,9,float(rules.stag_hp)/rules.max_stag,Color("c54e55"))
+    var c=SEA if rules.shield else RED
+    path([Vector2(46,85),Vector2(65,85),Vector2(64,98),Vector2(55,106),Vector2(47,98),Vector2(46,85)],c,1.8)
+    label(str(rules.shield),55,100,15,c,number,1)
+    label("护盾" if rules.shield else "破防",75,102,16,c)
+    for j in rules.armor:
+        diamond(Vector2(124+j*minf(14.,54./(rules.armor-1)),95),4.6,c if j<rules.shield else Color("41515a"))
+    label("弱点",188,102,16,MUTE)
+    for j in 3:
+        var x=265+76*j
+        var w=69*reveal_scale[j]
+        var open=rules.known[j] and not turning[j]
+        var tint=COLORS[j] if open else MUTE
+        plate(Rect2(x-w/2,82,w,26),Color("203039"),tint.darkened(.38),min(4.0,w*.35))
+        if w<48: continue
+        if open:
+            skill_icon(j,Vector2(x-19,95),.45,tint)
+            label(rules.ELEMENTS[j],x+9,101,15,tint,font,1)
+        else: label("?",x,102,19,tint,number,1)
+
+func order_panel():
+    plate(Rect2(883,18,373,123),INK,Color("9a825a"),13)
+    label("回合",908,48,16,MUTE)
+    label("%02d"%rules.turn,925,87,33,GOLD,number,1)
+    line(Vector2(967,34),Vector2(967,102),Color("776749"))
+    for i in 2:
+        var y=47+31*i
+        label("当前" if i==0 else "下回合",983,y+4,15,PAPER if i==0 else MUTE)
+        var actors=["旅人",rules.short_name]
+        if i==0 and current_enemy: actors=[rules.short_name]
+        if i==0 and rules.stunned: actors[1]="眩晕"
+        for j in actors.size():
+            var x=1051+j*103
+            var c=GOLD if actors[j]=="旅人" else SEA
+            if i==1 or j==1:c=c.darkened(.26)
+            if actors[j]=="眩晕":c=RED
+            plate(Rect2(x,y-16,77,26),Color("34433f") if i+j==0 else Color("152531"),c,5)
+            diamond(Vector2(x+14,y-3),4,c)
+            label(actors[j],x+29,y+3,15,c)
+            if j==0 and actors.size()==2:
+                path([Vector2(x+87,y-8),Vector2(x+92,y-3),Vector2(x+87,y+2)],MUTE,1.5)
+    var intent = rules.intent()
+    var clue = "预兆    "+intent.name
+    if intent.damage>0: clue+="  ·  %d 伤害"%intent.damage
+    if intent.kind=="charge":clue+="  ·  下次重击"
+    if intent.kind=="burst":clue+="   可打断"
+    if rules.stunned:clue=rules.short_name+"眩晕  ·  跳过行动"
+    elif rules.state=="recover":clue="本回合结束"
+    var danger=rules.state!="recover" and (rules.charging or intent.damage>=rules.hp)
+    var edge=RED if danger else Color("a48756")
+    plate(Rect2(894,97,351,35),Color("592131") if danger else Color("233236"),edge,6)
+    label(clue,1069,121,16,(RED.lightened(.4) if danger else GOLD),font,1)
+    plate(PACE,INK,GOLD if hover_tool==2 else Color("967853"),7)
+    label("F    ×1.65" if speed>1 else "F    ×1.00",640,44,17,GOLD if speed>1 else MUTE,number,1)
+
+func player_panel():
+    plate(Rect2(24,566,312,133),INK,Color("a48756"),13)
+    label("提灯旅人",45,596,21,PAPER,display)
+    label("BP",170,595,15,GOLD,number)
+    for j in 5:
+        var c=GOLD if j<rules.bp else Color("465360")
+        if j>=rules.bp and j<rules.bp+rules.boost: c=Color("ff9b39")
+        diamond(Vector2(209+23*j,589),8,c,j<rules.bp+rules.boost)
+        if j<rules.bp: diamond(Vector2(209+23*j,588),3,Color("fff5be"))
+    for j in 2:
+        var y=631+j*39
+        var ratio=float(rules.hp)/rules.MAX_HP if j==0 else float(rules.mp)/rules.MAX_MP
+        var tint=Color("55c19b") if j==0 else Color("529bde")
+        if j==0 and ratio<.28:tint=RED
+        label("HP" if j==0 else "MP",45,y,17,tint.lightened(.28),number)
+        bar(82,y-11,128,10,ratio,tint)
+        var nums=[rules.hp,rules.MAX_HP] if j==0 else [rules.mp,rules.MAX_MP]
+        label("%d / %d"%nums,316,y,17,PAPER,number,2)
+
+func commands():
+    draw_rect(Rect2(342,550,916,148),Color("0a141edb"))
+    var info=["敲击  ·  回复 3 MP","火焰  ·  消耗 7 MP","光芒  ·  消耗 12 MP","治愈  ·  消耗 10 MP"][cursor]
+    if active and warn_time<=0 and inventory:
+        label("道具占用一次行动，已预留的 BP 自动退回",357,579,16,GOLD)
+    elif active and warn_time<=0:
+        var value=rules.POWER[cursor]
+        if cursor<3:value=rules.adjusted_power(value)
+        var hits=rules.boost+1
+        var doubled=maxi(0,hits-rules.shield)
+        var forecast="%d 段 · 预计 %d 伤害"%[hits,(hits+doubled)*value]
+        if cursor==3:
+            forecast="回复 %d HP"%mini(rules.MAX_HP-rules.hp,value+35*rules.boost)
+        elif rules.shield==0:
+            forecast+="  (×2)"
+        elif rules.shield<=hits:
+            forecast+="  破防"
+        info+="     "+forecast
+        label(info,357,579,16,PAPER)
+    else: label(message,357,579,17,RED if warn_time>0 else GOLD)
+    if active:
+        var hot=hover_tool==0 or inventory
+        plate(ITEM_BUTTON,Color("514129") if hot else Color("172b33"),GOLD if hot else Color("747659"),6)
+        label("I",878,578,18,GOLD,number)
+        label("收起" if inventory else "道具",907,578,18,PAPER,display)
+        label(str(rules.bag.bread+rules.bag.dew),977,578,17,GOLD,number,2)
+        if inventory:
+            label("Esc  撤销     Enter  确认",1239,578,16,MUTE,font,2)
+        else:
+            var full=rules.bp+rules.boost==rules.MAX_BP
+            var ink=Color("61411e") if full else Color("17232b")
+            var edge=GOLD if full or hover_tool==1 else Color("4d5960")
+            plate(ULT_BUTTON,ink,edge,6)
+            label("Q",1031,578,18,GOLD if full else MUTE,number)
+            skill_icon(2,Vector2(1068,571),.62,GOLD if full else MUTE)
+            label("圣辉斩",1092,578,19,PAPER if full else MUTE,display)
+            label("5 BP",1231,578,17,GOLD if full else MUTE,number,2)
+            if full:diamond(Vector2(1172,571),3.9+sin(pulse*5),GOLD)
+        if inventory:provisions()
+    for i in 4:
+        var rect=card(i)
+        var pos=rect.position
+        var chosen=cursor==i and active and not inventory
+        var allow=rules.reason(i)==""
+        var c=COLORS[i] if allow else MUTE.darkened(.31)
+        var edge=GOLD if chosen else Color("526271")
+        plate(rect,Color("3b3426") if chosen else Color("0e1c28f7"),edge,9)
+        if chosen:
+            line(pos+Vector2(10,2),pos+Vector2(166,2),GOLD,2)
+            diamond(pos+Vector2(88,2),5,GOLD)
+        skill_icon(i,pos+Vector2(28,36),.82,c)
+        label(rules.NAMES[i],pos.x+53,pos.y+43,20,PAPER if allow else MUTE,display)
+        label(str(i+1),pos.x+154,pos.y+23,15,MUTE,number)
+        label(rules.ELEMENTS[i],pos.x+18,pos.y+75,15,c)
+        label(("+3 MP" if i==0 else "-%d MP"%rules.COST[i]),pos.x+158,pos.y+75,15,SEA if i==0 else MUTE,font,2)
+    var r=BOOST_RECT
+    var b=rules.boost if active else rules.spent
+    plate(r,Color("594024") if hover_boost or b>0 else Color("302b24"),GOLD,10)
+    var p=r.position
+    plate(Rect2(p+Vector2(17,19),Vector2(28,28)),Color("171d24"),GOLD,4)
+    label("E",p.x+31,p.y+40,18,GOLD,number,1)
+    label("增压",p.x+59,p.y+42,23,GOLD,display)
+    label("×%d"%b,p.x+145,p.y+42,18,GOLD,number,2)
+    for j in 3:
+        var x=p.x+23+j*41
+        draw_rect(Rect2(x,p.y+63,34,7),GOLD if j<b else Color("6b604e"))
+
+func provisions():
+    plate(Rect2(774,154,473,224),INK,GOLD,14)
+    label("随身补给",800,190,22,PAPER,display)
+    label("↑ ↓  选择      Esc  返回",1212,188,15,MUTE,font,2)
+    for j in 2:
+        var id=rules.BREAD+j
+        var r=OPTIONS[j]
+        var y=r.get_center().y
+        var n=rules.bag[rules.PROVISIONS[j]]
+        var allow=rules.reason(id)==""
+        var chosen=selection==j
+        var c=PAPER if allow else MUTE.darkened(.18)
+        plate(r,Color("4e3a26") if chosen else Color("162631"),GOLD if chosen else Color("415258"),7)
+        label(str(j+1),812,y+6,16,GOLD if chosen else MUTE,number,1)
+        draw_texture_rect(FOOD[j],Rect2(830,y-24,48,48),false)
+        label(rules.NAMES[id],890,y+7,19,c,display)
+        label("× %d"%n,1030,y+7,18,c,number,2)
+        label(["恢复 88 HP","恢复 24 MP"][j],1204,y+6,17,(SEA if not j else Color("8bd6ff")) if allow else c,font,2)
+    var issue=rules.reason(rules.BREAD+selection)
+    label(issue if issue else "确认使用后，敌人将行动",1009,362,15,RED if issue else MUTE,font,1)
+
+func result_lights(accent:Color,win:bool):
+    var t=result_age*(1. if Score.motion else .24)
+    var center=Vector2(640,207)
+    var fade=smoothstep(0.,.40,result_age)
+    draw_rect(Rect2(0,0,1280,720),Color(.012,.035,.09,.44+.22*fade))
+    var shimmer=.5+.5*sin(t*2.7)
+    for j in 18:
+        draw_circle(center,22+j*(3.7+.57*shimmer),Color(accent,.023-j*.001))
+    for j in 23:
+        var a=PI+.11+j*(PI-.22)/22.
+        var v=Vector2.from_angle(a)
+        var length=51.+(21. if j%2 else 0.)+sin(1.7*t+j)*6.
+        line(center+v*39.,center+v*length,Color(accent,.5+.19*sin(j+t*2.)),1.2)
+    draw_arc(center,36.,PI,TAU,44,Color(accent,.72),1.2,true)
+    if not Score.motion:return
+    for i in 40:
+        var cycle=fposmod(.618034*i+t*(.12+.017*(i%5)),1.)
+        var x=640+(1 if i%2 else -1)*(232+(i*61)%363+18*sin(i*.88+t*1.3))
+        var y=100+cycle*540
+        var pos=Vector2(x,720-y if win else y)
+        var a=sin(PI*cycle)*(.59+.29*sin(i*3.+t*3.4))
+        var r=1.7+i%4
+        diamond(pos,r*2.1,Color(accent,a*.12))
+        diamond(pos,r,Color(accent,a))
+
+func results():
+    var win=outcome=="victory"
+    var accent=(SEA if rules.warm else GOLD) if win else RED
+    result_lights(accent,win)
+    plate(Rect2(322,207,636,306),Color("09151ef5"),GOLD,25)
+    diamond(Vector2(640,196),29,INK)
+    diamond(Vector2(640,196),29,accent,false)
+    if not win:diamond(Vector2(640,196),9,RED,false)
+    elif rules.warm:skill_icon(3,Vector2(640,196),.92,SEA)
+    else:mark_stag(Vector2(640,199))
+    for s in [-1,1]:
+        line(Vector2(640+58*s,246),Vector2(640+137*s,246),GOLD.darkened(.42))
+    label("苍 苔 秘 谷" if rules.elite else ("荧 光 林 道" if rules.warm else "古 树 遗 迹"),640,254,17,MUTE,display,1)
+    var title="萤孢灵的赠礼" if rules.warm else "苍林重归宁静"
+    if rules.elite:title="月潮的余音"
+    label(title if win else "旅人已倒下",640,325,42,GOLD if win else RED,display,1)
+    var gift="星露草 ×1    ·    萤火祝福，战斗初始 BP +1" if rules.warm else "胜利   ·   已解锁「觉醒鹿神」"
+    if rules.hard:gift="高难试炼通过   ·   最佳纪录 %d 回合"%Journey.best.hard
+    if rules.elite:gift="月纱坠   ·   破防恢复 8 MP，圣辉斩终击威力 +60"
+    label(gift if win else "战败",640,365,19,PAPER,display,1)
+    label("第 %d 回合    ·    破防 %d 次    ·    弱点 %d / 3"%[rules.turn,rules.breaks,rules.known.count(true)],640,398,17,MUTE,font,1)
+    for i in 2:
+        var c=GOLD if result_cursor==i else MUTE
+        plate(RESULT_ACTIONS[i],Color("473926") if result_cursor==i else INK,c,8)
+        if result_cursor==i:
+            var shift=3.*sin(result_age*4.) if Score.motion else 0.
+            for s in [-1,1]:diamond(RESULT_ACTIONS[i].get_center()+Vector2(s*(97+shift),0),4.,GOLD)
+        var primary="继续前进" if rules.warm and win else "R   重新挑战"
+        if rules.elite and win:primary="返回秘谷"
+        label([primary,"Esc   返回森荫镇"][i],RESULT_ACTIONS[i].get_center().x,458,20,c,font,1)
+
+func _draw():
+    if not rules:return
+    # A dim peripheral vignette and a short amber edge pulse on BP use.
+    for i in 24:
+        var a=1.0-i/24.0
+        draw_rect(Rect2(i*2,i*2,1280-4*i,720-4*i),Color(.01,.03,.06,.25*a*a),false,2)
+    if border>0 or rules.boost>0:
+        var energy=max(border,.32+.09*sin(5*pulse) if rules.boost>0 else 0.0)
+        for j in 34:
+            var a=1.0-j/34.0
+            draw_rect(Rect2(j,j,1280-j*2,720-j*2),Color(1,.66,.12,a*a*.76*energy),false,2)
+        draw_rect(Rect2(6,6,1268,708),Color(1,.87,.49,energy),false,3)
+    if cinematic<.5 and outcome=="":
+        boss_panel()
+        order_panel()
+        for i in 42:
+            draw_rect(Rect2(0,516+i*5,1280,5),Color(.01,.034,.055,min(1.0,i*.038)))
+        player_panel()
+        commands()
+    elif cinematic>=.5 and outcome=="":
+        draw_rect(Rect2(0,0,1280,37),Color("030915"))
+        draw_rect(Rect2(0,683,1280,37),Color("030915"))
+    for f in floats:
+        var a=clamp((.92-f.t)*5,0,1)
+        var pos=f.pos+Vector2((19. if f.pos.x<640 else -18.)*f.t,32.*f.t-95*sqrt(f.t))
+        var punch=1.+.31*sin(minf(1.,f.t/.23)*PI)
+        label(f.text,pos.x,pos.y,roundi((40 if f.large else 30)*punch),Color(f.color,a),number,1)
+        if f.note!="":label(f.note,pos.x,pos.y-44,17,Color(GOLD,a),font,1)
+    if banner_alpha>0:
+        var broken=banner=="BREAK"
+        var side=broken and not rules.warm
+        var y=(345 if side else 436) if broken else 608
+        var x=(264 if side else 916) if broken else 640
+        var half=198 if side else 241
+        var c=SEA if broken else GOLD
+        plate(Rect2(x-half,y-47,half*2,103),Color(.015,.03,.065,.86*banner_alpha),Color(c,.82*banner_alpha),18)
+        for s in [-1,1]: diamond(Vector2(x+s*(half-18),y+5),6,Color(c,banner_alpha))
+        label(banner,x,y+9 if broken else y+15,48 if broken else 38,Color(c,banner_alpha),number if broken else display,1)
+        if broken:label("眩晕一回合    /    受到伤害 ×2",x,y+39,17,Color(PAPER,banner_alpha),font,1)
+    if outcome!="": results()
+
+

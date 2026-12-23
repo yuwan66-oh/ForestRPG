@@ -1,0 +1,9 @@
+# Keep byte-for-byte hashes of the existing cross-platform source and import
+# manifests. In particular, never apply a developer's core.autocrlf to them.
+* -text
+*.png binary
+*.jpg binary
+*.glb binary
+*.blend binary
+*.ogg binary
+*.wav binary

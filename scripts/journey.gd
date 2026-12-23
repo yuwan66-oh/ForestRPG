@@ -1,0 +1,267 @@
+extends Node
+## Adventure state has one owner across every map. The battle receives a copy
+## of consumables so a failed attempt never spends its retry's provisions.
+const Atlas=preload("res://scripts/overland/atlas.gd")
+const MAPS=Atlas.NAMES
+const NAMES={"bread":"暖麦面包","dew":"星露草","wind":"林风护符","song":"旧歌残页","ember":"萤火祝福"}
+const ITEMS=["bread","dew"]
+const HP=220
+const MP=60
+const REWARDS={"west":["dew",2],"east":["wind",1],"glen":["bread",2]}
+var hp:=HP
+var mp:=MP
+var bag={"bread":0,"dew":0}
+var flags={}
+var opened=[]
+var medals=[]
+var quick:=false
+var hard:=false
+var encounter:=""
+var respawn:=Vector3.ZERO
+var celebration:=false
+var warm_reward:=""
+var clock:=0.
+var saved={}
+var unlocked:=false
+var best={"normal":0,"hard":0}
+var notifications=[]
+var battle_start={}
+var retrying:=false
+var won_before:=false
+var pin_place:=""
+var pin_id:=""
+var best_laps:Dictionary={}
+
+func _ready():
+    get_tree().scene_changed.connect(on_map)
+    restore_profile()
+
+func _process(delta):
+    var world=get_tree().current_scene
+    if world and world.name!="Title":clock+=delta
+
+func on_map():
+    var world=get_tree().current_scene
+    if not world or not MAPS.has(String(world.name)):return
+    mark("visit_"+String(world.name))
+    var layer=CanvasLayer.new()
+    layer.name="JourneyUI"
+    layer.layer=12
+    world.add_child(layer)
+    var overlay=load("res://scripts/ui/field.gd").new()
+    overlay.name="Field"
+    layer.add_child(overlay)
+
+func fresh(trial:=false,difficult:=false):
+    best_laps.clear()
+    pin_place=""
+    pin_id=""
+    flags.clear()
+    opened.clear()
+    medals.clear()
+    notifications.clear()
+    bag={"bread":int(trial),"dew":int(trial)}
+    hp=HP
+    mp=MP
+    clock=0.
+    quick=trial
+    hard=difficult
+    celebration=false
+    encounter=""
+    retrying=false
+    battle_start={}
+    won_before=false
+    warm_reward=""
+    respawn=Vector3.ZERO
+
+func mark(key):
+    flags[key]=true
+
+func has(key):
+    return flags.has(key)
+
+func title():
+    if has("guardian"):return "森荫守护者"
+    if has("cleared"):return "古树的朋友"
+    return "提灯旅人"
+
+func rest():
+    hp=HP
+    mp=MP
+
+func add(item,n):
+    bag[item]=mini(9,bag.get(item,0)+n)
+
+func use(item):
+    if bag.get(item,0)==0:return "背包里没有"+NAMES[item]
+    if (item=="bread" and hp>=HP) or (item=="dew" and mp>=MP):return "体力已满" if item=="bread" else "魔力已满"
+    var n=mini(88,HP-hp) if item=="bread" else mini(24,MP-mp)
+    if item=="bread":hp+=n
+    else:mp+=n
+    bag[item]-=1
+    Score.cue("rest",-7.)
+    return "使用%s，恢复 %d %s"%[NAMES[item],n,"HP" if item=="bread" else "MP"]
+
+func loot(id):
+    if id in opened:return false
+    var reward=REWARDS[id]
+    opened.append(id)
+    if reward[0]=="wind":mark("wind")
+    else:add(reward[0],reward[1])
+    return true
+
+func goal(place):
+    if place=="Windward":
+        var n=int(has("light_nw"))+int(has("light_e"))+int(has("light_s"))
+        if has("orrery"):return "北辰星针已点亮  ·  自由探索"
+        if n==3:return "登上北方六重石阶，拨动星盘"
+        return "点亮三座高台的风灯    %d / 3"%n
+    if place=="Tidevault":
+        var n=int(has("rune_e"))+int(has("rune_n"))+int(has("rune_w"))
+        if has("moth"):return "月潮已平息  ·  自由探索"
+        if n==3:return "穿过沉桥，到北面挑战秘守"
+        return "踏亮高台的三枚潮印    %d / 3"%n
+    if place=="Bakehouse":return "到炉边烘焙，或从南门离开"
+    if place=="HearthInn":return "与榆娘交谈，或从南门离开"
+    if has("cleared"):
+        if not has("guardian"):return "向喷泉西边的村长报平安"
+        if opened.size()==3 and not has("verse"):return "将三张旧歌残页交给洛笛"
+        return "自由探索 · 可再次挑战遗迹"
+    if place=="ForestTrail":
+        if has("camp"):return "穿过北侧石拱门，寻找鹿神"
+        return "沿路向北，过桥后到篝火歇脚"
+    if not has("oath"):return "与喷泉西边的村长交谈"
+    return "从北口出发，调查荧光林道"
+
+func checkpoint():
+    # Added only at stable field locations. A direct battle is a separate trial.
+    if quick:return
+    var world=get_tree().current_scene
+    if not world or not MAPS.has(String(world.name)):return
+    var actor=world.get_node("Player")
+    if actor.airborne or actor.recovering:return
+    var p=actor.position
+    snapshot(String(world.name),p)
+
+func snapshot(place:String,p:Vector3):
+    if quick:return
+    saved={"place":place,"x":p.x,"y":p.y,"z":p.z,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+           "flags":flags.duplicate(),"opened":opened.duplicate(),"medals":medals.duplicate(),"clock":clock,
+           "pin_place":pin_place,"pin_id":pin_id,"bells":best_laps.duplicate()}
+    save_profile()
+
+func begin_battle():
+    if not retrying or battle_start.is_empty():
+        var book=load("res://scripts/overland/survey.gd")
+        battle_start={"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+            "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
+            "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
+        won_before=false
+    retrying=false
+    return battle_start
+
+func victory(rules):
+    # Playing a rematch must not spend supplies twice, nor award extra loot.
+    if won_before:return
+    won_before=true
+    hp=rules.hp
+    mp=rules.mp
+    bag=rules.bag.duplicate()
+    if rules.elite:
+        mark("moth")
+        add("dew",2)
+        warm_reward="获得月纱坠与星露草   ·   破防回魔，圣辉斩终击强化"
+        snapshot("Tidevault",respawn)
+    elif rules.warm:
+        mark("spirit")
+        add("dew",1)
+        warm_reward="星露草 +1   ·   萤火祝福  初始 BP +1"
+        snapshot("ForestTrail",respawn)
+    else:
+        mark("cleared")
+        unlocked=true
+        if hard:mark("hard_clear")
+        var bracket="hard" if hard else "normal"
+        if not best[bracket] or best[bracket]>rules.turn:best[bracket]=rules.turn
+        if quick:save_profile()
+        else:snapshot("Main",Vector3(.55,0,3.6))
+
+func close_battle(won:bool):
+    if not won and not won_before:
+        rest()
+        warm_reward="炉火旅店收留了你   ·   体力和魔力已回满"
+    celebration=won_before and encounter not in ["spirit","moth"]
+    encounter=""
+    hard=false
+    retrying=false
+    battle_start={}
+
+const PROFILE="user://lantern_trip_v1.cfg"
+func save_profile():
+    if Score.testing:return
+    if not write_trip(PROFILE):notifications.append("旅程记录写入失败，请检查磁盘空间")
+
+func write_trip(path:String) -> bool:
+    # Write a complete snapshot before retiring the previous good slot.
+    var config=ConfigFile.new()
+    config.set_value("adventure","version",1)
+    config.set_value("adventure","dawn",unlocked)
+    config.set_value("adventure","best",best)
+    config.set_value("adventure","camp",saved)
+    if config.save(path+".tmp")!=OK:return false
+    var file=ProjectSettings.globalize_path(path)
+    var dir=DirAccess.open(file.get_base_dir())
+    if not dir:return false
+    if FileAccess.file_exists(path) and dir.rename(file,file+".bak")!=OK:return false
+    return dir.rename(file+".tmp",file)==OK
+
+func restore_profile():
+    if Score.testing:return
+    if not read_trip(PROFILE) and read_trip(PROFILE+".bak"):
+        notifications.append("已从上次的备用记录恢复旅程")
+
+func read_trip(path:String) -> bool:
+    var config=ConfigFile.new()
+    if config.load(path)!=OK or config.get_value("adventure","version",0)!=1:return false
+    var data=config.get_value("adventure","camp",{})
+    if not data is Dictionary:return false
+    if not data.is_empty():
+        if not MAPS.has(data.get("place","")) or not data.get("flags") is Dictionary:return false
+        if not data.get("bag") is Dictionary or not data.get("opened") is Array:return false
+        if not data.get("medals",[]) is Array:return false
+        for key in ["x","z","hp","mp","clock"]:
+            if not (data.get(key) is int or data.get(key) is float) or not is_finite(float(data[key])):return false
+        for id in ITEMS:
+            if not data.bag.get(id) is int:return false
+        var height=data.get("y",0.)
+        if not (height is int or height is float) or not is_finite(height) or height<-.12 or height>8.:return false
+        var limit=Atlas.EXTENT.get(data.place,Vector2(10,8))
+        if absf(data.x)>limit.x or absf(data.z)>limit.y:return false
+    unlocked=config.get_value("adventure","dawn",false)==true
+    var records=config.get_value("adventure","best",{})
+    if records is Dictionary:
+        for key in best:
+            if records.get(key) is int:best[key]=maxi(0,records[key])
+    saved=data
+    return true
+
+func resume_trip():
+    if saved.is_empty():return
+    fresh()
+    hp=clampi(int(saved.get("hp",HP)),1,HP)
+    mp=clampi(int(saved.get("mp",MP)),0,MP)
+    for id in ITEMS:bag[id]=clampi(int(saved.bag.get(id,0)),0,9)
+    for k in saved.flags:mark(k)
+    for id in saved.opened:
+        if REWARDS.has(id) and not opened.has(id):opened.append(id)
+    medals=saved.get("medals",[]).duplicate()
+    pin_id=str(saved.get("pin_id",""))
+    pin_place=str(saved.get("pin_place",""))
+    var records=saved.get("bells",{})
+    if records is Dictionary:
+        for k in Atlas.OUTDOORS:
+            if records.get(k) is int and records[k]>0:best_laps[k]=records[k]
+    clock=float(saved.get("clock",0))
+    var travel=get_node("/root/Travel")
+    var path=Atlas.PATH[saved.place]
+    travel.change(path,false,Vector3(saved.get("x",0.),saved.get("y",0.),saved.get("z",0.)),Vector2.DOWN,true)

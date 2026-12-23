@@ -1,0 +1,113 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/weather.gd" id="6_wind"]
+[ext_resource type="Script" path="res://scripts/gate.gd" id="5_gate"]
+[ext_resource type="Script" path="res://scripts/follow.gd" id="4_follow"]
+[ext_resource type="Script" path="res://scripts/trail.gd" id="1_village"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/hero/hero.tres" id="3_hero"]
+
+[sub_resource type="BoxShape3D" id="Gate"]
+size = Vector3(3, 3, 1.4)
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.26
+height = 1.3
+
+[sub_resource type="Environment" id="Environment_Forest"]
+background_mode = 1
+background_color = Color(0.58, 0.72, 0.78, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.53, 0.67, 1, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+tonemap_exposure = 0.95
+fog_enabled = true
+fog_light_color = Color(0.29,0.4,0.62,1)
+fog_density = 0.008
+fog_sun_scatter = 0.13
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 0.91
+glow_blend_mode = 0
+glow_hdr_threshold = 1.05
+ssao_enabled = true
+ssao_radius = 0.85
+ssao_intensity = 1.45
+
+[sub_resource type="CameraAttributesPractical" id="Lens"]
+dof_blur_near_enabled = true
+dof_blur_near_distance = 14.5
+dof_blur_near_transition = 5.0
+dof_blur_far_enabled = true
+dof_blur_far_distance = 24.5
+dof_blur_far_transition = 9.0
+dof_blur_amount = 0.033
+
+[node name="ForestTrail" type="Node3D"]
+script = ExtResource("1_village")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_Forest")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-33, 58, 0)
+light_color = Color(1, 0.68, 0.45, 1)
+light_energy = 0.59
+light_specular = 0.0
+light_angular_distance = 0.8
+shadow_enabled = true
+directional_shadow_max_distance = 44.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 10.05, 14.43238)
+rotation_degrees = Vector3(-29, 0, 0)
+current = true
+fov = 29.0
+attributes = SubResource("Lens")
+script = ExtResource("4_follow")
+low = Vector2(-6,-16)
+high = Vector2(6,16)
+near = 0.1
+far = 100.0
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 0, 17.3)
+
+collision_mask = 3
+script = ExtResource("2_player")
+limits = Vector2(9.7,19.8)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+position = Vector3(0, 0.65, 0)
+shape = SubResource("Body")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="Player"]
+pixel_size = 0.03125
+offset = Vector2(0, 28)
+billboard = 2
+alpha_cut = 1
+texture_filter = 0
+sprite_frames = ExtResource("3_hero")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Arrival" type="Marker3D" parent="."]
+position = Vector3(0, 0, 17.3)
+
+[node name="Weather" type="Node3D" parent="."]
+script = ExtResource("6_wind")
+
+[node name="SouthExit" type="Area3D" parent="."]
+position = Vector3(0, 1, 19.8)
+script = ExtResource("5_gate")
+
+[node name="Hit" type="CollisionShape3D" parent="SouthExit"]
+shape = SubResource("Gate")
+
+
+[node name="AltarGate" type="Area3D" parent="."]
+position = Vector3(0, 1, -16.92)
+script = ExtResource("5_gate")
+
+[node name="Hit" type="CollisionShape3D" parent="AltarGate"]
+shape = SubResource("Gate")

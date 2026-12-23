@@ -1,0 +1,9 @@
+# Offline asset tools for Python 3.11+. Blender supplies bpy and mathutils.
+# NPC outlines depend on the rasterizer used to draw the original sheets.
+Pillow==11.1.0
+# The shipped sprites use the IJG 9e JPEG decoder.
+jpeglib==1.0.2
+numpy>=1.26,<3
+scipy>=1.13,<2
+soundfile>=0.12,<1
+fonttools>=4.51,<5

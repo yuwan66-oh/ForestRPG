@@ -1,0 +1,117 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/battle/arena.gd" id="5_arena"]
+[ext_resource type="Script" path="res://scripts/battle/effects.gd" id="6_fx"]
+[ext_resource type="Script" path="res://scripts/battle/hud.gd" id="7_hud"]
+
+[ext_resource type="Script" path="res://scripts/battle/stage.gd" id="1_stage"]
+[ext_resource type="Script" path="res://scripts/battle/camera.gd" id="2_camera"]
+[ext_resource type="Texture2D" path="res://assets/characters/boss/stag.png" id="3_stag"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/hero/hero.tres" id="4_hero"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyColors"]
+sky_top_color = Color(0.01,0.02,0.06,1)
+sky_horizon_color = Color(0.13,0.3,0.29,1)
+ground_horizon_color = Color(0.065,0.15,0.17,1)
+ground_bottom_color = Color(0.005,0.012,0.03,1)
+sun_angle_max = 2.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyColors")
+process_mode = 3
+
+[sub_resource type="Environment" id="Dusk"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_sky_contribution = 0.0
+ambient_light_color = Color(0.61,0.73,0.92,1)
+ambient_light_energy = 0.36
+tonemap_mode = 2
+tonemap_exposure = 0.94
+fog_enabled = true
+fog_density = 0.005
+glow_enabled = true
+glow_intensity = 0.52
+glow_strength = 0.91
+glow_blend_mode = 0
+glow_hdr_threshold = 1.0
+ssao_enabled = true
+ssao_radius = 0.95
+ssao_intensity = 1.56
+
+[sub_resource type="CameraAttributesPractical" id="Focus"]
+dof_blur_near_enabled = true
+dof_blur_near_distance = 16.6
+dof_blur_near_transition = 4.7
+dof_blur_far_enabled = true
+dof_blur_far_distance = 24.8
+dof_blur_far_transition = 7.0
+dof_blur_amount = 0.038
+
+[node name="BossArena" type="Node3D"]
+script = ExtResource("5_arena")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Dusk")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-39,38,0)
+light_energy = 0.63
+light_specular = 0.0
+shadow_enabled = true
+directional_shadow_max_distance = 48.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0,12,17.84)
+rotation_degrees = Vector3(-29,0,0)
+current = true
+fov = 29.0
+attributes = SubResource("Focus")
+script = ExtResource("2_camera")
+
+[node name="Stag" type="Node3D" parent="."]
+position = Vector3(-3.15,0,-0.8)
+
+[node name="Art" type="Sprite3D" parent="Stag"]
+texture = ExtResource("3_stag")
+pixel_size = 0.009689214
+offset = Vector2(3.5,273.5)
+billboard = 2
+alpha_cut = 1
+texture_filter = 0
+modulate = Color(1.25,1.25,1.25,1)
+cast_shadow = 0
+
+[node name="Player" type="Node3D" parent="."]
+position = Vector3(3.45,0,1.22)
+
+[node name="Art" type="AnimatedSprite3D" parent="Player"]
+pixel_size = 0.03125
+offset = Vector2(0,28)
+billboard = 2
+alpha_cut = 1
+texture_filter = 0
+flip_h = true
+sprite_frames = ExtResource("4_hero")
+animation = &"idle_E"
+autoplay = "idle_E"
+cast_shadow = 0
+
+[node name="Stage" type="Node3D" parent="."]
+script = ExtResource("1_stage")
+
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("6_fx")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="HUD" type="Control" parent="Overlay"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_hud")

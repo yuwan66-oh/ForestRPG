@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/inn.gd" id="inn"]
+[ext_resource type="Script" path="res://scripts/follow.gd" id="follow"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="player"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/hero/hero.tres" id="hero"]
+
+[sub_resource type="Environment" id="Room"]
+background_mode = 1
+background_color = Color(0.043, 0.059, 0.084, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.95, 0.78, 0.82, 1)
+ambient_light_energy = 0.47
+tonemap_mode = 2
+tonemap_exposure = 0.94
+glow_enabled = true
+glow_intensity = 0.28
+glow_strength = 0.89
+glow_blend_mode = 0
+glow_hdr_threshold = 1.1
+ssao_enabled = true
+ssao_radius = 0.63
+ssao_intensity = 1.67
+
+[sub_resource type="CameraAttributesPractical" id="Lens"]
+dof_blur_near_enabled = true
+dof_blur_near_distance = 15.8
+dof_blur_near_transition = 4.6
+dof_blur_far_enabled = true
+dof_blur_far_distance = 23.6
+dof_blur_far_transition = 5.2
+dof_blur_amount = 0.044
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.26
+height = 1.30
+
+[node name="HearthInn" type="Node3D"]
+script = ExtResource("inn")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Room")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-58,-20,0)
+light_color = Color(1,0.86,0.71,1)
+light_energy = 0.42
+light_specular = 0.
+shadow_enabled = true
+directional_shadow_max_distance = 28.
+
+[node name="Camera3D" type="Camera3D" parent="."]
+rotation_degrees = Vector3(-29,0,0)
+current = true
+fov = 29.0
+attributes = SubResource("Lens")
+script = ExtResource("follow")
+low = Vector2(-0.61,-0.63)
+high = Vector2(0.61,0.16)
+room = true
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0,0,3.58)
+collision_mask = 3
+script = ExtResource("player")
+limits = Vector2(6.9,4.58)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+position = Vector3(0,0.65,0)
+shape = SubResource("Body")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="Player"]
+pixel_size = 0.03125
+offset = Vector2(0,28)
+billboard = 2
+alpha_cut = 1
+texture_filter = 0
+sprite_frames = ExtResource("hero")
+animation = &"idle_N"
+autoplay = "idle_N"

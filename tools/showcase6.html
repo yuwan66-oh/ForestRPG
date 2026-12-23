@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091719">
+<title>提灯旅人 · 风与潮的回声 | 旅途图册</title>
+<link rel="icon" href="@ROOT@assets/ui/lamp.png">
+<style>
+:root{color-scheme:dark;--night:#081517;--deep:#0b1d20;--pine:#10282b;--gold:#f0cb81;--cream:#fff0ce;--paper:#eae7d7;--gray:#acbcb5;--line:#394338;--mint:#a5dfc8;--serif:"STZhongsong","Source Han Serif SC","Songti SC",SimSun,serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;color:var(--paper);background:var(--night);font:16px/1.7 "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}
+button,a,select{color:inherit;font:inherit}a{text-decoration:none}a:hover{color:var(--gold)}button,select{cursor:pointer;background:none;border:0}button{padding:0}
+button:hover{color:var(--gold)}:focus-visible{outline:2px solid var(--mint);outline-offset:5px}img,video{display:block}button,summary,a{-webkit-tap-highlight-color:transparent}button:disabled{cursor:default}
+.wrap{width:min(1296px,88vw);margin:auto}.vline{width:1px;background:var(--line);height:17px}
+.mini,.number,.label,.count,time{font:12px/1.4 Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.11em}.mini{color:var(--mint)}
+header{position:absolute;width:100%;top:0;z-index:3;background:linear-gradient(#061113d6,transparent)}
+.top{height:84px;display:flex;align-items:center;justify-content:space-between;gap:25px;border-bottom:1px solid #ffe2a238}
+.home{display:flex;gap:10px;align-items:center;color:var(--cream);font:600 21px/1 var(--serif);letter-spacing:.15em}.sprite{image-rendering:pixelated}
+.home img{width:34px;height:34px;filter:drop-shadow(0 0 9px #e5a74444)}.nav,.heroActions,.hrow,.buttons,.filter,.switch,.play,.reader,.song,.navItem,.sound,.ends{display:flex;align-items:center}
+.nav{gap:clamp(16px,3vw,47px);margin-left:auto;font-size:14px;letter-spacing:.1em;text-shadow:0 2px 5px #061113}.nav a:hover{color:#fff4d7;border-bottom:1px solid var(--gold)}
+.sound{gap:9px;color:var(--cream);font-size:13px;padding:6px 0;min-width:90px;justify-content:center}
+.sound i{display:inline-flex;align-items:center;gap:3px;height:20px}.sound b{height:5px;background:var(--gold);width:2px}.sound b:nth-child(2){height:15px}.sound b:nth-child(3){height:10px}
+.sound[aria-pressed=true] b{animation:bars .64s ease-in-out alternate infinite}.sound b:nth-child(3){animation-delay:-.41s}.sound b:nth-child(2){animation-delay:-.18s}
+@keyframes bars{from{transform:scaleY(.42)}to{transform:scaleY(1.6)}}
+#cover{isolation:isolate;position:relative;min-height:clamp(617px,48vw,810px);display:flex;align-items:center;padding:125px 0 92px;overflow:hidden}
+#cover:before,.painting,.veil{position:absolute;inset:0;pointer-events:none}
+.painting{width:78%;height:100%;left:auto;object-fit:cover;object-position:50% 61%;z-index:-3}
+.veil{z-index:-2;background:linear-gradient(90deg,#081517 4%,#081517 22%,#081517de 30%,#08151738 52%,transparent 74%),linear-gradient(0deg,var(--night) 0%,#08151755 13%,transparent 39%,#060f1514 66%,#060f1550)}
+#cover:before{content:"";z-index:-1;background:radial-gradient(ellipse at 22% 48%,#26463e45,transparent 48%)}
+.eyebrow{display:flex;align-items:center;gap:12px;color:var(--gold);letter-spacing:.23em;font-size:13px}.eyebrow:before{content:"";width:36px;height:1px;background:var(--gold)}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:var(--serif);font-weight:600}h1{font-size:clamp(64px,6.5vw,112px);letter-spacing:.062em;color:var(--cream);line-height:1.24;margin:21px 0 13px;text-shadow:0 5px 24px #050c0da6}
+.subtitle{display:flex;width:fit-content;align-items:center;color:var(--gold);font:normal clamp(21px,2vw,32px)/1.3 var(--serif);letter-spacing:.45em;gap:16px;text-shadow:0 2px 10px #000}
+.subtitle:after{content:"";margin-left:-.45em;height:1px;width:48px;background:linear-gradient(90deg,var(--gold),transparent)}
+.intro{font-size:16px;line-height:1.95;max-width:420px;color:#e4e8da;margin:29px 0 30px;text-wrap:balance;text-shadow:0 2px 8px #000}
+.heroActions{gap:15px;flex-wrap:wrap}.play,.stroke{min-height:52px;padding:13px 24px;gap:14px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:.055em}
+.play{background:var(--gold);color:#17231f;font-weight:bold;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}.play:hover{background:var(--cream);color:#14211c}
+.play:focus-visible{clip-path:none}.stroke{border:1px solid #eac58091;color:var(--cream);background:#0e2324bf}.stroke:hover{background:#173335;border-color:var(--gold)}.play time{font-weight:400;letter-spacing:.025em}
+.heroNote{position:absolute;bottom:37px;right:6vw;display:flex;align-items:center;gap:11px;color:#fff4d9;font-size:13px;text-shadow:1px 2px 3px #020e13}.diamond{display:inline-block;width:8px;height:8px;transform:rotate(45deg);background:var(--gold);box-shadow:0 0 1px 3px var(--night),0 0 0 4px #f8ca7da8;margin:4px}
+.hrow{justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}.hrow p{font-size:14px;color:var(--gray);max-width:560px}
+h2{font-size:clamp(25px,2.28vw,38px);letter-spacing:.1em;color:var(--cream);line-height:1.32}h2 .number{display:block;color:var(--gold);margin:0 0 9px;letter-spacing:.19em;font-weight:400}
+section.wrap{padding:50px 0 62px}.filter{gap:6px;flex-wrap:wrap}.filter button,.switch button{font-size:14px;letter-spacing:.04em;padding:7px 14px;border:1px solid transparent;color:#b9c9bd}
+.filter .active,.filter button:hover,.switch .active{color:var(--gold);border:1px solid #ad8a565c;background:#f2bc690c}.filter button:hover,.switch button:hover{color:var(--gold)}
+#photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:29px 22px}
+.card{display:block;text-align:left;min-width:0}.photo{display:block;position:relative;overflow:hidden;aspect-ratio:16/9;background:#122928}
+.photo img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
+.card:hover img{transform:scale(1.035)}.card:hover .photo{outline:1px solid var(--gold);outline-offset:3px}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:#e6e4d5;font-size:16px;line-height:1.45}.caption small{font-size:12px;white-space:nowrap;color:#9eb3a7}.card:hover .caption{color:var(--gold)}
+.ends{flex-wrap:wrap;gap:14px;justify-content:center;margin-top:34px}.plain{border-bottom:1px solid #b7d2b053;font-size:14px;color:var(--mint);padding:8px 2px}
+.archive{color:var(--gray);font-size:13px;line-height:1.6}.archive a{color:var(--gold)}
+#guide{background:#0c2022;border-block:1px solid var(--line);padding:60px 0 72px}
+.atlas{display:grid;grid-template-columns:1.5fr 1fr;gap:3.8%;align-items:start}.map{position:relative;isolation:isolate;background:#0b1c22}
+#mapImage{width:100%;aspect-ratio:352/239;image-rendering:pixelated}
+#pins{position:absolute;inset:0}.pin{border-radius:50%;font:bold 12px/1 Consolas,monospace;background:#091b21;border:1px solid var(--cream);color:var(--cream);position:absolute;width:25px;aspect-ratio:1;transform:translate(-50%,-50%);box-shadow:0 2px 4px #02141cbb}
+.pin:hover,.pin.active{background:var(--gold);color:var(--night);border-color:var(--gold);outline:3px solid #0c191bcf;z-index:3}.pin.active:after{content:"";position:absolute;inset:-7px;border:1px solid var(--gold);border-radius:50%}
+.switch{flex-wrap:wrap;gap:6px;border-bottom:1px solid #e9cd9626;padding-bottom:14px;margin-bottom:17px}.switch button{font-size:15px;padding:7px 11px}
+.guidance{font-size:15px;line-height:1.88;color:#dbe0cf;margin-top:15px;min-height:3.75em}
+.detail{padding:17px 20px 16px;border-left:2px solid var(--gold);background:#07171990}.detail h3{color:var(--cream);font-size:23px;letter-spacing:.04em;margin:0 0 7px}.detail p{font-size:13px;color:#b7d4c6;line-height:1.7}
+#where{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:14px}
+.entry{display:flex;align-items:center;gap:12px;color:#c8d1c3;font-size:14px;line-height:1.55;text-align:left;padding:6px 2px}.entry.active,.entry:hover{color:var(--gold)}
+.entry .mini{color:#7ca59c}.entry.active .mini{color:var(--gold)}
+.song{border-top:1px solid #ffdc9a36;gap:15px;padding-top:18px;margin-top:16px;color:var(--gold);font-size:14px}.song:hover{color:var(--cream)}.song .note{font-size:22px}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:24px}
+.controls article{padding:22px 12px 18px 0;border-top:1px solid var(--line)}.controls p{font-size:15px;color:#bccbc1;margin:12px 0 0}.controls h3{color:var(--cream);font-size:21px;font-weight:400}.controls span{color:var(--gold);letter-spacing:.05em}
+footer{background:#071112;padding:29px 0 34px}.ends.foot{justify-content:space-between;margin-top:0}.foot p{font-size:13px;color:var(--gray)}
+dialog{width:min(1280px,94vw);max-width:98vw;padding:0;color:var(--cream);border:1px solid #dec78855;background:#071417;max-height:96dvh;overflow:auto}
+dialog::backdrop{background:#020c10ed}body:has(dialog[open]){overflow:hidden}
+.reader{justify-content:space-between;gap:16px;padding:9px 16px;min-height:56px}.reader h3{font:normal 18px/1.45 var(--serif)}.reader .number{color:var(--gold);margin-right:10px}
+.buttons{gap:6px;flex-shrink:0}.ico{display:flex;justify-content:center;align-items:center;width:39px;height:39px;color:var(--cream);font-size:22px;border:1px solid transparent}.ico:hover{background:#183236}
+#view img,#movie video{width:100%;aspect-ratio:16/9;object-fit:contain;max-height:calc(100dvh - 160px);background:#020b0f}
+.reader select{font-size:14px;background:var(--pine);border:1px solid #95b9ad4d;padding:8px 9px;max-width:64%}.file{font-size:14px;color:var(--mint)}.reader>small{color:var(--gray)}
+#warning{position:fixed;max-width:85vw;bottom:8vh;left:50%;transform:translateX(-50%);background:#0a1e21;border:1px solid #d8ba76;padding:12px 24px}
+@media(min-width:1800px){#cover{max-width:1980px;margin:auto}.wrap{width:1480px}}
+@media(max-width:1100px){.wrap{width:90vw}.heroNote{right:5vw}.nav{gap:20px}.painting{width:83%;right:-9%;left:auto}.intro{max-width:360px;font-size:15px}.heroActions{gap:11px}.play,.stroke{padding:12px 18px;font-size:14px}.atlas{grid-template-columns:1.35fr 1fr}.switch{gap:2px}.switch button{font-size:14px;padding:7px}.filter button{font-size:14px;padding:6px 10px}.entry{gap:7px;font-size:13px}}
+@media(max-width:850px){.top{height:66px}.home{font-size:18px}.nav{font-size:13px;gap:14px}.sound{min-width:auto}.sound span{font-size:12px}.atlas{grid-template-columns:1fr;gap:20px}.switch{justify-content:space-between}.switch button{padding:7px 12px}.entry{font-size:15px}.detail{padding:14px 16px}.controls{gap:13px;grid-template-columns:1fr}.controls article{padding:11px 0}.painting{width:99%;right:-13%;height:100%;object-position:46% 50%}.veil{background:linear-gradient(90deg,var(--night) 14%,#071416b3 40%,transparent 66%),linear-gradient(0deg,var(--night),transparent 28%,#06141644 90%)}
+#photos{grid-template-columns:1fr 1fr}#cover{min-height:590px}.intro{max-width:320px}.play,.stroke{min-height:46px;padding:10px 15px}.caption{font-size:15px}.hrow{align-items:start;flex-direction:column}}
+@media(max-width:650px){.home{font-size:17px;gap:6px;letter-spacing:.05em}.home img{width:27px;height:27px}.top{gap:8px;height:58px}.nav{gap:16px;font-size:13px;letter-spacing:0}.nav a:last-child,.sound span,.vline{display:none}
+#cover{min-height:auto;align-items:end;padding:clamp(230px,59vw,360px) 0 25px}.painting{left:0;right:0;width:100%;height:auto;aspect-ratio:1.45;object-position:50% center}.veil{background:linear-gradient(0deg,var(--night) calc(100% - 70vw),#081517b3 calc(100% - 60vw),transparent calc(100% - 43vw),#08151718 83%,#07121464)}#cover:before{background:none}
+h1{font-size:clamp(44px,12vw,65px);margin:15px 0 12px}.intro{max-width:100%;font-size:14px;margin:18px 0 21px;line-height:1.8}.heroActions{gap:10px}.heroActions>*{flex:1 1 auto}.play,.stroke{font-size:13px;padding:11px 10px;gap:9px}.subtitle{font-size:20px;letter-spacing:.36em}.eyebrow{font-size:12px;text-shadow:0 1px 5px #000}.heroNote{display:none}
+section.wrap,#guide{padding:33px 0 42px}.hrow{gap:15px;margin-bottom:18px}.filter{gap:4px}.filter button{font-size:13px;padding:6px 9px}.hrow p,.guidance{font-size:14px}.switch button{padding:7px 8px}.guidance{min-height:auto}
+#photos{gap:20px 11px}.caption{display:block;font-size:14px;margin-top:8px}.caption small{display:block;font-size:11px;margin-top:2px}.pin{width:20px;font-size:10px}.reader{gap:6px;padding:7px 9px}.reader h3{font-size:15px}.reader .number{font-size:11px}.reader>small{font-size:11px}
+#where{gap:4px}.entry{font-size:14px}.ends{margin-top:20px}.controls article{padding:12px 0}.controls{margin-top:15px}.reader .ico{width:29px;height:35px}
+.dialogFile{font-size:13px}.detail h3{font-size:21px}.archive{font-size:12px}.foot p{font-size:12px}}
+@media(max-width:370px){.switch button{padding:7px 4px}.entry{font-size:13px}.play time{display:none}.home{font-size:16px}.nav{gap:10px}.pin{width:18px}.hrow .number{font-size:11px}}
+@media(max-width:540px){.filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}.filter button{font-size:14px;padding:8px 3px;border-color:#ead8aa28}.filter .active{border-color:#d3b1719e}.pin{min-width:22px}.entry{min-height:38px}}
+.pin.active:after{pointer-events:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<a class="home" href="#cover"><img class="sprite" alt="" src="@ROOT@assets/ui/lamp.png">提灯旅人</a>
+<nav class="nav" aria-label="图册导航"><a href="#album">实机相册</a><a href="#guide">四地路书</a><a href="#keys">游玩指南</a></nav>
+<span class="vline"></span>
+<button class="sound" id="sound" aria-label="播放当前地区配乐" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>聆听配乐</span></button>
+</div></header>
+<main>
+<section id="cover">
+<img class="painting" src="@ROOT@checks/six/gallery/zenith.png" alt="旅行者站在晴空观星台上，面向群山、风车与花田。">
+<div class="veil"></div>
+<div class="wrap">
+<div class="eyebrow">单人像素冒险　／　探索篇</div>
+<h1>提灯旅人</h1>
+<p class="subtitle">风与潮的回声</p>
+<p class="intro">从森荫镇出发，去麦田上方点一盏风灯。<br>当谷底的石桥浮出水面，听听谁在守夜。</p>
+<div class="heroActions">
+<button class="play" id="watch" aria-label="观看实机，1 分 29 秒"><svg width="13" height="15" viewBox="0 0 13 15" fill="currentColor" aria-hidden="true"><path d="M0 0L13 7.5L0 15Z"/></svg>观看实机<time>01:29</time></button>
+<a class="stroke" href="@ROOT@../ForestRPG-Win64-6/release/Lantern-Traveler-6-Windows-x64.zip" download><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>Windows 64 位</a>
+</div>
+</div>
+<button class="heroNote" id="see"><span class="diamond"></span>微风高地　·　晴空观星台　↗</button>
+</section>
+<section class="wrap" id="album">
+<div class="hrow"><h2><span class="number">01　/　PHOTO ALBUM</span>旅途留影</h2>
+<div class="filter" id="filter" role="group" aria-label="筛选留影地区"></div></div>
+<div id="photos"></div>
+<div class="ends"><button class="stroke" id="more"></button><a class="plain" id="downloadPhotos" href="@ROOT@checks/six/Lantern-Traveler-6-Screenshots.zip" download>全部 PNG 原图 ↓</a></div>
+<p class="archive" style="text-align:center;margin-top:20px">观景照片使用游戏内的 V 键。远机位画面用同一场景和 −29° 俯角，再将相机拉远。</p>
+</section>
+<section id="guide"><div class="wrap">
+<div class="hrow"><h2><span class="number">02　/　FIELD NOTES</span>四地路书</h2><p>点选地图上的数字，查看 40 处地标与登高提示。路书独立于游戏存档。</p></div>
+<div class="atlas"><div>
+<div class="map"><img alt="" id="mapImage"><div id="pins" role="group" aria-label="地图标记"></div></div>
+<p class="guidance" id="route"></p>
+<button class="song" id="listen"><span class="note" aria-hidden="true">♫</span><span></span></button>
+</div>
+<div><div id="tabs" class="switch" role="group" aria-label="路书地区"></div>
+<div class="detail" aria-live="polite"><h3 id="place"></h3><p id="coords"></p><p id="advice"></p></div>
+<div id="where" role="group" aria-label="地点清单"></div></div></div>
+</div></section>
+<section id="keys" class="wrap"><div class="hrow">
+<h2><span class="number">03　/　TRAVEL KIT</span>第一趟冒险</h2><a class="file" href="@ROOT@PLAY.md">查看完整游玩指南 ↗</a></div>
+<p class="guidance" style="min-height:0">完整解压 Windows 版后，双击「提灯旅人.exe」。选择「开始冒险」，或从「继续旅程」回到上次停留的地方。</p>
+<div class="controls">
+<article><h3>沿河起跳</h3><p><span>WASD / 方向键</span> 移动，按住 <span>Shift</span> 助跑。轻点空格起跳，空中松开方向键收住。看准脚下金圈，红圈代表水面或悬崖。</p></article>
+<article><h3>把路记下来</h3><p><span>E</span> 交谈、开箱或点灯。<span>M</span> 打开手记，<span>C</span> 查看连跳路线。路标边按 <span>R</span> 传送。想回本地路标，可在地面长按退格键。</p></article>
+<article><h3>带一张照片回家</h3><p>在观星台按 <span>V</span> 拉远镜头，<span>P</span> 抓拍。独立版照片保存在 <span style="overflow-wrap:anywhere">%APPDATA%\LanternTraveler6\views</span>。离开前，按 <span>Tab</span> 选「返回标题」保存。</p></article>
+</div></section></main>
+<footer><div class="wrap ends foot"><p>提灯旅人　·　风与潮的回声　　 6.0</p><div class="archive"><a href="@ROOT@checks/six/acceptance.md">实机验收</a>　 / 　<a href="@ROOT@checks/journey/showcase.html">5H 档案</a>　 / 　<a href="#cover">回到顶部 ↑</a></div></div></footer>
+<dialog id="view" aria-labelledby="photoTitle">
+<div class="reader"><h3 id="photoTitle"></h3><div class="buttons">
+<button class="ico" id="prev" aria-label="上一张">‹</button><button class="ico" id="next" aria-label="下一张">›</button><button class="ico" data-close aria-label="关闭相册">×</button>
+</div></div><img id="enlarged" alt=""><div class="reader"><small id="source"></small><a class="file" id="original" download>保存原图 ↓</a></div>
+</dialog>
+<dialog id="movie" aria-labelledby="movieTitle"><div class="reader"><h3 id="movieTitle">风与潮的回声 · 自由探索实录</h3><button class="ico" data-close aria-label="关闭视频">×</button></div>
+<video id="film" controls playsinline preload="none" poster="@ROOT@checks/six/gallery/zenith.png" src="@ROOT@checks/six/Lantern-Traveler-6.mp4">请在本地播放器中打开视频。</video>
+<div class="reader"><select id="scene" aria-label="跳至视频章节"></select><a class="file" href="@ROOT@checks/six/Lantern-Traveler-6.mp4" download>保存视频 ↓</a></div>
+</dialog>
+<audio loop id="music" preload="none"></audio><div id="warning" role="status" hidden></div>
+<script>
+"use strict";
+const g=/*DATA*/;
+const base="@ROOT@", $=x=>document.getElementById(x), pad=i=>String(i).padStart(2,"0");
+function button(cls,label,click){
+  let b=document.createElement("button");
+  b.className=cls;b.textContent=label;b.onclick=click;return b;
+}
+function chosen(parent,idx){
+  [...parent.children].forEach((b,i)=>{b.classList.toggle('active',i===idx);b.setAttribute('aria-pressed',i===idx?'true':'false')})
+}
+let warningTimer;
+function toast(message){
+  $("warning").textContent=message;$("warning").hidden=false;
+  clearTimeout(warningTimer);warningTimer=setTimeout(()=>$("warning").hidden=true,4000)
+}
+const path=p=>base+"checks/six/gallery/"+p[0]+".png";
+const enlarge=$("view"), movie=$("movie"), photos=$("photos"), film=$("film"), tracks=$("music");
+let artList=[],current=0,category=-1,expanded=false;
+["精选",...g.names].forEach((name,i)=>$("filter").append(button("",name,()=>filter(i-1))));
+function filter(index,all=false){
+  category=index;expanded=all;
+  chosen($("filter"),index+1);
+  artList=index<0?g.photos:g.photos.filter(p=>p[1]===index);
+  const page=all||index>=0?artList:artList.slice(0,6);
+  photos.replaceChildren();
+  page.forEach((p,i)=>{
+    const card=button("card","",()=>show(i));
+    const a=document.createElement("span");a.className="photo";
+    const img=new Image(1280,720);img.loading=i>2?"lazy":"eager";img.alt="";img.src=path(p);
+    img.onerror=()=>toast("未找到截图，请保留工程目录结构。");
+    a.append(img);
+    const cap=document.createElement("span");cap.className="caption";cap.textContent=p[2];
+    const tag=document.createElement("small");tag.textContent=g.names[p[1]]+" · "+p[3];cap.append(tag);
+    card.append(a,cap);photos.append(card)
+  });
+  $("more").hidden=index>=0;$("more").style.display=index>=0?"none":"";
+  $("more").textContent=all?"收起相册  ↑":"展开全部 "+artList.length+" 张  ↓";
+}
+$("more").onclick=()=>{filter(-1,!expanded);if(!expanded)$("album").scrollIntoView({block:"start"})};
+function show(i){
+  current=(i+artList.length)%artList.length;
+  const p=artList[current];$("enlarged").alt=p[2];$("enlarged").src=path(p);
+  $("photoTitle").textContent=pad(current+1)+" / "+pad(artList.length)+"　"+p[2];
+  $("source").textContent=g.names[p[1]]+" · "+p[3]+"  /  1280 × 720";
+  $("original").href=path(p);
+  if(!enlarge.open)enlarge.showModal();
+}
+$("prev").onclick=()=>show(current-1);$("next").onclick=()=>show(current+1);
+$("see").onclick=()=>{filter(-1);show(0)};
+enlarge.addEventListener("keydown",ev=>{if(ev.key==="ArrowRight")show(current+1);if(ev.key==="ArrowLeft")show(current-1)});
+let firstTouch;
+$("enlarged").addEventListener("touchstart",e=>firstTouch=e.changedTouches[0].clientX,{passive:true});
+$("enlarged").addEventListener("touchend",e=>{
+ const dx=e.changedTouches[0].clientX-firstTouch;if(Math.abs(dx)>45)show(current+(dx>0?-1:1))
+},{passive:true});
+document.querySelectorAll("dialog").forEach(d=>{
+  d.querySelector("[data-close]").onclick=()=>d.close();
+  d.onclick=e=>{
+    const r=d.getBoundingClientRect();
+    if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()
+  }
+});
+filter(-1);
+const cue=$("scene");
+const stamp=s=>pad(Math.floor(s/60))+":"+pad(Math.floor(s%60));
+g.chapters.forEach(([name,s])=>cue.add(new Option(stamp(s)+"　"+name,s)));
+cue.onchange=()=>{film.currentTime=Number(cue.value);if(film.paused)film.play().catch(()=>{})};
+film.ontimeupdate=()=>{if(document.activeElement!==cue)cue.selectedIndex=Math.max(0,g.chapters.filter(c=>c[1]<=film.currentTime).length-1)};
+let resumeScore=false;
+$("watch").onclick=()=>{
+  resumeScore=!tracks.paused;tracks.pause();movie.showModal();
+  if(film.ended)film.currentTime=0;
+  film.play().catch(()=>{if(movie.open)$("movieTitle").textContent="可使用播放控件，或保存视频在本机播放"})
+};
+movie.onclose=()=>{film.pause();if(resumeScore)playMusic()};
+const routes=[
+ "从喷泉向西去捡苹果，东边麦田收金穗麦。带着两样食材返回条纹棚后的工坊，烤一炉蜂蜜果包。",
+ "先沿河走到木桥，再去寻北风灯。看见六重石阶时，朝北跑两步，等影子到了上一层的中央再松手。",
+ "南岸的两枚潮印隔着一片晶簇。找一条跳石小径去北岸，踏亮最后一枚，回头看看水面。",
+ "桥北的篝火可以休整。顺着水声往东，找两块露出溪面的石头。拿到灯芯碎片，再跳到长满小花的对岸。"
+];
+const tunes=[["meadow","泉边清晨"],["six_meadowwind","风车与麦浪"],["six_nocturne","涟漪深处"],["dusk","暮色林间"]];
+const tips={"灯芯碎片":"每两枚灯芯碎片为提灯带来 4% 额外攻击。","潮印":"跳上顶层，双脚落在发光圆盘上。","秘守":"三印齐亮后，去北岸石门前按 E 应战。","风灯":"从低处沿着石阶攀上顶层，按 E 点亮。","观星台":"点亮三盏风灯后登上六重石阶，按 E 拨动星盘。","烘焙":"捡到落果、采过金穗麦，带进工坊交给烤炉。","营地":"按 E 休整，按 R 传送至去过的地区。","宝箱":"靠近后按 E 开箱，站到同一层更容易触及。","采集":"走到植物旁按 E 采集。","拾忆":"留意路边的光点，按 E 读一段小故事。"};
+let zone=1;
+function showPoint(i){
+  const [label,kind,x,y,z]=g.points[zone][i];
+  chosen($("pins"),i);chosen($("where"),i);
+  $("place").textContent=pad(i+1)+"　"+label;
+  $("coords").textContent=kind+"　 /　 X "+x+"　 Z "+z+"　 高 "+y+" m";
+  $("advice").textContent=tips[kind]||"走到光点旁，按 E 互动。";
+}
+function district(idx){
+  const playing=!tracks.paused;zone=idx;chosen($("tabs"),idx);
+  $("mapImage").src=base+"assets/ui/frontier/"+g.areas[idx]+".png";$("mapImage").alt=g.names[idx]+"地形图";
+  $("pins").replaceChildren();$("where").replaceChildren();
+  g.points[idx].forEach(([name,kind,x,y,z,u,v],i)=>{
+    const pin=button("pin",i+1,()=>showPoint(i));pin.style.left=u+"%";pin.style.top=v+"%";pin.title=name;
+    pin.setAttribute("aria-label","定位"+name);$("pins").append(pin);
+    const to=button("entry",name,()=>showPoint(i)),number=document.createElement("span");
+    number.textContent=pad(i+1);number.className="mini";to.prepend(number);$("where").append(to)
+  });
+  $("route").textContent=routes[idx];spaceLabels();showPoint(0);
+  tracks.src=base+"assets/audio/journey/"+tunes[idx][0]+".ogg";tracks.volume=.46;syncSound();if(playing)playMusic()
+}
+g.names.slice(0,4).forEach((name,i)=>$("tabs").append(button("",name,()=>{if(i!==zone)district(i)})));
+function syncSound(){
+ const off=tracks.paused;
+ $("sound").setAttribute("aria-pressed",String(!off));
+ $("sound").setAttribute("aria-label",(off?"播放":"暂停")+g.names[zone]+"配乐");
+ $("sound").querySelector("span").textContent=off?"聆听配乐":"暂停配乐";
+ $("listen").lastElementChild.textContent=(off?"播放":"暂停")+" · "+g.names[zone]+"《"+tunes[zone][1]+"》"
+}
+async function playMusic(){
+ try{await tracks.play()}catch(e){if(e.name!=="AbortError")toast("当前浏览器未能播放 Ogg 配乐，请试用新版 Edge。")}
+}
+tracks.onplay=tracks.onpause=syncSound;
+$("listen").onclick=$("sound").onclick=()=>tracks.paused?playMusic():tracks.pause();
+// Keep nearby labels distinct while keeping each coordinate inside its own marker.
+function spaceLabels(){
+  const layer=$("pins"),w=layer.clientWidth,h=layer.clientHeight,pins=[...layer.children];
+  if(!w||!h||!pins.length)return;
+  const size=pins[0].offsetWidth,diameter=size+6;
+  const pos=g.points[zone].map(p=>[p[5]*w/100,p[6]*h/100]);
+  for(let pass=0;pass<12;pass++) for(let i=1;i<pos.length;i++) for(let j=0;j<i;j++){
+    const a=pos[i],b=pos[j],dx=a[0]-b[0],dy=a[1]-b[1],d=Math.hypot(dx,dy);
+    if(d>=diameter||!d)continue;
+    const f=(diameter-d)*.5/d;
+    a[0]+=dx*f;a[1]+=dy*f;b[0]-=dx*f;b[1]-=dy*f
+  }
+  pins.forEach((pin,i)=>{
+    pin.style.left=(pos[i][0]/w*100)+"%";pin.style.top=(pos[i][1]/h*100)+"%"
+  })
+}
+district(zone);
+new ResizeObserver(spaceLabels).observe($("pins"));
+</script>
+</body>
+</html>

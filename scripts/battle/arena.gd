@@ -1,0 +1,422 @@
+extends Node3D
+
+const Rules = preload("res://scripts/battle/rules.gd")
+const StagMotion = preload("res://scripts/battle/stag_motion.gd")
+const HUES=[Color("ffdc85"),Color("ff6733"),Color("fff3aa"),Color("5bffc1"),Color("ffcb77"),Color("86deff")]
+var rules=Rules.new()
+var busy := false
+var awakening_count := 0
+var event := "ready"
+var hitstop_count := 0
+var contact_count := 0
+var motion
+var dawn
+var ultimate_count:=0
+var flash_tween:Tween
+@onready var hud = $Overlay/HUD
+@onready var stage = $Stage
+@onready var fx = $Effects
+@onready var cam = $Camera3D
+@onready var player = $Player
+@onready var boss = $Stag
+@onready var hero = $Player/Art
+@onready var deer = $Stag/Art
+@onready var travel = get_node("/root/Travel")
+
+func _ready():
+    dawn=load("res://scripts/battle/dawn.gd").new()
+    dawn.name="Dawn"
+    $Overlay.add_child(dawn)
+    $Overlay.move_child(dawn,0)
+    rules.configure(Journey.begin_battle())
+    if not rules.warm:
+        motion=load("res://scripts/battle/moth.gd").new() if rules.elite else StagMotion.new()
+        motion.name="MoonMoth" if rules.elite else "StagMotion"
+        add_child(motion)
+        motion.setup(self)
+    hud.rules=rules
+    hud.choose.connect(play_turn)
+    hud.boost_requested.connect(boost)
+    hud.cancel_requested.connect(cancel)
+    hud.finish.connect(leave)
+    hud.cursor_sound.connect(func():fx.sound("select"))
+    hud.active=true
+
+func wait(s:float):
+    await get_tree().create_timer(s,false).timeout
+
+func boost():
+    if busy or travel.busy:return
+    if not rules.reserve():
+        hud.warn("增压已达上限" if rules.boost>=3 else "BP 不足，下回合回复 1 点")
+        return
+    fx.sound("boost%d"%rules.boost)
+    fx.bless(player.position,HUES[0],true)
+    hud.border=1
+    hud.warn_time=0
+    event="boost"
+
+func cancel():
+    if busy or travel.busy:return
+    if rules.boost>0:
+        fx.sound("select")
+        rules.refund()
+        hud.border=0
+        hud.warn_time=0
+
+func leave(retry:bool):
+    if busy or travel.busy or hud.outcome=="": return
+    busy=true
+    hud.active=false
+    Engine.time_scale=1.
+    fx.sound("select")
+    var won=hud.outcome=="victory"
+    if retry and rules.elite and won:
+        Journey.close_battle(true)
+        await travel.change(travel.CAVE,false,Journey.respawn,Vector2.UP)
+    elif retry and rules.warm and won:
+        Journey.close_battle(true)
+        await travel.change(travel.TRAIL,false,Journey.respawn,Vector2.UP)
+    elif retry:
+        Journey.retrying=true
+        await travel.change(travel.ARENA)
+    else:
+        Journey.close_battle(won)
+        await travel.change(travel.TOWN)
+    # Only reached on a failed load, as a successful transition frees the scene.
+    busy=false
+    hud.active=true
+
+func blink(sprite:Sprite3D,tint:Color):
+    if motion and sprite==deer:
+        motion.hit()
+        return
+    if flash_tween and flash_tween.is_valid():flash_tween.kill()
+    sprite.modulate=tint
+    flash_tween=sprite.create_tween()
+    flash_tween.tween_property(sprite,"modulate",Color(1.25,1.25,1.25),.146)
+
+func floating(text:String,unit:Node3D,color:Color,big:=false,index:=0,note:=""):
+    var point=unit.position+Vector3.UP*(2.14 if unit==player else (1.88 if rules.warm else 2.78))
+    var pos=cam.unproject_position(point)
+    if unit==player:
+        if motion and motion.beat=="contact":pos.x+=166
+        elif motion and rules.shield==0:pos.x-=302
+        else:pos.x-=158
+    elif not rules.warm and rules.shield==0 and rules.skill!=rules.DAWN:
+        pos.x+=352+(index%3)*64
+    else:
+        pos.x+=(234 if rules.warm else 285)+(index%3)*88
+    pos.y+=(index%3)*35+floor(index/3.)*91
+    pos.x=clamp(pos.x,96,1174)
+    pos.y=clamp(pos.y,196,478)
+    hud.popup(text,pos,color,big,note)
+
+func sunrise(start:Vector3,end:Vector3):
+    ultimate_count+=1
+    event="vow"
+    hud.cinematic=1.
+    hud.border=0
+    Score.cue("oath",-3.)
+    dawn.invoke(cam,start)
+    fx.bless(player.position,Color("ffd267"))
+    fx.ring(player.position+Vector3.UP*.07,Color("ffe9a1"),2.16,1.)
+    cam.glide(Vector3(2.62,1.14,1.21),8.48,-23,-12,.078,.51)
+    await wait(.47)
+    hud.announce(rules.NAMES[rules.DAWN],.91)
+    cam.glide(Vector3(2.84,1.11,1.24),7.96,7,-9,.082,1.13)
+    fx.flash(start,Color("ffca64"),3.24,1.12)
+    await wait(1.08)
+    fx.bolt(start,end,Color("ffdf75"),.41,1.2)
+    cam.glide(end+Vector3(.41,0,0),12.7 if not rules.warm else 10.,-6,-14,.055,.39)
+    await wait(.42)
+    event="daybreak"
+    var i=0
+    while rules.pending>0:
+        var hit=rules.strike()
+        dawn.cut(end,i)
+        var c=Color("ffe893") if i%2==0 else Color("ffbf50")
+        var final=hit.critical
+        fx.scatter(end,c,26 if final else 12,.095 if final else .071,3.14,.39)
+        fx.flash(end,c,4.1 if final else 2.65,.24)
+        if final:
+            fx.ring(boss.position+Vector3.UP*.12,c,4.96,.66)
+            fx.skill_impact(2,end,0)
+            fx.sound("radiance")
+        Score.cue("parry",-5. if final else -10.,.92+i*.106)
+        cam.shake=.112 if final else .052
+        blink(deer,Color(2.64,2.25,1.92))
+        var note="会心" if final else ("破防 ×2" if hit.double and i==0 else "")
+        floating(str(hit.damage),boss,Color("ffe29a") if hit.double or final else Color.WHITE,final or hit.double,i,note)
+        if hit.reveal:
+            hud.flip(2)
+            fx.sound("reveal")
+        if hit.breaks:
+            await fracture()
+            event="daybreak"
+        i+=1
+        await wait(.19 if rules.pending else .38)
+    hud.announce("%d 连击   ·   %d 伤害"%[i,rules.action_damage],.43)
+    if motion and rules.stag_hp>0:cam.full_stature(.57)
+    await wait(.79)
+    hud.cinematic=0.
+
+func fracture():
+    event="hitstop"
+    hitstop_count+=1
+    # The pause timer alone processes while paused. No global time scale changes.
+    get_tree().paused=true
+    await get_tree().create_timer(.105,true,false,true).timeout
+    get_tree().paused=false
+    cam.shake=.127
+    fx.shatter(boss.position+Vector3.UP*(1.45 if rules.warm else 2.58))
+    hud.announce("BREAK",.79)
+    hud.message="破防  ·  "+rules.short_name+"失去本次行动，下一次出手伤害翻倍"
+    if rules.gained_hp or rules.gained_mp:
+        fx.bless(player.position,HUES[3],true)
+        if rules.gained_hp:hud.message+="   HP +%d"%rules.gained_hp
+        if rules.gained_mp:hud.message+="   MP +%d"%rules.gained_mp
+    event="break"
+    await wait(.98)
+
+func awaken():
+    rules.phase_intro_pending=false
+    Score.awaken()
+    awakening_count+=1
+    motion.roar(true)
+    hud.cinematic=1.0
+    fx.sound("awaken")
+    event="awakening"
+    var t=create_tween()
+    t.tween_property(stage,"phase",1.0,.96).set_trans(Tween.TRANS_SINE)
+    cam.glide(Vector3(-3.15,2.14,-.8),15.22,-28,-13,.058,.54)
+    await wait(.55)
+    cam.glide(Vector3(-3.15,2.08,-.8),14.88,32,-9,.058,1.88)
+    cam.shake=.14
+    fx.gale(boss.position,true)
+    fx.ring(boss.position+Vector3.UP*.11,Color("9b68fc"),5.18,1.09)
+    fx.bless(boss.position,Color("65fce8"))
+    hud.announce("月潮羽蛾 · 绯月" if rules.elite else "苍林鹿神 · 觉醒",1.49)
+    await wait(1.04)
+    event="aurora"
+    await wait(.88)
+    hud.cinematic=0.0
+    cam.wide()
+    await wait(.45)
+
+func play_turn(which:int):
+    if busy or travel.busy or rules.state!="choose":return
+    if not rules.begin(which):
+        hud.warn(rules.reason(which))
+        return
+    busy=true
+    hud.active=false
+    hud.warn_time=0.0
+    hud.inventory=false
+    hud.hover_tool=-1
+    if which<4:hud.cursor=which
+    hud.message="旅人   ·   "+rules.NAMES[which]
+    event="cast"
+    var start=player.position+Vector3(-1.12,1.38,0)
+    var end=boss.position+Vector3(0,1.39 if rules.warm else 2.47,.34)
+    if which==rules.DAWN:
+        await sunrise(start,end)
+    else:
+        await ordinary(which,start,end)
+    await finish_action()
+
+func ordinary(which:int,start:Vector3,end:Vector3):
+    var tint=HUES[which]
+    cam.cast(true)
+    if which in [rules.BREAD,rules.DEW]:
+        Score.cue("rest",-5.,1.25)
+    else:fx.sound(["select","flame","radiance","heal"][which])
+    fx.bless(player.position,tint)
+    var lean=hero.create_tween()
+    lean.tween_property(hero,"position:x",.16,.28)
+    lean.tween_property(hero,"position:x",-.31,.23)
+    lean.tween_property(hero,"position:x",0.0,.29)
+    await wait(.49)
+    if which in [3,rules.BREAD,rules.DEW]:
+        var hit=rules.strike()
+        floating("+%d"%hit.heal,player,tint,true)
+        var stat="MP" if which==rules.DEW else "HP"
+        hud.message="%s   ·   恢复 %d %s"%[rules.NAMES[which],hit.heal,stat]
+        if motion and rules.shield==0:cam.full_stature(.49)
+        await wait(.57)
+    else:
+        cam.impact(false,rules.shield>0 and rules.shield<=rules.pending)
+        var index=0
+        while rules.pending>0:
+            var flight=.34 if index==0 else .145
+            fx.bolt(start,end,tint,flight,.32+which*.48)
+            await wait(flight)
+            var hit=rules.strike()
+            fx.sound("impact")
+            fx.skill_impact(which,end,index)
+            fx.scatter(end,tint,17,.072,1.7,.38)
+            fx.flash(end,tint,4,.21)
+            cam.shake=.05
+            blink(deer,Color(2.53,2.16,1.91))
+            var note="弱点" if hit.reveal else ("破防 ×2" if hit.double and index==0 else "")
+            floating(str(hit.damage),boss,Color("ffdb79") if hit.double else Color.WHITE,hit.double,index,note)
+            hud.message="%s   ·   第 %d 段     累计伤害 %d"%[rules.NAMES[which],index+1,rules.action_damage]
+            if hit.double:hud.message+="     破防追击 ×2"
+            if hit.reveal:
+                hud.flip(which)
+                fx.sound("reveal")
+                hud.message+="     弱点揭晓   "+rules.ELEMENTS[which]
+            if hit.breaks: await fracture()
+            index+=1
+            await wait(.105 if rules.pending>0 else .4)
+
+func finish_action():
+    if rules.state=="victory":
+        await settle(true)
+        return
+    if motion and rules.restore_shield():
+        event="rising"
+        await motion.rise()
+    if rules.phase_intro_pending and rules.shield>0:await awaken()
+    await enemy_turn()
+    if rules.state=="defeat":
+        await settle(false)
+        return
+    cam.wide(.4)
+    await wait(.41)
+    rules.next_turn()
+    hud.current_enemy=false
+    hud.active=true
+    busy=false
+    event="ready"
+
+func enemy_turn():
+    event="enemy"
+    var skill=rules.intent()
+    if skill.kind=="skip":
+        rules.respond()
+        hud.message=rules.short_name+"眩晕   ·   本次行动跳过"
+        cam.wide(.35)
+        await wait(.34)
+        return
+    hud.current_enemy=true
+    hud.message=rules.enemy+"   ·   "+skill.name
+    var tint=Color("69efce") if rules.phase==1 else Color("bd8bff")
+    var start=boss.position+Vector3.UP*(1.6 if rules.warm else 2.98)
+    var end=player.position+Vector3.UP
+    fx.ring(boss.position+Vector3.UP*.08,tint,2.6,.64)
+    fx.flash(start,tint,4.8,.54)
+    var melee=skill.get("melee",false)
+    if melee:cam.brace()
+    else:cam.cast(false)
+    if skill.kind=="charge":
+        motion.roar(false)
+        cam.shake=.108
+        fx.gale(boss.position,false)
+        fx.sound("charge")
+        fx.bless(boss.position,tint)
+        await wait(.63)
+        rules.respond()
+        hud.message=skill.name+"   ·   下一击 %d 伤害，破防可打断"%rules.intent().damage
+        await wait(.66)
+        return
+    var strong = skill.kind=="burst"
+    if strong: event="burst"
+    if melee:
+        end+=Vector3(-.48,.20,.02)
+        Score.cue("parry",-9.,.68)
+        await motion.windup()
+        await wait(.14)
+        cam.follow_rush()
+        fx.scatter(boss.position+Vector3.UP*.32,tint,12,.054,1.84,.31)
+        await motion.lunge()
+        fx.sound("impact")
+    else:
+        if motion:
+            motion.casting()
+            if rules.elite:
+                start=boss.position+Vector3(.28,2.41,.12)
+                fx.scatter(start,Color("a4fffa"),21,.08,2.26,.52)
+                fx.ring(boss.position+Vector3.UP*.36,Color("a092ff"),2.6,.79)
+            else:
+                fx.antler_sparks(boss.position)
+                start=boss.position+Vector3(1.11,4.41,.13)
+        fx.sound("awaken" if strong else "flame")
+        await wait(.57)
+        cam.impact(true)
+        for j in (5 if strong else 2):
+            fx.bolt(start+Vector3.UP*j*.3,end,tint,.39,j*.52)
+        await wait(.4)
+    rules.respond()
+    fx.sound("hurt")
+    cam.shake=.16 if strong else .08
+    fx.scatter(end,tint,38 if strong else 18,.067 if melee else .092,2.44,.42)
+    fx.flash(end,tint,7,.31)
+    if strong:
+        fx.ring(player.position+Vector3.UP*.12,tint,3.7,.66)
+        fx.starfall(player.position,tint)
+    hero.modulate=Color(1.8,.48,.44)
+    hero.create_tween().tween_property(hero,"modulate",Color.WHITE,.34)
+    floating("-%d"%skill.damage,player,Color("ff9d8f"),strong)
+    hud.message="%s   ·   旅人受到 %d 伤害"%[skill.name,skill.damage]
+    if melee:
+        contact_count+=1
+        get_tree().paused=true
+        await get_tree().create_timer(.067,true,false,true).timeout
+        get_tree().paused=false
+        await wait(.095)
+        cam.wide(.52)
+        await motion.retreat()
+    else:
+        await wait(.58)
+        if motion:motion.rest()
+
+func peace():
+    event="peace"
+    hud.cinematic=1.
+    Score.reunion()
+    var dawn_light=create_tween()
+    dawn_light.tween_property(stage,"peace",1.,1.84).set_trans(Tween.TRANS_SINE)
+    cam.glide(Vector3(-.46,2.31,-.35),17.05,12.,-15.,.048,.98)
+    var gold=Color("ffe998")
+    fx.ring(boss.position+Vector3.UP*.1,gold,6.1,1.1)
+    await wait(.71)
+    fx.scatter(boss.position+Vector3.UP*2.26,gold,52,.055,3.68,1.55)
+    cam.glide(Vector3(.41,2.7,-1.1),18.7,-4.,-10.5,.037,2.12)
+    hud.announce("风停了，林间又有鸟鸣",1.53)
+    await wait(1.03)
+    event="sunlit"
+    fx.bless(player.position,gold,true)
+    await wait(1.06)
+    hud.cinematic=0.
+
+func settle(won:bool):
+    event="settling"
+    cam.wide(.72)
+    var fallen=deer if won else hero
+    fx.sound("victory" if won else "defeat")
+    hud.message=rules.enemy+"已被击败" if won else "旅人失去了战斗能力"
+    if won:
+        Journey.victory(rules)
+        fx.scatter(boss.position+Vector3.UP*2.41,Color("a2efd5"),40,.063,3.55,1.2)
+        var t=create_tween()
+        t.tween_property(fallen,"transparency",1.0,.86)
+        stage.shadow.hide()
+        stage.halo.hide()
+    else:
+        hero.create_tween().tween_property(hero,"rotation:z",-.95,.4)
+    if won and rules.elite:
+        hud.cinematic=1.
+        hud.announce("潮水退去，月光落入掌心",1.32)
+        fx.ring(player.position+Vector3.UP*.09,Color("9ef5ff"),4.76,1.33)
+        fx.bless(player.position,Color("74ffd5"),true)
+        await wait(1.63)
+        hud.cinematic=0.
+    elif won and not rules.warm:
+        await peace()
+    else:await wait(1.14)
+    cam.result_time=0.0
+    hud.outcome=rules.state
+    hud.active=true
+    busy=false
+    event=rules.state

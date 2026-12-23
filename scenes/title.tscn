@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://main.tscn" id="1_town"]
+[ext_resource type="Script" path="res://scripts/ui/title.gd" id="2_title"]
+[ext_resource type="Script" path="res://scripts/ui/settings.gd" id="3_settings"]
+
+[node name="Title" type="Node3D"]
+
+[node name="Town" parent="." instance=ExtResource("1_town")]
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 12
+
+[node name="Front" type="Control" parent="Overlay"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("2_title")
+
+[node name="Settings" type="Control" parent="Overlay"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("3_settings")
