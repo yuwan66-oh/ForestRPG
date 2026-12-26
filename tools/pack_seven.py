@@ -8,18 +8,29 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 SRC=Path(__file__).resolve().parents[1]
-DEST=SRC.parent/'ForestRPG-Win64-7'
 OLD=SRC.parent/'ForestRPG-Win64-5H'
 VENDOR=Path(os.environ.get("LANTERN_VENDOR", OLD/'work/vendor')).resolve()
-WORK=DEST/'work'
-BASE=DEST/'evidence'
-STAGE=WORK/'stage'
-BUILD=WORK/'build'
-DELIVERY=DEST/'release'
-GAME='提灯旅人 7.exe'
-PACKAGE='提灯旅人 7'
-TITLE='提灯旅人 · 晚潮与霜钟'
-ZIP_NAME='Lantern-Traveler-7-Windows-x64.zip'
+def target(version):
+    """Select the build before importing any ZIP or native test helpers."""
+    global VERSION, SCHEMA, PROFILE, DEST, WORK, BASE, STAGE, BUILD, DELIVERY, PACKAGE, GAME, TITLE, ZIP_NAME, GUIDE
+    if version not in (7, 8) or (version==8 and 'check_pack_seven' in sys.modules):
+        raise ValueError('Choose one release target before loading probes')
+    VERSION=version
+    SCHEMA={7:2, 8:3}[version]
+    PROFILE=f'LanternTraveler{version}'
+    DEST=SRC.parent/f'ForestRPG-Win64-{version}'
+    WORK=DEST/'work'
+    BASE=DEST/'evidence'
+    STAGE=WORK/'stage'
+    BUILD=WORK/'build'
+    DELIVERY=DEST/'release'
+    PACKAGE=f'提灯旅人 {version}'
+    GAME=PACKAGE+'.exe'
+    TITLE='提灯旅人 · '+{7:'晚潮与霜钟',8:'星穹与炉火'}[version]
+    ZIP_NAME=f'Lantern-Traveler-{version}-Windows-x64.zip'
+    GUIDE=SRC/'tools'/('windows_guide.txt' if version==7 else 'windows_eight.txt')
+
+target(7)
 GODOT=Path(os.environ.get('GODOT_CONSOLE',r'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'))
 def digest(f):
     with Path(f).open('rb') as h:return hashlib.file_digest(h,'sha256').hexdigest()
@@ -45,6 +56,8 @@ def files():
                 yield f
 def stage():
     for folder in [BASE,WORK,STAGE,BUILD]:folder.mkdir(exist_ok=True,parents=True)
+    if VERSION==7 and (SRC/'scripts/growth/progression.gd').exists():
+        raise RuntimeError('Use windows_eight.py for this checkout. Build v7 from feat/stage-7.')
     inputs()
     print('Godot',GODOT,'->',DEST)
     version=subprocess.check_output([str(GODOT),'--version'],creationflags=subprocess.CREATE_NO_WINDOW).decode('utf8').strip()
@@ -63,16 +76,16 @@ def stage():
     cfg=project.read_text('utf8')
     assert cfg.count('config/name="ForestRPG"')==1
     put(project,cfg.replace('config/name="ForestRPG"',f'''config/name="{TITLE}"
-config/version="7.0"
+config/version="{VERSION}.0"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="LanternTraveler7"
+config/custom_user_dir_name="{PROFILE}"
 config/icon="res://assets/ui/lamp.png"
 boot_splash/image="res://assets/ui/lamp.png"
 boot_splash/fullsize=false
 boot_splash/use_filter=false
 boot_splash/bg_color=Color(0.035,0.082,0.094,1)'''))
-    # Imported only into a fresh, separate v7 profile. The same validator
-    # reads existing v7 slots, primary and backup copies from older builds.
+    # Only an empty profile can adopt a previous build. Use the game validator
+    # for both the primary slot and backup, newest compatible build first.
     for key,anchor,hook in [
         ('score','    load_options()','    if not testing:inherit_options()'),
         ('journey','    if not read_trip(PROFILE) and read_trip(PROFILE+".bak"):','    if inherit_journey():return')]:
@@ -80,6 +93,10 @@ boot_splash/bg_color=Color(0.035,0.082,0.094,1)'''))
         cfg=path.read_text('utf8')
         assert cfg.count(anchor)==1
         src=(SRC/'tools'/('inherit_'+key+'.gdinc')).read_text('utf8')
+        if VERSION==8:
+            previous='["LanternTraveler6","LanternTraveler"]'
+            assert src.count(previous)==1
+            src=src.replace(previous,'["LanternTraveler7","LanternTraveler6","LanternTraveler"]')
         put(path,cfg.replace(anchor,hook+'\n'+anchor)+'\n'+src)
     for file,labels in [('ui/ink',{'ui':'SANS','serif':'SERIF','brush':'SERIF','num':'SANS'}),
                         ('battle/hud',{'font':'SANS','display':'SERIF','number':'SANS'}),('travel',{'font':'SANS'})]:
@@ -140,7 +157,7 @@ def fonts():
         font=instantiateVariableFont(font,{'wght':weight},inplace=True)
         name='Lantern Traveler '+family
         ps='LanternTraveler'+family
-        rename={1:name,2:'Regular',3:ps+'-7',4:name,6:ps,16:name,17:'Regular',25:ps}
+        rename={1:name,2:'Regular',3:ps+f'-{VERSION}',4:name,6:ps,16:name,17:'Regular',25:ps}
         for rec in font['name'].names:
             if rec.nameID in rename:rec.string=rename[rec.nameID].encode(rec.getEncoding())
         font['head'].modified=font['head'].created
@@ -197,11 +214,11 @@ application/modify_resources=true
 application/icon="{icon.as_posix()}"
 application/console_wrapper_icon=""
 application/icon_interpolation=0
-application/file_version="7.0.0.0"
-application/product_version="7.0.0.0"
+application/file_version="{VERSION}.0.0.0"
+application/product_version="{VERSION}.0.0.0"
 application/company_name=""
 application/product_name="{TITLE}"
-application/file_description="提灯旅人 7"
+application/file_description="{PACKAGE}"
 application/copyright=""
 application/trademarks=""
 application/export_angle=0
@@ -210,7 +227,9 @@ application/export_d3d12=0''')
 def child(home):
     home.mkdir(parents=True,exist_ok=True)
     return dict(os.environ, APPDATA=str(home), LOCALAPPDATA=str(home/'Local'))
-def console(label,args,cwd=STAGE):
+def console(label,args):
+    cwd=STAGE
+    assert cwd.parent==WORK and DEST.name.endswith('-'+str(VERSION))
     path=BASE/(label+'.log')
     with path.open('wb') as h:
         rc=subprocess.run([str(GODOT),'--headless','--path',str(cwd)]+list(map(str,args)),cwd=cwd,env=child(WORK/'export_profile'),
@@ -252,7 +271,7 @@ def package():
     terms.mkdir(parents=True,exist_ok=True)
     for f in ['Godot-COPYRIGHT.txt','Godot-LICENSE.txt','NotoSansSC-OFL.txt','NotoSerifSC-OFL.txt']:
         shutil.copy2(VENDOR/f,terms/f)
-    put(terms/'字体及来源.txt',"""提灯旅人 7    字体说明
+    put(terms/'字体及来源.txt',f"""{PACKAGE}    字体说明
 
 Lantern Traveler Sans 和 Lantern Traveler Serif 为本游戏使用的静态子集。
 源字体分别为 Noto Sans SC 和 Noto Serif SC，按 SIL Open Font License 1.1 分发。
@@ -268,7 +287,7 @@ https://github.com/google/fonts/tree/main/ofl/notoserifsc
 
 Godot Engine 4.7.2
 https://godotengine.org/download/archive/4.7.2-stable/""")
-    put(delivery/'游玩说明.txt',(SRC/'tools/windows_guide.txt').read_text('utf8'))
+    put(delivery/'游玩说明.txt',GUIDE.read_text('utf8'))
     shutil.copy2(BUILD/GAME,delivery/GAME)
     target=DELIVERY/ZIP_NAME
     sources=[p for p in sorted(delivery.rglob('*')) if p.is_file()]

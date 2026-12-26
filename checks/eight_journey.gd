@@ -355,7 +355,7 @@ func run():
         "flags":game.flags,"album":game.kit.snapshot(),"six_zone_budget":budget,"percent":book.percent(),
         "rehearsal":rehearsal,"passed":not failed,"seconds":(Time.get_ticks_usec()-started_usec)*.000001}
     var path="rehearsed" if rehearsal else "wayfarer"
-    var out=FileAccess.open("res://checks/seven/"+path+".json",FileAccess.WRITE)
+    var out=FileAccess.open("res://checks/eight/"+path+".json",FileAccess.WRITE)
     out.store_string(JSON.stringify(data,"  "))
     out.close()
     print("WAYFARER ",ticks," ticks, ",roundi(walked)," m, ",checked," jumps, ",trophies.size()," points, ",gates," scenes, ",fights.size()+extra_fights.size()+climbs.size()," fights")

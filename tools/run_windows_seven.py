@@ -38,7 +38,7 @@ def match(name,src,folder,items):
     put(folder/'matched.json',json.dumps(doc,indent=2))
     assert all(d['correlation']>=d['minimum'] for d in doc['assets'].values())
 def profile(home):
-    return home/'LanternTraveler7'
+    return home/PROFILE
 def validate_log(home):
     f=profile(home)/'logs/godot.log'
     if f.exists():
@@ -98,7 +98,7 @@ def boot(home):
         dest=w.out
     slot=profile(home)/'lantern_trip_v1.cfg'
     saved=slot.read_text('utf8')
-    assert 'version=2' in saved and '"place": "Main"' in saved and '"y":' in saved
+    assert f'version={SCHEMA}' in saved and '"place": "Main"' in saved and '"y":' in saved
     dx=float(re.search(r'"x": ([-\d.e+]+)',saved)[1])-.55
     print('Sprint delta',dx,'m',flush=True)
     assert 2.12<dx<4.46,dx
@@ -116,7 +116,7 @@ def boot(home):
     print('FRESH AND RELAUNCH PASS',flush=True)
 
 SLOT='lantern_trip_v1.cfg'
-CHAPTERS=WORK/'mounted/seven_trek/LanternTraveler7'
+CHAPTERS=WORK/'mounted/seven_trek'/PROFILE
 
 def import_old(home,case):
     """Use genuine playtest profiles from the previous Windows packs, never %APPDATA%."""
@@ -156,10 +156,10 @@ def import_old(home,case):
     saved=slot.read_text('utf8')
     tags=['"guardian": true','"verse": true','"hp": 117','"mp": 8'] if case=='old5h' else [
         '"place": "ForestTrail"','"hp": 118','"mp": 4','"moth": true','"orrery": true','"Windward": 240']
-    for item in ['version=2','"y":','"kit":']+tags:assert item in saved,(case,item)
+    for item in [f'version={SCHEMA}','"y":','"kit":']+tags:assert item in saved,(case,item)
     if case=='old6':
         migrated=digest(slot)
-        with win.Window('kept7',EXE,bare=True,home=home) as w:
+        with win.Window('kept'+str(VERSION),EXE,bare=True,home=home) as w:
             w.ready()
             w.shot('resume')
             assert digest(slot)==migrated
