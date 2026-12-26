@@ -4,6 +4,9 @@ Examples: python tools/windows_eight.py build
           python tools/windows_eight.py mount --full
           python tools/windows_eight.py mount --display eight_tree eight_forge
           python tools/windows_eight.py native
+
+Pass the same --candidate NAME to each step to use a separate build
+under ForestRPG-Win64-8/candidates/NAME without changing the live ZIP.
 """
 import argparse
 import re
@@ -19,12 +22,13 @@ def main():
     parser.add_argument('tests',nargs='*')
     parser.add_argument('--display',action='store_true')
     parser.add_argument('--full',action='store_true')
+    parser.add_argument('--candidate',default='')
     opts=parser.parse_intermixed_args()
     if not all(re.fullmatch('[A-Za-z0-9_]+',key) for key in opts.tests):
         parser.error('Expected test names')
     if (opts.display or opts.full) and opts.task!='mount':
         parser.error('Only mount accepts --display or --full')
-    pack.target(8)
+    pack.target(8,opts.candidate)
     if opts.task=='stage':pack.stage()
     elif opts.task=='build':pack.build()
     elif opts.task=='zip':pack.package()

@@ -10,7 +10,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 SRC=Path(__file__).resolve().parents[1]
 OLD=SRC.parent/'ForestRPG-Win64-5H'
 VENDOR=Path(os.environ.get("LANTERN_VENDOR", OLD/'work/vendor')).resolve()
-def target(version):
+def target(version, candidate=''):
     """Select the build before importing any ZIP or native test helpers."""
     global VERSION, SCHEMA, PROFILE, DEST, WORK, BASE, STAGE, BUILD, DELIVERY, PACKAGE, GAME, TITLE, ZIP_NAME, GUIDE
     if version not in (7, 8) or (version==8 and 'check_pack_seven' in sys.modules):
@@ -19,11 +19,20 @@ def target(version):
     SCHEMA={7:2, 8:3}[version]
     PROFILE=f'LanternTraveler{version}'
     DEST=SRC.parent/f'ForestRPG-Win64-{version}'
-    WORK=DEST/'work'
-    BASE=DEST/'evidence'
+    # A named candidate gets its own stage, profiles, evidence and release.
+    # It must never alter the currently playable build during validation.
+    home=DEST
+    if candidate:
+        if not re.fullmatch('[a-z][a-z0-9_-]{0,20}',candidate):
+            raise ValueError('Choose a short lowercase build name')
+        home=DEST/'candidates'/candidate
+        if home.resolve()!=home or re.fullmatch('con|prn|aux|nul|(?:com|lpt)[1-9]',candidate):
+            raise ValueError('Expected a plain candidate directory')
+    WORK=home/'work'
+    BASE=home/'evidence'
     STAGE=WORK/'stage'
     BUILD=WORK/'build'
-    DELIVERY=DEST/'release'
+    DELIVERY=home/'release'
     PACKAGE=f'提灯旅人 {version}'
     GAME=PACKAGE+'.exe'
     TITLE='提灯旅人 · '+{7:'晚潮与霜钟',8:'星穹与炉火'}[version]
