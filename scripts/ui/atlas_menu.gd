@@ -1,4 +1,4 @@
-extends "res://scripts/ui/cartography.gd"
+extends "res://scripts/ui/itinerary.gd"
 ## Keyboard and pointer share the same cursor. E pins a destination, R enters
 ## the travel page, and only a physical signpost/camp can spend a journey.
 const SHEET=Rect2(47,30,1186,660)
@@ -99,7 +99,15 @@ func bells_page():
     info=""
     Score.cue("page",-6.,1.08)
 
+func overview():
+    mode="journal" if mode=="world" else "world"
+    info=""
+    Score.cue("page",-7.,.92)
+
 func choose():
+    if mode=="world":
+        overview()
+        return
     if mode=="travel":
         if not field.extras.near_station():
             complain("请回到路标附近")
@@ -117,7 +125,9 @@ func choose():
         field.mode="travel"
         Travel.change(Atlas.PATH[area],false,spawn)
         return
-    var id=cursor_id if mode!="bells" else "chimes"
+    track("chimes" if mode=="bells" else cursor_id)
+
+func track(id):
     if Journey.pin_id==id and Journey.pin_place==area:
         Journey.pin_id=""
         Journey.pin_place=""
@@ -126,7 +136,7 @@ func choose():
         Journey.pin_place=area
     Journey.checkpoint()
     close()
-    var title=Book.SITE[area][cursor_id][1] if id!="chimes" else Atlas.BELLS[area][0]
+    var title=Book.location(area,id)[1]
     field.notify("已标记  ·  "+title if Journey.pin_id!="" else "已取消标记")
 
 func tab(i):
@@ -138,6 +148,9 @@ func _input(event):
     if not visible or launching or Travel.busy:return
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
+            KEY_H:overview()
+            KEY_1,KEY_2,KEY_3,KEY_4:
+                if mode=="world":track("@"+str(event.keycode-KEY_1))
             KEY_J:
                 close()
                 field.open_desk("book")
@@ -166,12 +179,22 @@ func _input(event):
         elif ALBUM.has_point(p):
             close()
             field.open_desk("book")
-        elif GO.has_point(p):choose()
+        elif WORLD.has_point(p):overview()
+        elif mode=="world" and DETAIL.has_point(p):choose()
+        elif mode!="world" and GO.has_point(p):choose()
         elif FAST.has_point(p):toggle()
         elif TRIALS.has_point(p):bells_page()
         else:
             for i in Atlas.OUTDOORS.size():
                 if tab(i).has_point(p):set_area(i);break
+            if mode=="world":
+                for i in Atlas.OUTDOORS.size():
+                    if island_rect(i).has_point(p):
+                        if index==i:choose()
+                        else:set_area(i)
+                        break
+                for i in 4:
+                    if service_rect(i).has_point(p):track("@"+str(i))
             if mode=="journal":
                 for i in 5:
                     if entry(i).has_point(p):
@@ -200,7 +223,7 @@ func _draw():
     cut_panel(SHEET,Color("091720fd"),GOLD,21.,1.75)
     cut_panel(SHEET.grow(-7),Color.TRANSPARENT,Color(RIM,.74),16.,.99)
     lantern(Vector2(100,76),.7)
-    text({"journal":"旅途手记","travel":"路标传送","bells":"风铃连跳"}[mode],129,86,27,LIGHT,serif)
+    text({"world":"六地总图","journal":"旅途手记","travel":"路标传送","bells":"风铃连跳"}[mode],129,86,27,LIGHT,serif)
     for i in Atlas.OUTDOORS.size():
         var rect=tab(i)
         var place=Atlas.OUTDOORS[i]
@@ -211,6 +234,11 @@ func _draw():
         text(("%d%%"%Book.percent(place)) if known(place) else "未至",rect.end.x-8,82,14,ACCENTS[i] if known(place) else FAINT,ui,2)
     keycap("Esc",1173,75,ASH,46)
     rule(76,1202,108,Color(RIM,.7))
+    if mode=="world":ports(index,known,ACCENTS)
+    else:region_detail()
+    footer()
+
+func region_detail():
     plot(area,MAP,cursor_id if mode=="journal" else "")
     var progress=Book.ratio(area)
     text(Atlas.NAMES[area],817,151,25,LIGHT,serif)
@@ -228,12 +256,17 @@ func _draw():
     if mode=="journal":journal()
     elif mode=="bells":trial()
     else:wayfarer()
+
+func footer():
     rule(77,1198,608,Color(RIM,.65))
     var p=field.player.position
-    text("所在   %s    X %+.1f    Z %+.1f    高度 %.1f m"%[Atlas.NAMES[field.place],p.x,p.z,p.y],79,636,16,LIGHT)
-    text("世界探索  %d%%     灯芯  %d / 8     共鸣  +%d%%"%[Book.percent(),Book.shards(),floori(Book.shards()*.5)*4],79,662,15,TEAL)
-    text("← →   切换地区",496,636,15,ASH)
-    text("↑ ↓   选点    M   合起",496,662,15,ASH)
+    text("%s   X%+.1f   Z%+.1f   高 %.1f m"%[Atlas.NAMES[field.place],p.x,p.z,p.y],79,636,15,LIGHT)
+    text("世界 %d%%    灯芯 %d/8    共鸣 +%d%%"%[Book.percent(),Book.shards(),floori(Book.shards()*.5)*4],79,662,15,TEAL)
+    text("← →   切区",410,636,15,ASH)
+    text("M   合起" if mode=="world" else "↑ ↓  选点   M  合起",505,662,14,ASH,ui,2)
+    cut_panel(WORLD,BOOK,GOLD if mode=="world" else RIM,8.)
+    keycap("H",543,637,LIGHT)
+    text("手记" if mode=="world" else "总图",568,644,17,LIGHT)
     cut_panel(ALBUM,BOOK,RIM,8.)
     keycap("J",677,637,LIGHT)
     text("风物图鉴",702,644,17,LIGHT)

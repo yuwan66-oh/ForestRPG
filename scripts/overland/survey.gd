@@ -1,4 +1,5 @@
 extends RefCounted
+const Atlas=preload("res://scripts/overland/atlas.gd")
 ## Point id -> type, name, surface position (x, height, z), optional content.
 ## Old chests remain in opened, so the three-folio quest keeps its own denominator.
 const SITE={
@@ -80,7 +81,24 @@ const LEGEND={"box":"宝箱","shard":"灯芯碎片","light":"风灯","rune":"潮
 const SPECIAL=["room","vista","mural","veil","bell","owl"]
 const FIRE=["light_nw","light_e","light_s"]
 const TIDE=["rune_w","rune_e","rune_n"]
+# Services and trailheads are trackable, outside the sixty collectible records.
+const SERVICES={
+    "Main":[["南河码头",4.12,15.85],["告示牌",4.6,2.5],["炉火旅店",-8.54,-1.52],["星桥 · 河心岛",-10.,13.31]],
+    "ForestTrail":[["荧光溪湾",-6.62,7.21],["篝火营地",3.,-4.],["古树石拱门",0.,-16.92],["星桥 · 林间",-13.,9.64]],
+    "Windward":[["北行 · 雪岭",-12.,-33.],["风灯 · 西北",-25.41,-25.75,3.6],["晴空观星台",9.,-31.58,5.76],["星桥 · 梯田",-4.,-3.31]],
+    "Tidevault":[["沉月印",-26.,24.75,2.75],["流萤印",18.,23.86,2.8],["月潮羽蛾",0.,-27.54,3.62],["星桥 · 秘谷",-13.,4.71]],
+    "Harbor":[["落日栈桥",0.,13.43],["艾露的市集",-5.25,-3.26],["老渔夫",-1.08,8.57],["星桥 · 渔港",26.,8.32]],
+    "Ridge":[["碎星冰眼",7.52,5.83],["雪松驿站",-7.,18.72],["古钟塔",0.,-23.53,5.76],["星阶 · 云上",34.,-13.39]]
+}
 const LEGACY=["west","east","glen","camp"]
+static func location(place:String,id:String)->Array:
+    if not SITE.has(place):return []
+    if id=="chimes":return ["bells",Atlas.BELLS[place][0],Atlas.BELLS[place][3]]
+    if id in ["@0","@1","@2","@3"]:
+        var s=SERVICES[place][int(id[1])]
+        return ["service",s[0],Vector3(s[1],s[3] if s.size()>3 else 0.,s[2])]
+    return SITE[place].get(id,[])
+
 static func found(id:String)->bool:
     return id in Journey.opened if id in ["west","east","glen"] else Journey.has(id)
 static func count(keys:Array)->int:

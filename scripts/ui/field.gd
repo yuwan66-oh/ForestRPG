@@ -440,11 +440,13 @@ func _input(e):
             bells.toggle()
             get_viewport().set_input_as_handled()
             return
-        if (pressed and e.keycode in [KEY_M,KEY_R]) or (click and MAP_LINK.has_point(e.position)):
+        if (pressed and e.keycode in [KEY_M,KEY_R,KEY_H]) or (click and MAP_LINK.has_point(e.position)):
             get_viewport().set_input_as_handled()
             if pressed and e.keycode==KEY_R and not extras.near_station():
                 notify("靠近路标或篝火按 R 传送    ·    长按退格键返回本区路标" if not cam.room else "先从南门离开，到路标或篝火旁传送")
-            else:open_atlas(pressed and e.keycode==KEY_R)
+            else:
+                open_atlas(pressed and e.keycode==KEY_R)
+                if pressed and e.keycode==KEY_H:chart.overview()
             return
         if pressed and e.keycode==KEY_V and not cam.room:
             cam.scenic=not cam.scenic
@@ -554,7 +556,7 @@ func objective():
     text(s,x+47,68,16,PAPER)
     if bells and (bells.active or (bells.score_time>0 and bells.banner!="")):
         chimes()
-    if Survey.SITE.has(Journey.pin_place) and (Survey.SITE[Journey.pin_place].has(Journey.pin_id) or Journey.pin_id=="chimes") and not (bells and bells.active):
+    if Journey.pin_id!="" and not Survey.location(Journey.pin_place,Journey.pin_id).is_empty() and not (bells and bells.active):
         tracking()
     if ttl>0:
         cut_panel(toast_area(),Color("0b1820ed"),RIM,8.)
@@ -579,7 +581,7 @@ func chimes():
 func tracking():
     var region=Journey.pin_place
     var id=Journey.pin_id
-    var d=["bells",Atlas.BELLS[region][0],Atlas.BELLS[region][3]] if id=="chimes" else Survey.SITE[region][id]
+    var d=Survey.location(region,id)
     var at:Vector3=d[2]
     var msg=d[1]
     if place not in Atlas.OUTDOORS:
