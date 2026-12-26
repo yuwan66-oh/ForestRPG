@@ -178,6 +178,11 @@ func goal(place):
     if has("cleared"):
         if not has("guardian"):return "向喷泉西边的村长报平安"
         if opened.size()==3 and not has("verse"):return "将三张旧歌残页交给洛笛"
+        if place=="Main" and has("owl") and has("moth") and not hero.ascents:
+            if hero.rank<16:return "按 K 打开猎记，升至 Lv.16"
+            if mini(hero.forge.made[0],hero.forge.made[1])<4:return "按 F 查看配方，将两件装备锻至 IV 阶"
+            return "按 Y 追踪西桥星盘，挑战星穹深渊"
+        if place=="Main" and hero.ascents:return "深渊最佳 %d 回合   ·   Y 重温挑战"%Growth.Zenith.sum_rounds(hero.best_tower)
         return "自由探索 · 可再次挑战遗迹"
     if place=="ForestTrail":
         if has("camp"):return "穿过北侧石拱门，寻找鹿神"

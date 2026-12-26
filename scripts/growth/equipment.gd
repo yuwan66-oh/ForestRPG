@@ -3,6 +3,8 @@ const Smith=preload("res://scripts/growth/smith.gd")
 const Growth=preload("res://scripts/growth/progression.gd")
 const ART=preload("res://assets/ui/eight/equipment.png")
 const MATERIALS=preload("res://assets/ui/eight/materials.png")
+const Atlas=preload("res://scripts/overland/atlas.gd")
+const Book=preload("res://scripts/overland/survey.gd")
 const EXIT=Rect2(1114,51,81,39)
 const OK=Rect2(833,540,342,51)
 const SUPPLY=Rect2(76,546,359,47)
@@ -109,12 +111,55 @@ func row(i):
 func tab(k):
     return Rect2(407+190*k,51,178,43)
 
+func source(item):
+    var home=Atlas.home(field.place)
+    if item=="iron":
+        var nearest="ore_0"
+        var best=INF
+        for id in ["ore_0","ore_1"]:
+            var at=Book.location(home,id)[2]
+            var cost=field.player.position.distance_to(at)
+            if hero.seams.get(home+id,0.)>Journey.clock:cost+=200
+            if cost<best:
+                best=cost
+                nearest=id
+        return [home,nearest]
+    if item=="prism":return [home,"watch"]
+    return {"shell":["Main","patrol0"],"core":["ForestTrail","patrol0"],"honey":["ForestTrail","patrol0"],
+        "carapace":["Harbor","patrol0"],"fur":["Ridge","patrol0"],"bell":["Tidevault","patrol1"],
+        "jade":["ForestTrail","@2"],"scale":["Tidevault","moth"],"crown":["Ridge","owl"]}[item]
+
+func route_to(key):
+    get_viewport().set_input_as_handled()
+    var dest=source(key) if key else ["Main","forge"]
+    var target=Book.location(dest[0],dest[1])
+    Journey.pin_place=dest[0]
+    Journey.pin_id=dest[1]
+    Journey.checkpoint()
+    supply=false
+    close()
+    var need=Growth.MATERIALS[key] if key else "工坊"
+    field.notify(need+"    ·    "+Atlas.NAMES[dest[0]]+"    "+target[1])
+
+func guide():
+    var recipe=Smith.RECIPE[slot][tier-1]
+    if tier>gear.made[slot]:
+        for key in recipe:
+            if hero.stock.get(key,0)<recipe[key]:
+                route_to(key)
+                return
+    route_to("")
+
+func input_area(i):
+    return Rect2(485+i%2*341,406+59*int(i/2.),330,54)
+
 func _input(e):
     if not visible or Travel.busy:return
     if e is InputEventKey and e.pressed and not e.echo:
         match e.keycode:
             KEY_ESCAPE,KEY_TAB,KEY_F:close()
             KEY_Z:toggle_stock()
+            KEY_R:guide()
             KEY_K:
                 supply=false
                 close()
@@ -133,10 +178,21 @@ func _input(e):
     var p=e.position
     if e.button_index==MOUSE_BUTTON_RIGHT or EXIT.has_point(p):close()
     elif e.button_index==MOUSE_BUTTON_LEFT:
-        if SUPPLY.has_point(p):toggle_stock()
-        elif supply:toggle_stock()
+        if not supply and SUPPLY.has_point(p):toggle_stock()
+        elif supply:
+            for j in Growth.MATERIALS.size():
+                if Rect2(80+j%2*565,137+72*int(j/2.),545,63).has_point(p):
+                    route_to(Growth.MATERIALS.keys()[j])
+                    return
+            toggle_stock()
         elif OK.has_point(p):activate()
         else:
+            if tier>gear.made[slot]:
+                var recipe=Smith.RECIPE[slot][tier-1]
+                for i in recipe.size():
+                    if input_area(i).has_point(p):
+                        route_to(recipe.keys()[i])
+                        return
             for i in 2:
                 if tab(i).has_point(p):change(i)
             for i in range(1,6):
@@ -231,6 +287,7 @@ func bench():
             var charm=kit.slots[i]
             text("饰品 %d   "%(i+1)+(kit.GEAR[charm][0] if charm!="" else "空"),x-20,491,17,ASH)
     else:
+        text("点击素材追踪产地",862,393,15,ASH,ui,1)
         text("%d 林币"%price,1167,392,17,GOLD if kit.coins>=price else RED,ui,2)
         for j in recipe.size():
             var key=recipe.keys()[j]
@@ -262,7 +319,7 @@ func stock_view():
         text(Growth.MATERIALS[key],x+81,y+10,19,PAPER,serif)
         text("× %d"%hero.stock.get(key,0),x+264,y+10,18,GOLD,num,2)
         text(Smith.SOURCE[key],x+300,y+9,16,ASH)
-    text("Z    返回配方",922,536,20,LIGHT,ui,1)
+    text("点击素材追踪产地    ·    Z 返回配方",922,536,18,LIGHT,ui,1)
 
 func _draw():
     header()
@@ -271,7 +328,7 @@ func _draw():
         list_view()
         bench()
     rule(77,1204,618)
-    text("← →  切换部位    ↑ ↓  选择    E  确认    K  猎记追踪    B  饰品    F  收起",82,657,16,GOLD)
+    text("← →  部位     ↑ ↓  选择     E  确认     R  追踪缺料或工坊     K  猎记     B  饰品     F  收起",82,657,16,GOLD)
     var place="森荫镇南河桥头或琥珀集市可锻造"
     if available:place="更换装备不消耗素材，已打造的装备永久保留"
     text(place,1191,657,16,ASH,ui,2)

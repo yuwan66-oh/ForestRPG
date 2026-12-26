@@ -84,6 +84,9 @@ func row(i):
     if i<=3:return Rect2(364+169*i,90,155,42)
     return Rect2(536,191+86*(i-4),580,77)
 
+func feature(i):
+    return Rect2(425+138*i,602,128,36)
+
 func open_journal():
     hide()
     mouse_filter=MOUSE_FILTER_IGNORE
@@ -130,6 +133,17 @@ func _input(e):
     var click=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
     if not (click or e is InputEventMouseMotion):return
     var over=CLOSE.has_point(e.position)
+    if not feedback and cursor!=3:
+        for i in 3:
+            if not feature(i).has_point(e.position):continue
+            over=true
+            if click:
+                close()
+                if i==0:field.open_forge()
+                elif i==1:field.open_hunts()
+                else:field.open_tower()
+                get_viewport().set_input_as_handled()
+                return
     if over and click:close()
     if TALENT.has_point(e.position):
         over=true
@@ -251,6 +265,13 @@ func _draw():
     var seconds=int(Journey.clock)
     text("%02d : %02d : %02d"%[seconds/3600,seconds/60%60,seconds%60],157,624,17,ASH,num)
     text(Journey.MAPS[field.place],290,624,16,GOLD)
-    var hint="Y  深渊    K  猎记    F  装备与锻造    ← →  切页    ↑ ↓  选择    E  确认    Tab  收起"
+    var hint="← →  切页    ↑ ↓  选择    E  确认"
+    if not feedback and cursor!=3:
+        for i in 3:
+            var box=feature(i)
+            var hue=TEAL if i==2 and Journey.zenith.eligible(Journey) else GOLD
+            cut_panel(box,BOOK,Color(hue,.61),6.)
+            keycap(["F","K","Y"][i],box.position.x+22,620,hue,26.)
+            text(["装备锻造","六境猎记","星穹深渊"][i],box.position.x+43,626,17,PAPER)
     if cursor==3:hint="试炼将结束，保留冒险记录" if Journey.quick else "保存当前位置并返回标题"
     text(feedback if feedback else hint,1123,625,16,TEAL if feedback else ASH,ui,2)

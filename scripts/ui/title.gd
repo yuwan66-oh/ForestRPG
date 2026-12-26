@@ -159,7 +159,11 @@ func _draw():
             rhomb(p+Vector2(141,0),4,GOLD)
         text(LABELS[order[j]],xmid,p.y+8,22,LIGHT if chosen else Color("deddd1"),serif,1)
     var hint="↑  ↓   选择      Enter   确认"
-    if order[cursor]==4:hint="上次歇脚   ·   "+Journey.MAPS[Journey.saved.place]
+    if order[cursor]==4:
+        var data=Journey.saved.get("growth",{})
+        var rank=Journey.Growth.level_at(data.get("xp",0))
+        var who="星穹守灯人" if data.get("ascents",0)>0 else "提灯旅人"
+        hint="Lv.%d  %s     ·     "%[rank,who]+Journey.MAPS[Journey.saved.place]
     if order[cursor]==0 and not Journey.saved.is_empty():hint="将从头开始这段旅程"
     if order[cursor] in [1,5]:hint="独立试炼   ·   冒险记录将保留"
     if order[cursor]==5:hint="开场觉醒   ·   5 点护盾   ·   2,100 HP"
@@ -172,7 +176,7 @@ func _draw():
     text(hint,298,650 if order.size()>=6 else 633,15,ASH,ui,1)
     text("森 荫 镇",1202,658,18,PAPER,serif,2)
     rule(1077,1200,670,Color(GOLD,.82))
-    text("晚潮与霜钟     /    07",1200,689,15,LIGHT,serif,2,1)
+    text("星穹与炉火     /    08",1200,689,15,LIGHT,serif,2,1)
     if confirm_new:
         draw_rect(Rect2(0,0,1280,720),Color("051019c4"))
         cut_panel(Rect2(350,252,580,213),INK,GOLD,15)
