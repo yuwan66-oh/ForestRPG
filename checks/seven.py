@@ -37,7 +37,9 @@ def protect():
         baseline.write_text(json.dumps(raw, indent=2), 'utf8')
     if raw != json.loads(baseline.read_text('utf8')):
         raise RuntimeError('Original artwork changed. Check assets/raw')
-    print('Protected originals', len(raw), flush=True)
+    images = sum(name.lower().endswith(('.jpg', '.jpeg', '.png')) for name in raw)
+    print('Protected assets/raw', images, 'images,', len(raw) - images, 'other files', flush=True)
+    return raw
 
 
 def mirror():
@@ -128,6 +130,7 @@ def scan():
             raise RuntimeError(str(f))
         total += 1
     print('Lossless textures without mipmaps', total)
+    return total
 
 
 def main():

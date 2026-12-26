@@ -2,7 +2,7 @@
 
 ## 7.0 · 晚潮与霜钟
 
-工程用 [Blender 5.3.1 编辑库](../blender/seven.blend) 保存 42 个新增模块和 26 张内嵌像素贴图，按用途排成六组。游戏加载 `assets/models/seven_*.glb`，地图在场景运行时组合。鹿神、四向旅人及 `assets/raw/` 的 7 份原始文件保持原样。
+工程用 [Blender 5.3.1 编辑库](../blender/seven.blend) 保存 42 个新增模块和 26 张内嵌像素贴图，按用途排成六组。游戏加载 `assets/models/seven_*.glb`，地图在场景运行时组合。鹿神、四向旅人及 `assets/raw/` 中的 6 张原始 JPG 和 `.gdignore` 均保持原样。
 
 ### 三维模块与场景
 

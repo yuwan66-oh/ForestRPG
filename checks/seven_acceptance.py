@@ -36,8 +36,11 @@ def check_log(p, marker=True):
     return msg
 
 def validate():
-    seven.protect()
-    seven.scan()
+    originals=seven.protect()
+    jpeg=[name for name in originals if name.lower().endswith('.jpg')]
+    assert len(jpeg)==6 and set(originals)-set(jpeg)=={'assets/raw/.gdignore'}
+    textures=seven.scan()
+    assert textures==597
     for name in seven.FULL:
         check_log(HEADLESS/(name+'.log'))
     for name in ['seven_maps','seven_owl','seven_night']:
@@ -135,6 +138,7 @@ def validate():
     assert not cap['dropped_samples'] and max([0]+list(map(abs,cap['cue_offsets'].values())))<=4
     assert video['frames']==mix['frames'] and mix['median_reconstruction_error']<.025
     return dict(tests=seven.FULL,windows_graphical=RENDER,log_hashes=checked,matte=mat,
+        raw_hashes=originals,source_jpg=len(jpeg),lossless_textures=textures,
         engine=perf['version'],device=perf['hardware'],samples=fps,trip={k:trip[k] for k in
           ['ticks','distance_m','battles','bells','key_sites','places','percent','portals','gear']},
         leaps=len(trip['leaps']),runtime_files=len(runtime),fonts=fonts['codepoints'],native=sorted(native),
@@ -158,7 +162,7 @@ def report(doc):
 ## 交付复核
 
 - Godot {doc['engine']}。工程 26 组及三个图形用例通过。对解压后 EXE 的内嵌包另跑 26 组和八个图形用例。原生 Windows 进程单独执行 {len(doc['native'])} 类场景。验收日志扫描为 0 错误、0 警告，材质违规 {doc['matte']['issues']} 项。用例及 {len(doc['log_hashes'])} 份原始日志的 SHA-256 见 [acceptance.json](acceptance.json)。
-- 原图 7 份和 {doc['runtime_files']:,} 个运行时输入与基线、构建清单逐项一致。[材质报告](acceptance/materials.json) 检查 {doc['matte']['models']} 个模型及 {doc['matte']['standard']:,} 次标准材质访问，597 份 PNG 导入均无损且无 Mipmaps。
+- assets/raw 下的 {doc['source_jpg']} 张 JPG 原图和 .gdignore 均与基线一致。{doc['runtime_files']:,} 个运行时输入与构建清单逐项一致。[材质报告](acceptance/materials.json) 检查 {doc['matte']['models']} 个模型及 {doc['matte']['standard']:,} 次标准材质访问，{doc['lossless_textures']} 份 PNG 导入均无损且无 Mipmaps。
 - [完整回归](acceptance/trek.json)、[有画面回归](panorama/trek.json)及[解压后内嵌资源](../../../ForestRPG-Win64-7/evidence/mounted/seven_trek/trek.json) 除执行耗时外逐字段一致。固定 60 Hz，{trip['ticks']:,} 个物理步，记录直线行走段 {trip['distance_m']:,.2f} 米，{doc['leaps']} 跳，0 次失误，{trip['portals']} 次场景切换。覆盖六地四室、60 个探索点、六条赛道、24 次钓获、十种风物、商店、双槽和四级提灯。四次偷袭、萤孢灵及三位首领共八战。
 - [脉冲实测](acceptance/seven_pulse.log) · [99 个旧落点](acceptance/seven_leaps.log) · [冰面](acceptance/seven_maps.log) · [经济与迁移](acceptance/seven_ledger.log) · [垂钓](acceptance/seven_fishing.log) · [双槽](acceptance/seven_build.log) · [巡逻](acceptance/seven_scouts.log) · [鹿神](acceptance/stag.log) · [古鸮](acceptance/seven_owl.log) · [连战](acceptance/seven_relay.log) · [灯会](acceptance/seven_night.log)
 - [Windows 原生测试](../../../ForestRPG-Win64-7/evidence/native/) 包括全新启动、重启、5H 与 v6 继承、损坏主档回退、渔港、雪岭、主钟台、高难、连战。键盘输入、实际窗口和本进程回放声轨独立取样，两套内嵌字体各覆盖 {doc['fonts']} 个所需码位。[音频对照数值](acceptance.json) 只针对录到的片段。原生进程验证与挂载包内资源运行自动化分别进行。

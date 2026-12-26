@@ -1,6 +1,13 @@
 # Keep byte-for-byte hashes of the existing cross-platform source and import
 # manifests. In particular, never apply a developer's core.autocrlf to them.
 * -text
+
+# Recognize CRLF in Windows-authored files without normalizing the blob.
+# Keep the usual space, tab and blank-line checks for both LF and CRLF.
+*.gd whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.godot whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.cmd whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.md whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 *.png binary
 *.jpg binary
 *.glb binary
