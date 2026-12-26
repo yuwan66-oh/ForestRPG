@@ -177,7 +177,7 @@ func snapshot(place:String,p:Vector3):
 func begin_battle():
     if not retrying or battle_start.is_empty():
         var book=load("res://scripts/overland/survey.gd")
-        battle_start={"wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+        battle_start={"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         won_before=false
@@ -193,7 +193,12 @@ func victory(rules):
     bag=rules.bag.duplicate()
     kit.meals=rules.meals
     kit.fed=false
-    if not rules.species.is_empty():
+    if rules.owl:
+        if not has("owl"):kit.award(155,12)
+        warm_reward="古钟重鸣  ·  已获得星钟徽章、155 枚林币和 12 星辉" if not has("owl") else "迎接晨光   ·   古钟再次为你而鸣"
+        mark("owl")
+        snapshot("Ridge",respawn)
+    elif not rules.species.is_empty():
         var key=rules.species
         var gold=Guide.SPECIES[key].gold
         var first=not kit.defeated.has(key)
@@ -227,7 +232,7 @@ func close_battle(won:bool):
     if not won and not won_before:
         rest()
         warm_reward="炉火旅店收留了你   ·   体力和魔力已回满"
-    celebration=won_before and encounter not in ["spirit","moth"] and not Guide.SPECIES.has(encounter)
+    celebration=won_before and encounter not in ["spirit","moth","owl"] and not Guide.SPECIES.has(encounter)
     encounter=""
     ambush=false
     hard=false

@@ -149,6 +149,10 @@ func run():
     for path in [travel.LODGE,travel.WATCH,travel.BAKE]:
         await load_at(path)
         visit(current_scene)
+    game.encounter="owl"
+    await load_at(travel.ARENA)
+    visit(current_scene)
+    verify(shaders.has("res://scripts/seven/clocksky.gdshader"),"clock aurora")
     game.encounter="moth"
     await load_at(travel.ARENA)
     visit(current_scene)
@@ -157,7 +161,7 @@ func run():
         game.encounter=game.Guide.ROUTES[region][0][0]
         await load_at(travel.ARENA)
         visit(current_scene)
-    verify(counts.models>=119 and counts.multimesh>=1000 and counts.particles>=25 and counts.lights>500,"model coverage")
+    verify(counts.models>=121 and counts.multimesh>=1000 and counts.particles>=25 and counts.lights>500,"model coverage")
     verify(counts.standard>=22000 and counts.billboards>=300 and shaders.size()>=7,"scene and shader coverage")
     verify(shaders.has("res://scripts/battle/stag.gdshader"),"inspected stag shader")
     var log=FileAccess.open("res://checks/journey/materials.json",FileAccess.WRITE)

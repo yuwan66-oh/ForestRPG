@@ -20,6 +20,7 @@ var time := 0.0
 var phase := 0.0
 var clearing:=false
 var camp
+var roof
 var moon:=false
 var previous_phase := -1.0
 var peace:=0.
@@ -174,6 +175,10 @@ func shrine():
 
 func _ready():
     rng.seed=850
+    if Journey.encounter=="owl":
+        roof=preload("res://scripts/seven/clock_roof.gd").new()
+        roof.setup(self)
+        return
     moon=Journey.encounter=="moth"
     if moon:
         shrine()
@@ -239,6 +244,11 @@ func _ready():
 
 func _process(delta):
     time+=delta
+    if roof:
+        roof.tick(delta)
+        if not is_equal_approx(previous_phase,phase):roof.sky()
+        previous_phase=phase
+        return
     if clearing:
         if camp:camp.rock(delta)
         stag.frame=int(time*7)%6

@@ -30,8 +30,10 @@ func _ready():
     $Overlay.move_child(dawn,0)
     rules.configure(Journey.begin_battle())
     if not rules.warm:
-        motion=load("res://scripts/battle/moth.gd").new() if rules.elite else StagMotion.new()
-        motion.name="MoonMoth" if rules.elite else "StagMotion"
+        if rules.owl:motion=preload("res://scripts/battle/owl.gd").new()
+        elif rules.elite:motion=load("res://scripts/battle/moth.gd").new()
+        else:motion=StagMotion.new()
+        motion.name="FrostOwl" if rules.owl else ("MoonMoth" if rules.elite else "StagMotion")
         add_child(motion)
         motion.setup(self)
     hud.rules=rules
@@ -71,7 +73,10 @@ func leave(retry:bool):
     Engine.time_scale=1.
     fx.sound("select")
     var won=hud.outcome=="victory"
-    if won and retry and not rules.species.is_empty():
+    if won and retry and rules.owl:
+        Journey.close_battle(true)
+        await travel.change(travel.RIDGE,false,Journey.respawn,Vector2.UP)
+    elif won and retry and not rules.species.is_empty():
         Journey.close_battle(true)
         await travel.change(Journey.Atlas.PATH[Journey.wild_region],false,Journey.respawn,Vector2.UP)
     elif retry and rules.elite and won:
@@ -199,7 +204,10 @@ func awaken():
     fx.gale(boss.position,true)
     fx.ring(boss.position+Vector3.UP*.11,Color("9b68fc"),5.18,1.09)
     fx.bless(boss.position,Color("65fce8"))
-    hud.announce("月潮羽蛾 · 绯月" if rules.elite else "苍林鹿神 · 觉醒",1.49)
+    if rules.owl:
+        Score.cue("seven_owl",-5.,.81)
+        hud.announce("霜冠古鸮 · 子夜",1.49)
+    else:hud.announce("月潮羽蛾 · 绯月" if rules.elite else "苍林鹿神 · 觉醒",1.49)
     await wait(1.04)
     event="aurora"
     await wait(.88)
@@ -278,7 +286,10 @@ func ordinary(which:int,start:Vector3,end:Vector3):
             cam.shake=.05
             blink(deer,Color(2.53,2.16,1.91))
             var note="弱点" if hit.reveal else ("破防 ×2" if hit.double and index==0 else "")
-            if hit.critical:note="会心" if not hit.double else "破防会心"
+            if hit.echo:
+                note="对钟  −2"
+                Score.cue("seven_toll_n",-4.,1.37)
+            elif hit.critical:note="会心" if not hit.double else "破防会心"
             elif not hit.weak and not hit.double:note="未削盾"
             floating(str(hit.damage),boss,Color("ffdb79") if hit.double or hit.critical else Color.WHITE,hit.double or hit.critical,index,note)
             hud.message="%s   ·   第 %d 段     累计伤害 %d"%[rules.NAMES[which],index+1,rules.action_damage]
@@ -318,6 +329,16 @@ func finish_action():
 func enemy_turn():
     event="enemy"
     var skill=rules.intent()
+    if skill.kind=="mute":
+        event="muted"
+        rules.respond()
+        hud.message="对钟成功   ·   冰封的钟声散去，古鸮失去本次行动"
+        fx.ring(boss.position+Vector3.UP*.44,Color("9ee2ff"),3.41,.69)
+        Score.cue("seven_glass",-6.)
+        cam.wide(.49)
+        motion.rest()
+        await wait(.74)
+        return
     if skill.kind=="skip":
         rules.respond()
         hud.message=rules.short_name+"眩晕   ·   本次行动跳过"
@@ -327,6 +348,7 @@ func enemy_turn():
     hud.current_enemy=true
     hud.message=rules.enemy+"   ·   "+skill.name
     var tint=Color("69efce") if rules.phase==1 else Color("bd8bff")
+    if rules.owl:tint=Color("91deff") if rules.phase==1 else Color("ed8eff")
     if not rules.species.is_empty():tint=Color(rules.Guide.SPECIES[rules.species].tint)
     var start=boss.position+Vector3.UP*(1.6 if rules.warm else 2.98)
     var end=player.position+Vector3.UP
@@ -337,6 +359,9 @@ func enemy_turn():
     else:cam.cast(false)
     if skill.kind=="charge":
         motion.roar(false)
+        if rules.owl:
+            event="toll"
+            Score.cue("seven_toll_e",-3.)
         cam.shake=.108
         fx.gale(boss.position,false)
         fx.sound("charge")
@@ -344,6 +369,7 @@ func enemy_turn():
         await wait(.63)
         rules.respond()
         hud.message=skill.name+"   ·   下一击 %d 伤害，破防可打断"%rules.intent().damage
+        if rules.owl:hud.message="终钟将鸣    ·    用"+rules.ELEMENTS[rules.chime()]+"打断，或击破护盾"
         await wait(.66)
         return
     var strong = skill.kind=="burst"
@@ -360,7 +386,12 @@ func enemy_turn():
     else:
         if motion:
             motion.casting()
-            if rules.elite:
+            if rules.owl:
+                start=boss.position+Vector3(.18,2.96,.24)
+                fx.scatter(start,tint,33,.098,2.49,.63)
+                fx.ring(start,tint,3.36,.59)
+                Score.cue("seven_owl",-7.,.87 if strong else 1.12)
+            elif rules.elite:
                 start=boss.position+Vector3(.28,2.41,.12)
                 fx.scatter(start,Color("a4fffa"),21,.08,2.26,.52)
                 fx.ring(boss.position+Vector3.UP*.36,Color("a092ff"),2.6,.79)
@@ -447,7 +478,17 @@ func settle(won:bool):
         stage.halo.hide()
     else:
         hero.create_tween().tween_property(hero,"rotation:z",-.95,.4)
-    if won and rules.elite:
+    if won and rules.owl:
+        hud.cinematic=1.
+        event="firstlight"
+        hud.announce("第一缕晨光",1.38)
+        stage.create_tween().tween_property(stage,"phase",0.,1.33)
+        Score.awaken(false)
+        Score.cue("seven_toll_n",-4.)
+        fx.ring(boss.position+Vector3.UP*.2,Color("ffddb0"),7.38,1.46)
+        await wait(1.93)
+        hud.cinematic=0.
+    elif won and rules.elite:
         hud.cinematic=1.
         hud.announce("潮水退去，月光落入掌心",1.32)
         fx.ring(player.position+Vector3.UP*.09,Color("9ef5ff"),4.76,1.33)

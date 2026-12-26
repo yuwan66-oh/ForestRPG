@@ -24,6 +24,11 @@ const HITS := [26,32,28]
 const WARM_HP := 264
 const Guide=preload("res://scripts/seven/bestiary.gd")
 var species:=""
+var owl:=false
+var beats:=0
+var cycles:=0
+var quiet:=false
+var interruptions:=0
 var warm:=false
 var elite:=false
 var resonant:=0
@@ -73,8 +78,9 @@ var state := "choose"
 func configure(trip:Dictionary):
     species=trip.get("wild","")
     warm=trip.get("warm",false) or not species.is_empty()
-    elite=trip.get("elite",false) and not warm
-    hard=trip.get("hard",false) and not warm and not elite
+    owl=trip.get("owl",false) and not warm
+    elite=trip.get("elite",false) and not warm and not owl
+    hard=trip.get("hard",false) and not warm and not elite and not owl
     baked=trip.get("baked",false)
     moon=trip.get("moon",false)
     resonant=clampi(int(trip.get("pairs",0)),0,4)
@@ -90,7 +96,13 @@ func configure(trip:Dictionary):
     fed=2 if gear.get("fed",false) else 0
     if "watch" in kit:bp=mini(MAX_BP,bp+1)
     protected_by_wind=trip.get("wind",false)
-    if not species.is_empty():
+    if owl:
+        max_stag=1960
+        armor=5
+        weaknesses=[1,2,7]
+        enemy="霜冠古鸮"
+        short_name="古鸮"
+    elif not species.is_empty():
         var stats=Guide.SPECIES[species]
         max_stag=stats.hp
         armor=stats.guard
@@ -183,13 +195,23 @@ func hit_power(which:int,step:int,serial:int)->int:
     if serial%3==0 and "amber" in kit:k*=1.45
     return roundi(adjusted_power(base)*k)
 
+func span()->int:
+    return 3 if phase==1 else 2
+
+func chime()->int:
+    return weaknesses[cycles%(3 if level>=2 else 2)]
+
+func on_pitch(element:int)->bool:
+    return owl and charging and chime()==element
+
 func forecast(which:int)->Dictionary:
     var n=6 if which==DAWN else 1+boost+int(which==THUNDER)
     var armor_left=shield
     var total=0
     for i in n:
         total+=hit_power(which,i,bites+i+1)*(1 if armor_left>0 else 2)
-        if (2 if which==DAWN else which) in weaknesses:armor_left=maxi(0,armor_left-1)
+        var element=2 if which==DAWN else which
+        if element in weaknesses:armor_left=maxi(0,armor_left-1-int(i==0 and on_pitch(element)))
         if total>=stag_hp:
             n=i+1
             break
@@ -226,6 +248,12 @@ func strike() -> Dictionary:
         hit.heal=action_healing
     else:
         var element=2 if skill==DAWN else skill
+        hit.echo=on_pitch(element)
+        if hit.echo:
+            quiet=true
+            charging=false
+            interruptions+=1
+            beats=0
         hit.slot=weaknesses.find(element)
         hit.weak=hit.slot>=0
         if hit.weak:
@@ -241,8 +269,12 @@ func strike() -> Dictionary:
         stag_hp-=hit.damage
         action_damage+=hit.damage
         if shield>0 and hit.weak:
-            shield-=1
+            shield=maxi(0,shield-1-int(hit.echo))
             if shield==0:
+                if owl:
+                    beats=0
+                    quiet=false
+                    cycles+=1
                 hit.breaks=true
                 breaks+=1
                 gained_hp=mini(MAX_HP-hp,12) if baked else 0
@@ -273,6 +305,12 @@ func parry(amount:int)->Dictionary:
 
 func next_attack() -> Dictionary:
     if stunned: return {"kind":"skip","name":"眩晕","damage":0}
+    if owl:
+        if quiet:return {"kind":"mute","name":"钟声中断","damage":0}
+        if charging:return {"kind":"burst","name":"零点寒潮","damage":96 if phase==1 else 124}
+        if beats>=span()-1:return {"kind":"charge","name":"终钟蓄势","damage":0}
+        if turn%2==1:return {"kind":"hit","name":"冰爪俯冲","damage":32 if phase==1 else 43,"melee":true}
+        return {"kind":"hit","name":"霜羽星阵","damage":38 if phase==1 else 47}
     if elite:
         if charging:return {"kind":"burst","name":"蝶月蚀","damage":78}
         if phase==2 and stage_step%3==0:return {"kind":"charge","name":"引潮鸣","damage":0}
@@ -302,6 +340,12 @@ func restore_shield() -> bool:
 func respond() -> Dictionary:
     if state!="response": return {}
     var attack = intent()
+    if owl and not stunned:
+        if attack.kind in ["mute","burst"]:
+            quiet=false
+            beats=0
+            cycles+=1
+        else:beats=mini(beats+1,span())
     if stunned:
         # Lose this response. The next player action retains the damage bonus.
         stunned=false

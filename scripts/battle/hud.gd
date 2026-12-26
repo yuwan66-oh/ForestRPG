@@ -320,13 +320,43 @@ func mark_stag(p:Vector2):
         path([p+dx*6,p+dx*15-dy*2,p+dx*10+dy*4],GOLD,1.7)
     diamond(p,3,SEA)
 
+func moon_dial(p):
+    draw_arc(p,16,0.,TAU,32,GOLD,1.8,true)
+    for i in 12:
+        var d=Vector2.from_angle(i*PI/6.)
+        line(p+d*12,p+d*15,SEA if i%3==0 else GOLD,1.91)
+    line(p,p+Vector2(0,-10),SEA,2.34)
+    line(p,p+Vector2(9,4),GOLD,2.34)
+    diamond(p,3,GOLD)
+
+func forecast_clock():
+    var here=rules.charging and not rules.stunned
+    var c=RED if here else Color("9cdbff")
+    var el=rules.chime()
+    var accent=Color("91c7ff") if el==7 else COLORS[el]
+    var rect=Rect2(522,66,238,60)
+    plate(rect,Color("321e2bf2") if here else INK,c,9)
+    var p=Vector2(554,96)
+    var sectors=rules.span()
+    for i in sectors:
+        var a=i*TAU/sectors-PI/2.
+        draw_arc(p,20,a+.08,a+TAU/sectors-.08,22,c if i<rules.beats else Color("384853"),3.,true)
+    skill_icon(el,p,.65,accent)
+    var tag="终钟将鸣" if here else ("钟声中断" if rules.quiet else "钟响  %d / %d"%[rules.beats,sectors])
+    if rules.shield==0:tag="钟盘破碎"
+    label(tag,591,90,16,c)
+    var clue="用"+rules.ELEMENTS[el]+("打断    护盾 −2" if here else "应对蓄势")
+    label("本次攻击伤害翻倍" if rules.shield==0 else clue,591,113,15,accent)
+
 func boss_panel():
     plate(Rect2(24,18,450,101),INK,Color("a48756"),13)
     if rules.warm:
         skill_icon(3,Vector2(59,43),.98,SEA)
+    elif rules.owl:moon_dial(Vector2(59,46))
     else:mark_stag(Vector2(59,50))
     label(rules.enemy,89,53,27,PAPER,display)
     var badge_text="林间精灵" if rules.warm else ("觉醒" if rules.phase==2 else "守护者")
+    if rules.owl:badge_text="子夜" if rules.phase==2 else "钟塔守卫"
     if rules.species!="":badge_text="偷袭 +1 BP" if Journey.ambush else "巡游兽"
     if rules.hard:badge_text="高难 · 觉醒"
     if rules.elite:badge_text="绯月" if rules.phase==2 else "秘谷守望者"
@@ -385,6 +415,7 @@ func order_panel():
     var edge=RED if danger else Color("a48756")
     plate(Rect2(894,97,351,35),Color("592131") if danger else Color("233236"),edge,6)
     label(clue,1069,121,16,(RED.lightened(.4) if danger else GOLD),font,1)
+    if rules.owl and not active:return
     plate(PACE,INK,GOLD if hover_tool==2 else Color("967853"),7)
     label("F    ×1.65" if speed>1 else "F    ×1.00",640,44,17,GOLD if speed>1 else MUTE,number,1)
 
@@ -559,17 +590,21 @@ func results():
     diamond(Vector2(640,196),29,accent,false)
     if not win:diamond(Vector2(640,196),9,RED,false)
     elif rules.warm:skill_icon(3,Vector2(640,196),.92,SEA)
+    elif rules.owl:moon_dial(Vector2(640,196))
     else:mark_stag(Vector2(640,199))
     for s in [-1,1]:
         line(Vector2(640+58*s,246),Vector2(640+137*s,246),GOLD.darkened(.42))
     var region="苍 苔 秘 谷" if rules.elite else ("荧 光 林 道" if rules.warm else "古 树 遗 迹")
+    if rules.owl:region="星 钟 之 巅"
     if rules.species!="":region=Journey.MAPS[Journey.wild_region]
     label(region,640,254,17,MUTE,display,1)
     var title="萤孢灵的赠礼" if rules.warm else "苍林重归宁静"
+    if rules.owl:title="古钟重鸣"
     if rules.species!="":title="巡游告捷"
     if rules.elite:title="月潮的余音"
     label(title if win else "旅人已倒下",640,325,42,GOLD if win else RED,display,1)
     var gift="星露草 ×1    ·    萤火祝福，战斗初始 BP +1" if rules.warm else "胜利   ·   已解锁「觉醒鹿神」"
+    if rules.owl:gift=Journey.warm_reward
     if rules.species!="":gift="林币 +%d     星辉 +%d     巡游印记 +1   ·   回镇交付"%[rules.Guide.SPECIES[rules.species].gold,3 if Journey.kit.defeated.get(rules.species,0)==1 else 1]
     elif rules.warm:gift="林币 +22  ·  星辉 +2  ·  星露草 +1  ·  初始 BP +1"
     if rules.hard:gift="高难试炼通过   ·   最佳纪录 %d 回合"%Journey.best.hard
@@ -583,6 +618,7 @@ func results():
             var shift=3.*sin(result_age*4.) if Score.motion else 0.
             for s in [-1,1]:diamond(RESULT_ACTIONS[i].get_center()+Vector2(s*(97+shift),0),4.,GOLD)
         var primary="继续前进" if rules.warm and win else "R   重新挑战"
+        if rules.owl and win:primary="返回钟塔"
         if rules.elite and win:primary="返回秘谷"
         label([primary,"Esc   返回森荫镇"][i],RESULT_ACTIONS[i].get_center().x,458,20,c,font,1)
 
@@ -601,6 +637,7 @@ func _draw():
     if cinematic<.5 and outcome=="":
         boss_panel()
         order_panel()
+        if rules.owl and active:forecast_clock()
         for i in 42:
             draw_rect(Rect2(0,516+i*5,1280,5),Color(.01,.034,.055,min(1.0,i*.038)))
         player_panel()

@@ -591,6 +591,54 @@ for cold in (False,True):
         for i in range(5):
             box('Crystal',i*.475-.95,-.28,.642+.039*sin(5*i),.421,.064,.048)
     emit('relief_owl' if cold else 'relief_sail')
+# Clock roof, viewed in the round by the battle camera. The three rings
+# are solid segments with actual relief. Dark channels separate the inlay.
+for k,z,h,r in [('Schist',-4.9,3.78,9.08),('Gold',-1.15,.29,9.26),('Schist',-.89,.79,9.41),('Night',-.124,.072,9.53)]:
+    pole(k,0,0,z,h,r,n=48)
+for ring,(lo,hi,n,mat) in enumerate([(.01,1.64,12,'Night'),(1.69,3.12,24,'Slate'),(3.18,4.33,24,'Schist'),(4.39,5.94,36,'Slate'),(6.,7.55,48,'Schist'),(7.61,8.63,48,'Night'),(8.7,9.43,48,'Slate')]):
+    for j in range(n):
+        a=(j+ring*.5)*tau/n+.003
+        b=a+tau/n-.006
+        tile=[(r*cos(t),r*sin(t),h) for h in [-.06,-.005] for r,t in [(lo,a),(hi,a),(hi,b),(lo,b)]]
+        tube(mat,tile)
+    for j in range(72):
+        a,b=j*tau/72,(j+1)*tau/72
+        r=hi+.021
+        beam('Gold' if ring%2 else 'Frost',(cos(a)*r,sin(a)*r,-.016),(cos(b)*r,sin(b)*r,-.016),.043)
+for j in range(60):
+    a=j*tau/60
+    u,v=cos(a),sin(a)
+    if j%5:
+        box('Frost',u*8.2,v*8.2,.003,.47,.063,.022,yaw=a)
+    else:
+        box('Gold',u*8.16,v*8.16,.013,.75,.75,.039,yaw=a+pi/4)
+        box('Crystal',u*8.16,v*8.16,.039,.42,.42,.029,yaw=a+pi/4)
+        for q in [-1,1]:
+            beam('Gold',(u*6.06,v*6.06,.002),(u*7.48-q*v*.68,v*7.48+q*u*.68,.002),.054)
+for j in range(8):
+    a=j*tau/8
+    u,v=cos(a),sin(a)
+    for s in [-1,1]:
+        beam('Frost' if s==1 else 'Gold',(u*.27-v*.36*s,v*.27+u*.36*s,.004),(u*(1.54 if j%2==0 else 1.17),v*(1.54 if j%2==0 else 1.17),.004),.074)
+pole('Crystal',0,0,0,.038,.24,n=8)
+emit('zodiac')
+
+# Escapement wheels and hollow rings, their open centres are important.
+for j in range(48):
+    a=j*tau/48
+    b=(j+1)*tau/48
+    for r,kind,w in [(1.98,'Gold',.142),(1.85,'Frost',.051),(.39,'Gold',.137)]:
+        beam(kind,(cos(a)*r,sin(a)*r,0),(cos(b)*r,sin(b)*r,0),w)
+    if not j%2:box('Gold',cos(a)*2.107,sin(a)*2.107,0,.27,.208,.13,yaw=a)
+    if not j%6:
+        box('Crystal',cos(a)*1.94,sin(a)*1.94,.129,.249,.249,.09,yaw=a+pi/4)
+        beam('Gold',(cos(a)*.413,sin(a)*.413,0),(cos(a)*1.97,sin(a)*1.97,0),.112)
+        for d in [-1,1]:
+            v=a+d*.16
+            beam('Gold',(cos(a)*1.18,sin(a)*1.18,0),(cos(v)*1.93,sin(v)*1.93,0),.074)
+pole('Night',0,0,-.14,.24,.32,n=12)
+pole('Amber',0,0,.09,.19,.24,.013,8)
+emit('escapement')
 if not args:
     for key in ['Rime','Autumn']:
         nodes=mats[key].node_tree

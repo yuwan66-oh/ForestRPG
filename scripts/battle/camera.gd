@@ -20,13 +20,13 @@ func _ready():
 func snap():
     if tween and tween.is_valid(): tween.kill()
     result_time = -1.0
-    framing = HOME
+    framing = home_target()
     yaw = 0.0
     pitch = -29
-    radius = RANGE
+    radius = home_distance()
     aperture = .038
     shake = 0
-    focal = RANGE
+    focal = radius
     _process(0)
 
 func _process(delta):
@@ -50,6 +50,10 @@ func _process(delta):
 
 func glide(center:Vector3, distance:float, orbit:float, tilt:float, blur:float, seconds:float):
     if tween and tween.is_valid(): tween.kill()
+    # In a close-up the owl's crown extends above the antler framing.
+    if Journey.encounter=="owl" and center.x< -1.9:
+        center.y+=.61
+        distance+=1.23
     if not Score.motion:
         orbit*=.45
         tilt=lerpf(-29.,tilt,.74)
@@ -61,8 +65,14 @@ func glide(center:Vector3, distance:float, orbit:float, tilt:float, blur:float, 
     tween.tween_property(self,"aperture",blur,seconds)
     tween.tween_property(self,"focal",distance,seconds)
 
+func home_target():
+    return Vector3(0,2.08,-.26) if Journey.encounter=="owl" else HOME
+
+func home_distance():
+    return 22.14 if Journey.encounter=="owl" else RANGE
+
 func wide(duration=.44):
-    glide(HOME,RANGE,0,-29,.038,duration)
+    glide(home_target(),home_distance(),0,-29,.038,duration)
 
 func cast(hero:bool):
     if hero:

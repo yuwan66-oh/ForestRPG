@@ -35,6 +35,7 @@ var lamp:OmniLight3D
 var sparks:MultiMeshInstance3D
 var activations:=0
 var chest
+var sentinel:Sprite3D
 var chest_body
 var displaced:=false
 var save_on_landing:=false
@@ -145,8 +146,26 @@ func summit():
     land.illum(pos+Vector3.UP*.68,"66dbff",2.36,5.25)
     var r=land.prop("rune",pos.x,pos.z,pos.y+.013,0.,1.11)
     r.scale.y=.1
+    sentinel=Sprite3D.new()
+    sentinel.name="FrostCrown"
+    preload("res://scripts/battle/owl.gd").feathers(sentinel,.0094)
+    sentinel.position=pos+Vector3(-1.91,1.87,-.43)
+    sentinel.modulate=Color(1.09,1.15,1.24)
+    add_child(sentinel)
+    f.record("owl",pos,"再战霜冠古鸮" if Journey.has("owl") else "挑战霜冠古鸮",1.94,2.63)
 
 func interact(id)->bool:
+    if id=="owl":
+        if not Journey.has("toll_n") or actor.position.y<5.61:return true
+        f.mode="travel"
+        f.lock(true)
+        Journey.checkpoint()
+        Journey.encounter="owl"
+        Journey.ambush=false
+        Journey.respawn=Vector3(.04,5.76,-22.87)
+        Score.cue("seven_owl",-4.)
+        Travel.change(Travel.ARENA)
+        return true
     if id not in ["sun_wall","winter_wall","drowned"]:return false
     var data=Survey.SITE[place][id]
     if id=="drowned":
@@ -297,6 +316,9 @@ func _physics_process(dt):
 
 func _process(dt):
     time+=dt
+    if sentinel:
+        sentinel.frame=int(time*8)%8
+        sentinel.position.y=7.66+.093*sin(3.*time)
     for entry in markers:
         var node=entry[0]
         if not node.visible:continue
