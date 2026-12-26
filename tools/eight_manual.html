@@ -468,7 +468,7 @@ function numbers(){
   $("#test").innerHTML=rows.slice(6).join("");
   $("#quickLevel").value=$("#range").value=$("#level").value=item.lv;
   const min=data.levels[item.lv-1], top=item.lv===20;
-  txt("#exp","累计 "+min.toLocaleString("zh-CN")+" EXP"+(top?"  ·  已满级":"  ·  本级需 "+(data.levels[item.lv]-min)));
+  txt("#exp","本级起点 "+min.toLocaleString("zh-CN")+" EXP"+(top?"  ·  已满级":"  ·  本级需 "+(data.levels[item.lv]-min)));
   txt("#name",itemName(0)+"　 / 　"+itemName(1)+"　 / 　提灯 "+item.lamp+" 级");
   const tag=states.findIndex(v=>serialize(v)===serialize(baseline));
   $("#ref").innerHTML="对照　<strong>Lv. "+baseline.lv+" "+(tag<0?"自选":names[tag])+"</strong>";
@@ -681,6 +681,19 @@ $("#apply").onclick=()=>{
   remember();item=t;picked=t.stars.at(-1)??0;refresh();box.close();notice("已试用这份配法。");
 };
 $("#close").onclick=()=>box.close();
+// Only load a chapter build on first opening. Navigating within the page
+// must never override someone's own experiments.
+const boot=location.hash.slice(1);
+if(/^LT8-/i.test(boot)){
+  try{
+    const t=decode(boot);
+    item=t;
+    picked=t.stars.at(-1)??0;
+    notice("已载入方案。试穿与换点只影响此页。");
+  }catch(err){
+    notice(err.message+" 已显示默认配法。",true);
+  }
+}
 refresh();
 </script>
 </body>

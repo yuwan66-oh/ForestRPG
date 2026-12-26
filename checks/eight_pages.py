@@ -157,7 +157,61 @@ def planner(page):
     assert not errors,errors
     assert all(x.startswith('file:///') for x in requests),requests
     assert all(x==OUT.as_uri() for x in requests),requests
-    proof('planner',dict(file=OUT.name,sha256=digest(OUT),tabs=tabs,duet=code,codes=result,network_requests=0,issues=errors))
+    # An invalid link or an internal jump must not replace a working plan.
+    for fragment in ['LT8-0155400-0','LT8-2055436-0A','LT8-2055436-0123456789AB','LT8-<div>']:
+        page.goto(OUT.as_uri()+'#'+fragment)
+        page.reload()
+        assert page.evaluate('serialize(item)===serialize(preset(1))')
+        assert '默认配法' in page.locator('#notice').inner_text()
+    for fragment in dict.fromkeys(STOPS):
+        page.goto(OUT.as_uri()+'#'+fragment)
+        page.reload()
+        assert page.evaluate('serialize(item)')==fragment
+        page.evaluate("location.hash='LT8-0955400-X'")
+        assert page.evaluate('serialize(item)')==fragment
+    assert not errors,errors
+    assert all(x.split('#')[0]==OUT.as_uri() for x in requests),requests
+    proof('planner',dict(file=OUT.name,sha256=digest(OUT),tabs=tabs,duet=code,codes=result,
+                         links=len(set(STOPS)),network_requests=0,issues=errors))
+
+
+# Level, staff, coat, lamp, accessories and ordered talent picks from the
+# archived campaign. The summit keeps the build prepared in the inn.
+STOPS = [
+    "LT8-0111100-X","LT8-0212100-X","LT8-1822423-X","LT8-2033463-CDFGHE0678",
+    "LT8-2055463-02345689AB7","LT8-2055463-02345689AB7",
+]
+
+
+def try_build(page, index):
+    stamp = page.locator('#snapshot').inner_text()
+    assert stamp and stamp in page.locator('#try').get_attribute('aria-label')
+    code = STOPS[index]
+    stats = page.locator('#stats b').all_text_contents()
+    with page.expect_popup() as child:
+        page.locator('#try').click()
+    popup = child.value
+    try:
+        popup.wait_for_selector('.band')
+        assert popup.url==OUT.as_uri()+'#'+code and page.evaluate('film.paused')
+        assert popup.evaluate('!window.opener && serialize(item)')==code
+        assert popup.evaluate('values(item).slice(0,6)')==list(map(int,stats))
+        assert '已载入方案' in popup.locator('#notice').inner_text()
+        geometry(popup)
+        popup.locator('#t1').click()
+        assert popup.evaluate('[item.slots[0],item.slots[1]]')==[
+            popup.locator('#slot'+str(i)).input_value() for i in range(2)]
+        if index==5:
+            view(popup,'loadout_summit',True)
+            assert popup.evaluate('item.slots')==['cinder','amber']
+        if index==2:
+            view(popup,'loadout_world',True)
+            assert popup.evaluate('item.slots')==['moon','amber']
+        popup.locator('#share').click()
+        assert popup.locator('#code').input_value()==code
+    finally:
+        popup.close()
+    return code
 
 
 def gallery(page):
@@ -166,12 +220,18 @@ def gallery(page):
     page.wait_for_function('document.querySelector("video").readyState>=1')
     q=json.loads((HERE/'cinema/quality.json').read_text('utf8'))
     clips=json.loads((HERE/'cinema/chapters.json').read_text('utf8'))
+    page.context.on('request',lambda req:requests.append(req.url))
+    page.context.on('weberror',lambda e:errors.append(str(e.error)))
     buttons=page.locator('.chapter')
     photos=page.locator('.still')
     assert buttons.count()==6 and photos.count()==16
     starts=page.evaluate('parts.map(x=>x.at)')
     assert starts==sorted(starts)
     assert set(starts)<={x['first']/60 for x in clips}
+    moments=page.locator('.beat')
+    assert moments.count()==len(clips)==30
+    assert page.evaluate('shots.map(x=>[x[0],x[2]])')==[[s['first']/60,s['label']] for s in clips]
+    guide=page.locator('details.guide summary')
     assert abs(page.evaluate('film.duration')-q['seconds'])<.04
     assert page.evaluate('film.volume>0 && !film.muted && film.controls===false && trigger.offsetWidth>0')
     for w,h in SIZES:
@@ -180,6 +240,9 @@ def gallery(page):
         page.evaluate('scrollTo(0,0)')
         if w in (1440,390,320):
             view(page,'film_%d'%w)
+        guide.click()
+        geometry(page)
+        guide.click()
         photos.nth(0).focus()
         page.keyboard.press('Enter')
         page.wait_for_function('gallery.open&&document.querySelector("#big").naturalWidth===1280')
@@ -202,6 +265,7 @@ def gallery(page):
     page.evaluate('scrollTo(0,0)')
     page.locator('#start').click()
     page.wait_for_function('!film.paused && film.currentTime>.2 && film.controls')
+    builds=[None]*6
     for i in [2,1,4,3,5,0]:
         buttons.nth(i).click()
         page.wait_for_function('(i)=>!film.seeking&&!film.paused&&active===i&&film.currentTime>=parts[i].at+.08',arg=i)
@@ -210,17 +274,47 @@ def gallery(page):
         assert buttons.nth(i).get_attribute('aria-current')=='true'
         assert page.locator('#level').inner_text()==page.evaluate('"Lv. "+parts[active].level')
         assert page.evaluate('!film.error && info.hidden && !film.muted && film.videoWidth===1280 && film.videoHeight===720')
+        builds[i]=try_build(page,i)
+    assert builds==STOPS
+    guide.click()
+    for i,shot in enumerate(clips):
+        moments.nth(i).click()
+        page.wait_for_function('(i)=>!film.seeking&&!film.paused&&beat===i&&film.currentTime>=shots[i][0]+.04',arg=i)
+        assert moments.nth(i).get_attribute('aria-current')=='true'
+        assert page.locator('#sub').inner_text()==moments.nth(i).locator('span').inner_text()
+        assert 0<page.evaluate('film.currentTime')-shot['first']/60<shot['length']/60
+        page.evaluate('film.pause()')
+    guide.click()
+    # Keep playback counters independent of decoder work after the 36 seeks.
+    page.reload()
+    page.wait_for_function('film.readyState>=1 && film.paused && !film.currentTime')
+    page.evaluate("""()=>{
+        window.progressLog={seen:[],moments:[],rates:[]};
+        film.addEventListener('timeupdate',()=>{
+            const log=progressLog;
+            if (log.seen.at(-1)!==active) log.seen.push(active);
+            if (log.moments.at(-1)!==beat) log.moments.push(beat);
+            if (log.rates.at(-1)!==film.playbackRate) log.rates.push(film.playbackRate);
+        });
+    }""")
+    page.locator('#start').click()
+    page.wait_for_function('!film.paused && active===0 && film.currentTime>.2')
     # Follow without seeking, at the natural rate. No network or player save.
     page.wait_for_function('film.ended && !trigger.hidden', timeout=160000)
     assert '再看一次' in page.locator('#start').inner_text()
+    assert page.evaluate('beat===29 && active===5 && !film.error && film.playbackRate===1')
+    progress=page.evaluate('progressLog')
     audio=page.evaluate('film.webkitAudioDecodedByteCount')
     video=page.evaluate('film.getVideoPlaybackQuality().totalVideoFrames')
+    dropped=page.evaluate('film.getVideoPlaybackQuality().droppedVideoFrames')
+    print('Playback',video,'frames',dropped,'dropped',audio,'bytes',progress)
+    assert progress==dict(seen=list(range(6)),moments=list(range(30)),rates=[1])
     assert audio and audio>100000 and video>=q['frames']-3
     assert not errors,errors
     assert all(x.startswith('file:///') for x in requests),requests
     proof('gallery',dict(file=document.name,sha256=digest(document),mp4=q['sha256'],
-          chapter_starts=starts,views=len(SIZES),stills=16,decoded_frames=video,
-          decoded_audio_bytes=audio,network_requests=0,issues=errors))
+          chapter_starts=starts,views=len(SIZES),stills=16,shot_jumps=len(clips),chapter_codes=builds,decoded_frames=video,
+          decoded_audio_bytes=audio,playback=progress,dropped=dropped,network_requests=0,issues=errors))
 
 
 def main():

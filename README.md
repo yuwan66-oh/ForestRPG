@@ -22,6 +22,8 @@
 
 **拿到开发分支**　把 [project.godot](project.godot) 导入 Godot 4.7.2 stable，首次导入完成后按 **F5**。Windows 也可以双击 [Play.cmd](Play.cmd)。本机安装包、展映短片和玩家存档独立于 Git。
 
+**随短片试配**　拿到完整本机交付目录后，运行 `.\Play.cmd --showcase`，可从开局、第一件轻甲一直看到 17 回合登顶。片长 83 秒。点击「逐镜看玩法」可挑一个操作重看，点「试配这一套」可把该章节的实际配装送进[离线手册](#离线配装手册)。MP4 另带可选的简体中文玩法字幕。
+
 **版本范围**　本页对应 `feat/stage-8`。Windows ZIP 随本地交付提供。公开下载请以 [GitHub Releases](https://github.com/yuwan66-oh/ForestRPG/releases) 的实际标签为准。[v6.0](https://github.com/yuwan66-oh/ForestRPG/releases/tag/v6.0) 是四地冒险。
 
 <details>
