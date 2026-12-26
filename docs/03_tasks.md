@@ -1,5 +1,30 @@
 # 03 分阶段任务表
 
+## 8.0 · 星穹与炉火
+
+从 `feat/stage-7` 的 `723d397` 新建 `feat/stage-8`。只做本地提交。开发和打包使用 Godot 4.7.2 stable，保留 7.0 的六张室外地图、四处室内、60 处发现、六条赛道、三位首领、灯会与标题连战。新矿点独立计时。
+
+| 里程碑 | 可玩内容 | 回归重点与脚本 |
+| --- | --- | --- |
+| [x] 1　成长结算 · `9a68c6c` | Lv.1～20，六项属性，战斗和探索经验，升级特效与回满，旧档补发 | [成长](../checks/eight_growth.gd)覆盖各级阈值、跨级、满级、一次性奖励、旧记录读取和多次保存 |
+| [x] 2　流派 · `9cbc1d1` | 三系 18 星、9 点抵达终点、19 点双修、旅店和营火重置、两招战技 | [天赋](../checks/eight_tree.gd)与[战技](../checks/eight_skills.gd)检查键鼠前置、重置、移动、灼烧、回蓝、免死和预估伤害 |
+| [x] 3　铁匠 · `bc54fce` | 南河工坊与艾露代工，11 种素材、12 处矿、5 阶杖与 5 阶披风，造好可随时换回 | [锻造](../checks/eight_forge.gd)检查试穿、缺料、付款、词条、光晕、再生和读档 |
+| [x] 4　六境猎记 · `d7ea05d` | 六区难度与等级色标，12 条巡游路线、6 位守望精英、引怪铃 | [猎记](../checks/eight_hunts.gd)检查出生位置、光环、震慑、重击预告、首胜与重刷 |
+| [x] 5　星穹深渊 · `af0c591` | 西桥星盘、四层守关者、星印与钟盘、连战行囊、称号和最佳分段 | [试炼](../checks/eight_tower.gd)与[配装](../checks/eight_balance.gd)检查门槛、挑战失败、补给隔离、8 种策略和 36 个种子 |
+| [x] 6　完整旅途 · `e264853` | 界面联动，配方追踪材料位置，旧目标与新旅程并存 | [引导](../checks/eight_guides.gd)与[实走](../checks/eight_journey.gd)按键鼠推进，Lv.1 到双传说与四层连战，最后重读记录 |
+| [x] 7　实机与打包 · `e644fc8` / `c858c78` | 26 站双画质、南河救援、旧版进度继承、独立可执行文件和 ZIP | [帧率](../checks/eight_perf.gd)、[河岸](../checks/eight_bank.gd)、[素材复现](../checks/eight_art.py)、[原生进程](../tools/native_eight.py) |
+| [x] 8　首开与发育复核 · `6e8b6cf` / `f9007a2` | 24 个碰到新障碍的旧存档落点，发育速度，合法加点组合，空缓存导入 | [阻塞落点](../checks/eight_arrivals.gd)、[数值对照](../checks/eight_pace.gd)、[首次启动](../checks/smoke.ps1) |
+
+### 开发复验顺序
+
+1. **先验证可运行性。** 从提交检出的工程在本机指定 `GODOT_CONSOLE`。运行 `.\Play.cmd --prepare` 和 `pwsh -NoProfile -File .\checks\smoke.ps1`。检查导入和 22 项冒烟测试，核对 `git status --short`。
+2. **验证成长规则和路线。** 执行 `python -B checks/eight.py final_source --prepare --full`，共 40 项。检查 6.0、7.0、8.0 内容，包含从标题出发的旧路线和完整成长路线。用 `python -B checks/eight.py m6_render --display eight_journey` 观察整程画面。固定时钟不作为性能样本。
+3. **检查性能。** 独占图形负载时执行 `python -B checks/eight.py framerate --display eight_perf --real-time`。每站先预热 96 帧，再采集 4 秒，统计高、标准画质各 26 站。分别查看最慢站点、长帧和 95 分位帧时间。
+4. **独立交付。** 按 [README 的 Windows 步骤](../README.md#第八章模块与-windows-独立版)用同一份源码构建、压缩、解压。运行 `mount --full`、`mount --display` 和 `native` 三类测试，分别用无窗口模式、包内中文字体渲染和真正独立的 Windows 进程核对功能。需要历史样本的测试在本地验收机执行。
+5. **发布前检查。** 逐一核查原图哈希、所有运行资源与 `.import`、`.uid` 文件，检查新增大文件、提交历史和引用。录像、二进制包、测试输出和存档不进入 Git。16 张精选截图在 [v8 图册](screenshots/v8/)，其余交付物详见[进度日志](04_progress.md#星穹与炉火)。
+
+[游玩指南](../PLAY.md) · [数值与配装](05_growth.md) · [项目规范](01_spec.md) · [资源入口](02_assets.md) · [全套验证](../checks/eight.py)
+
 ## 7.0 · 晚潮与霜钟
 
 开发分支 `feat/stage-7` 从 v6.0 的 `da2feae` 开出。前四片区域、两处室内、40 个既有探索点、旧战斗与存档始终纳入回归。下面的勾选表示本地验收完成，远端发布留待项目所有者确认。

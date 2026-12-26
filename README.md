@@ -158,16 +158,16 @@ $env:GODOT_CONSOLE = 'C:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 pwsh -NoProfile -File .\checks\smoke.ps1
 ```
 
-[共创回归脚本](checks/smoke.ps1) 会导入资源，检查标题、新旧地图、跳跃与落点阴影、通路、脉冲、双槽配装、古鸮战、成长、锻造、六境精英、河岸救援、深渊和材质。结尾应出现 `ForestRPG smoke PASS`。单独复测某项时，完成导入后可以执行
+[共创回归脚本](checks/smoke.ps1) 会导入资源，检查标题、新旧地图、跳跃与落点阴影、通路、脉冲、双槽配装、古鸮战、成长、锻造、六境精英、河岸救援、旧档落点、发育节奏、深渊和材质。结尾应出现 `ForestRPG smoke PASS`。单独复测某项时，完成导入后可以执行
 
 ```powershell
 & $env:GODOT_CONSOLE --headless --path . --fixed-fps 60 --script res://checks/frontier.gd
 ```
 
-用 Python 3.11 以上版本在工程外建立隔离副本，运行 38 组测试、保存关键画面或测实时帧率
+用 Python 3.11 以上版本在工程外建立隔离副本，运行 40 组测试、保存关键画面或测实时帧率
 
 ```powershell
-python -B checks/eight.py acceptance --prepare --full
+python -B checks/eight.py final_source --prepare --full
 python -B checks/eight.py m6_render --display eight_journey
 python -B checks/eight.py framerate --display eight_perf --real-time
 ```
@@ -190,7 +190,7 @@ python -m venv .venv
 
 ### 第八章模块与 Windows 独立版
 
-- [升级与战利品](scripts/growth/progression.gd)、[星辉天赋](scripts/growth/talents.gd)、[星铁锻造](scripts/growth/smith.gd) 与[深渊规则](scripts/growth/zenith.gd) 在同一目录。全程输入脚本见 [eight_journey.gd](checks/eight_journey.gd)，另有[构筑与数值验证](checks/eight_balance.gd)。
+- [升级与战利品](scripts/growth/progression.gd)、[星辉天赋](scripts/growth/talents.gd)、[星铁锻造](scripts/growth/smith.gd) 与[深渊规则](scripts/growth/zenith.gd) 在同一目录。全程输入脚本见 [eight_journey.gd](checks/eight_journey.gd)，另有[构筑与数值验证](checks/eight_balance.gd)和[发育节奏测试](checks/eight_pace.gd)。想比较配装可以看[首击威力、满级场次与试炼打法](docs/05_growth.md#发育要打多少场)。
 - [星铁工坊、矿脉与星盘](blender/eight.blend) 由 [绘制纹理](blender/paint_eight.py) 与[无头建模](blender/eight.py) 生成。湖畔与雪岭的 [42 个模型](blender/seven.blend) 继续使用。详见 [02_assets](docs/02_assets.md)。
 - 需要重建 Windows 包时，将 `LANTERN_VENDOR` 指向包含[指定版本导出模板、字体与许可文件](tools/windows_seven.json)的目录。在独立开发副本依次运行下面的命令。产物写入同级 `ForestRPG-Win64-8`，不包含原始图片、测试和编辑器工具。
 
@@ -204,7 +204,7 @@ python -B tools/windows_eight.py mount --full
 
 ### 从哪里读起
 
-第一次接手时，建议开发者或 AI 助手先读四份文档，按最新阶段的规则核对代码。历史章节保留了当时的本机路径和验收记录。
+第一次接手时，建议开发者或 AI 助手先读 01～04 四份文档，调数值或做配装时再看成长手册。历史章节保留了当时的本机路径和验收记录。
 
 | 文档 | 适合查找的内容 |
 |---|---|
@@ -220,7 +220,7 @@ python -B tools/windows_eight.py mount --full
 
 1. 从当前目标版本建分支，一次 PR 聚焦一项玩法或修复。附复现路径、验证命令和结果，画面改动请在 PR 中配图。
 2. 保留资源旁的 `.import` 和脚本的 `.uid`。像素贴图使用 Nearest、无损压缩并关闭 Mipmaps，3D 材质粗糙度至少 0.95、镜面高光为 0。保留 `assets/raw/` 的原始输入。
-3. 先看 `git diff` 再暂存。Godot 4.7.2 首次导入可能移除 `bakery_Tile`、`bakery_Wood`、`inn_Tile`、`inn_Wood` 四份 PNG 导入配置末尾的空行，纯空行变化无需随功能提交。
+3. 先看 `git diff` 再暂存。8.0 已按 Godot 4.7.2 的导入结果统一面包坊和旅店的四份旧配置。干净检出后运行 `.\Play.cmd --prepare` 应保持工作树整洁。
 4. 引擎缓存、测试产物、离线相册和第三方参考仓库由 [.gitignore](.gitignore) 排除。新增测试脚本放在 `checks/` 顶层，生成图片和报告放在其子目录。
 
 ## 致谢
