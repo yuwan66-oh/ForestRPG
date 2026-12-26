@@ -86,6 +86,16 @@ def db(x):
     return round(20*math.log10(max(float(x),1e-9)),3)
 def stereo(f):
     return np.memmap(REEL/(f+'.f32'),dtype='<f4',mode='r').reshape(-1,2)
+TITLE='提灯旅人 · 晚潮与霜钟  |  提灯、钓竿与三声钟鸣'
+
+def soundtrack(c,when):
+    # These segments come from the synchronized owl and harbor layers.
+    return [(0,c['Harbor_arrive_4']+135,'晚潮'),
+        (when('第三盏莲灯')-70,c['sunset']+65,'渐入蓝夜'),
+        (when('霜星雪岭'),c['Ridge_arrive']+59,'极地'),
+        (when('霜冠古鸮'),c['owl_awakening']-(when('零点降临')+61-when('霜冠古鸮')),'古钟与子夜'),
+        (when('九鱼一古物'),c['sunset_3']+91,'归帆灯会')]
+
 def compose(take,spans,n):
     master=REEL/'mix.wav'
     if not master.is_file():
@@ -133,13 +143,7 @@ def compose(take,spans,n):
     # (first frame in edit, first frame on the game's music bus, name)
     def when(label):
         return next(s['first'] for s in spans if s['label']==label)
-    # Hold the harmony across jump cuts. The last two cues are from the
-    # awakened owl's synchronized pair and the return to the harbor at night.
-    tracks=[(0,c['Harbor_arrive_4']+135,'晚潮'),
-        (when('第三盏莲灯')-70,c['sunset']+65,'渐入蓝夜'),
-        (when('霜星雪岭'),c['Ridge_arrive']+59,'极地'),
-        (when('霜冠古鸮'),c['owl_awakening']-(when('零点降临')+61-when('霜冠古鸮')),'古钟与子夜'),
-        (when('九鱼一古物'),c['sunset_3']+91,'归帆灯会')]
+    tracks=soundtrack(c,when)
     for i,(dest,begin,name) in enumerate(tracks):
         end=(tracks[i+1][0] if i<len(tracks)-1 else n)*STEP
         a=dest*STEP
@@ -166,21 +170,34 @@ def compose(take,spans,n):
         'peak_dbfs':db(np.abs(sample).max()),'latency_samples':lag,'calibration_samples':offsets,'gains':gain.tolist(),
         'median_reconstruction_error':float(np.median(errors)),'music_beds':tracks,'frames':n,'seconds':n/FPS}
 
-def encode(spans,n,small=False):
+def picture(spans,n,guide=None):
     select="+".join(f"between(n,{s['master']},{s['master']+s['length']-1})" for s in spans)
-    filters=(f"select='{select}',setpts=N/(60*TB),scale=iw:ih:in_range=pc:out_range=tv:out_color_matrix=bt709,"
+    detail=(guide.closeups(spans)+',') if guide else ''
+    filters=(f"select='{select}',setpts=N/(60*TB),{detail}scale=iw:ih:in_range=pc:out_range=tv:out_color_matrix=bt709,"
              f"format=yuv420p,fade=t=in:s=0:n=9,fade=t=out:s={n-31}:n=30")
+    return filters
+
+def encode(spans,n,small=False,guide=None):
+    filters=picture(spans,n,guide)
     if small:filters+=',scale=640:360'
     dst=REEL/'draft.mp4' if small else DELIVER
-    args=FF+['-threads','5','-i',str(MASTER),'-i',str(REEL/'edit.wav'),'-map','0:v:0','-map','1:a:0',
-            '-vf',filters,'-r','60','-fps_mode','cfr','-metadata','title=提灯旅人 · 晚潮与霜钟  |  提灯、钓竿与三声钟鸣',
+    inputs,maps=guide.options(TAKE,spans,n) if guide else ([],[])
+    args=FF+['-threads','5','-i',str(MASTER),'-i',str(REEL/'edit.wav'),*inputs,
+            '-map','0:v:0','-map','1:a:0',*maps,
+            '-vf',filters,'-r','60','-fps_mode','cfr','-metadata','title='+TITLE,
             '-c:v','libx264','-crf','19' if small else '17','-threads','6','-preset','veryfast' if small else 'medium',
             '-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-tag:v','avc1',
             '-c:a','aac','-b:a','224k','-ar','48000','-movflags','+faststart',str(dst)]
     execute(args)
-def review(path,n):
+    if guide:guide.optional_text(dst)
+def review(path,n,guide=None,spans=None):
     info=read_probe(path)
-    vid,aud=info['streams']
+    if guide:
+        extra=guide.inspect(path,info,spans,n)
+        vid,aud=info['streams'][:2]
+    else:
+        extra={}
+        vid,aud=info['streams']
     assert vid['codec_name']=='h264' and vid['width']==1280 and vid['height']==720
     assert vid['r_frame_rate']=='60/1' and vid['pix_fmt']=='yuv420p'
     assert int(vid['nb_frames'])==n and abs(float(vid['duration'])-n/FPS)<.01
@@ -195,11 +212,11 @@ def review(path,n):
     with path.open('rb') as f:sha=hashlib.file_digest(f,'sha256').hexdigest()
     put(TAKE/'streams.json',info)
     result=dict(name=path.name,codec=vid['codec_name'],audio=aud['codec_name'],seconds=n/60,frames=n,
-        size=path.stat().st_size,sha256=sha,alerts=alerts,ebur128=log.split('Summary:')[-1].strip())
+        size=path.stat().st_size,sha256=sha,alerts=alerts,ebur128=log.split('Summary:')[-1].strip(),**extra)
     put(TAKE/'quality.json',result)
     print(result,flush=True)
     assert not alerts, alerts
-if __name__=='__main__':
+def main(guide=None):
     data=read(TAKE/'feature.json' if (TAKE/'feature.json').exists() else TIMELINE)
     spans,n=plan(data)
     print('Duration',n/60,'s',n,'frames',flush=True)
@@ -209,5 +226,7 @@ if __name__=='__main__':
         report=compose(data,spans,n)
         put(TAKE/'mix.json',report)
         print(report,flush=True)
-        encode(spans,n,'--draft' in sys.argv)
-    if '--draft' not in sys.argv:review(DELIVER,n)
+        encode(spans,n,'--draft' in sys.argv,guide)
+    if '--draft' not in sys.argv:review(DELIVER,n,guide,spans)
+
+if __name__=='__main__':main()

@@ -11,7 +11,8 @@ import sys
 import seven as run
 
 ROOT=run.RESULTS
-REEL=run.QA/'checks/seven/reel'
+STAGE=run.STAGE
+REEL=run.QA/'checks'/STAGE/'reel'
 TAKE=ROOT/'cinema'
 TIMELINE=ROOT/'rehearsal/feature.json'
 
@@ -54,7 +55,13 @@ def verify():
     assert abs(float(meta['format']['duration'])*60-frames)<1.2
     timer=read_probe(REEL/'timer.avi')
     assert any(x['codec_type']=='audio' for x in timer['streams'])
-    result=dict(kept=frames,ticks=data['ticks'],draws=total,cue_offsets=drift,
+    timing={}
+    if STAGE=='eight':
+        actual,recovered=map(int,re.search(r'Synchronized (\d+) RGB ticks · (\d+) offscreen redraws',log).groups())
+        reference=int(next(x for x in timer['streams'] if x['codec_type']=='video')['nb_frames'])
+        assert actual==total and abs(reference-total)<=2,(actual,total,reference)
+        timing={'reference_frames':reference,'offscreen_redraws':recovered}
+    result=dict(kept=frames,ticks=data['ticks'],draws=total,cue_offsets=drift,**timing,
         rgb=meta['streams'][0]['pix_fmt'],frame_rate=meta['streams'][0]['r_frame_rate'],dropped_samples=0,
         scratch_bytes={p.name:p.stat().st_size for p in REEL.iterdir() if p.is_file()})
     put(TAKE/'capture.json',result)
@@ -62,6 +69,8 @@ def verify():
 
 def movie():
     TAKE.mkdir(parents=True,exist_ok=True)
+    if any((TAKE/k).exists() for k in ('record.log','feature.json','capture.json')):
+        raise RuntimeError('Keep previous recordings and proofs in their own folders before starting a new run')
     assert shutil.which('ffmpeg') and shutil.which('ffprobe')
     run.protect()
     run.mirror()
@@ -78,15 +87,40 @@ def movie():
     # The delivery comes from undownsampled RGB and the two in-game buses.
     project=run.QA/'project.godot'
     try:
-        with project.open('a',encoding='utf8') as f:f.write('\n[editor]\nmovie_writer/video_quality=0.19\n')
+        # MJPEG is for the uncompressed speaker reference only. A long
+        # campaign can reach AVI's size cap well before the last battle.
+        ref_quality='0.05' if STAGE=='eight' else '0.19'
+        with project.open('a',encoding='utf8') as f:
+            f.write('\n[editor]\nmovie_writer/video_quality='+ref_quality+'\n')
         args=['--fixed-fps','60','--disable-vsync','--write-movie',str(REEL/'timer.avi'),
-              '--script','res://checks/seven_movie.gd']
-        run.invoke('record',args,TAKE,timeout=3900)
+              '--script',f'res://checks/{STAGE}_movie.gd']
+        if STAGE=='eight':
+            # The harness checks the RGB counter and fills any missed draw.
+            args.extend(['--','offscreen'])
+        run.invoke('record',args,TAKE,timeout=36000 if STAGE=='eight' else 3900)
     finally:
         shutil.copy2(run.ROOT/'project.godot',project)
-    for name in ['feature.json','trek.json']:shutil.copy2(run.QA/'checks/seven'/name,TAKE/name)
+    collect()
+
+def collect():
+    # The Windows console launcher and the Movie Maker can finish at different
+    # times. Accept only an explicitly completed take from this scratch folder.
+    body=(TAKE/'record.log').read_text('utf8')
+    assert 'Done recording movie at path:' in body and 'FEATURE PASS' in body
+    assert 'Retained RGB ' in body and not run.BAD.search(body)
+    assert read(REEL/'intervals.json')==read(TAKE/'intervals.json')
+    for filename in ['feature.json','wayfarer.json' if STAGE=='eight' else 'trek.json']:
+        src=run.QA/'checks'/STAGE/filename
+        assert src.stat().st_mtime>=(REEL/'intervals.json').stat().st_mtime
+        dest=TAKE/filename
+        if dest.exists() and src.read_bytes()!=dest.read_bytes():
+            raise RuntimeError('Keep each take in a separate output folder')
+    shutil.copy2(run.QA/'checks'/STAGE/'feature.json',TAKE/'feature.json')
+    log='wayfarer.json' if STAGE=='eight' else 'trek.json'
+    shutil.copy2(run.QA/'checks'/STAGE/log,TAKE/log)
     verify()
 
 if __name__=='__main__':
     if '--verify' in sys.argv:verify()
+    elif '--collect' in sys.argv:collect()
     else:movie()
