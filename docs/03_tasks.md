@@ -14,12 +14,22 @@
 | [x] 6　完整旅途 · `e264853` | 界面联动，配方追踪材料位置，旧目标与新旅程并存 | [引导](../checks/eight_guides.gd)与[实走](../checks/eight_journey.gd)按键鼠推进，Lv.1 到双传说与四层连战，最后重读记录 |
 | [x] 7　实机与打包 · `e644fc8` / `c858c78` | 26 站双画质、南河救援、旧版进度继承、独立可执行文件和 ZIP | [帧率](../checks/eight_perf.gd)、[河岸](../checks/eight_bank.gd)、[素材复现](../checks/eight_art.py)、[原生进程](../tools/native_eight.py) |
 | [x] 8　首开与发育复核 · `6e8b6cf` / `f9007a2` | 24 个碰到新障碍的旧存档落点，发育速度，合法加点组合，空缓存导入 | [阻塞落点](../checks/eight_arrivals.gd)、[数值对照](../checks/eight_pace.gd)、[首次启动](../checks/smoke.ps1) |
+| [x] 9　离线配装 · `56808d7` | 试算等级、点星顺序、双饰品和锻造缺口，方案码可复用 | [游戏导表](../checks/eight_tables.gd)、[本地手册](../checks/eight_planner.py)、[浏览器验收](../checks/eight_pages.py)核对 7,518 次攻击与 2,245 种合法加点的往返 |
+| [x] 10　解压版重登 · `6f2e0b0` | 从首登记录进入 EXE 再赢一趟四层连战，回镇并重启 | [独立版复战](../tools/native_eight.py)逐回合识图，核对 8 次音频事件、战利品、行囊与记录 |
+| [x] 11　纯刷怪对照 · `cd7fb22` | 两条六地路线都打到 Lv.20 并打好两件 IV 阶装备 | [引怪线路](../checks/eight_grind.gd)逐场核对奖励、存档、账本与 6 次付款，另用图形版和包内资源复现 |
+| [x] 12　旅途放映 · `8c5e3c7` / `c3bd439` | 新档成长实录、可关闭的中文玩法字幕和六章实际配装 | [章节](../checks/eight_chapters.py)、[展映](../checks/eight_gallery.py)与[播放验收](../checks/eight_pages.py)核对 4,983 帧、30 段剪辑和 6 次配装联动 |
+| [x] 13　结算复核 · `a4517e4` / `fdf72bd` | 行商实收与返场等级一致，矿脉、印记兑换按剩余空间结算，独立目录保留前次发布 | [收支边界](../checks/eight_receipts.gd)覆盖 900 种兑换条件、28 组战利品结算、古鸮两战与战前探索提示。用[独立打包工具](../tools/windows_eight.py)再验包内资源 |
+| [x] 14　启动与重导 · `8877d63` | 四种条件共 32 次启动、两份独立导入缓存、四份 EXE 内嵌资源对照 | [反复启动](../tools/startup_eight.py)隔离玩家目录。[导出对照](../checks/eight_exports.py)校验脚本、字体、贴图与场景，定位内部节点编号差异 |
+| [x] 15　实机帧率手记 · `5515061` / `5e5f262` | 解压版直接采集五处机位、两种画质。手记按站点展示截图、每秒帧率和调试工程的长帧 | [原生测量](../tools/frames_eight.py)先加载实际冒险记录。[手记](../checks/eight_benchbook.py)在九种窗口宽度下验证图片、站点顺序与读数 |
+| [x] 16　版本核验 · `c42d64a` / `b5d3779` | 同一条跑动与施法路线分别验证默认同步和关闭同步，独立版另测 5 处机位 | [交付检查](../checks/eight_acceptance.py)核对两套发布包、517 份通过记录、426 组帧率与画面，并保留五轮未达标的完整过程 |
 
 ### 开发复验顺序
 
-1. **先验证可运行性。** 从提交检出的工程在本机指定 `GODOT_CONSOLE`。运行 `.\Play.cmd --prepare` 和 `pwsh -NoProfile -File .\checks\smoke.ps1`。检查导入和 22 项冒烟测试，核对 `git status --short`。
-2. **验证成长规则和路线。** 执行 `python -B checks/eight.py final_source --prepare --full`，共 40 项。检查 6.0、7.0、8.0 内容，包含从标题出发的旧路线和完整成长路线。用 `python -B checks/eight.py m6_render --display eight_journey` 观察整程画面。固定时钟不作为性能样本。
-3. **检查性能。** 独占图形负载时执行 `python -B checks/eight.py framerate --display eight_perf --real-time`。每站先预热 96 帧，再采集 4 秒，统计高、标准画质各 26 站。分别查看最慢站点、长帧和 95 分位帧时间。
+每次给 `checks/eight.py` 选一个尚未用过的输出标签。测试报告存放在对应的 `checks/eight/<标签>/` 下。
+
+1. **先验证可运行性。** 从提交检出的工程在本机指定 `GODOT_CONSOLE`。运行 `.\Play.cmd --prepare` 和 `pwsh -NoProfile -File .\checks\smoke.ps1`。检查导入和 23 项冒烟测试，核对 `git status --short`。
+2. **验证成长规则和路线。** 执行 `python -B checks/eight.py check_story8 --prepare --full`，共 41 项。检查 6.0、7.0、8.0 内容，包含从标题出发的旧路线和完整成长路线。用 `python -B checks/eight.py check_play8 --display eight_journey` 观察整程画面。固定时钟不作为性能样本。
+3. **检查性能。** 独占图形负载时执行 `python -B checks/eight.py check_speed8 --display eight_perf --real-time`。每站先预热 96 帧，再采集 4 秒，统计高、标准画质各 26 站。用新标签追加 `--disable-vsync` 可在相同路线关闭同步复验。分别查看最慢站点、长帧和 95 分位帧时间。
 4. **独立交付。** 按 [README 的 Windows 步骤](../README.md#第八章模块与-windows-独立版)用同一份源码构建、压缩、解压。运行 `mount --full`、`mount --display` 和 `native` 三类测试，分别用无窗口模式、包内中文字体渲染和真正独立的 Windows 进程核对功能。需要历史样本的测试在本地验收机执行。
 5. **发布前检查。** 逐一核查原图哈希、所有运行资源与 `.import`、`.uid` 文件，检查新增大文件、提交历史和引用。录像、二进制包、测试输出和存档不进入 Git。16 张精选截图在 [v8 图册](screenshots/v8/)，其余交付物详见[进度日志](04_progress.md#星穹与炉火)。
 

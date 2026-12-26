@@ -31,7 +31,33 @@ GLB 采样器的放大与缩小过滤均为 9728（Nearest）。Godot 导入后�
 
 [手册打包器](../checks/eight_planner.py)把 [HTML 模板](../tools/eight_manual.html)、[实机数值表](../checks/eight_tables.gd)和六张既有 PNG 合成 `checks/eight/planner.html`。只用提灯、旅人、饰品、天赋、装备和材料图标，保持原图字节和最近邻显示，不需要下载字体或图片。游戏、制表脚本和手册可分开使用。
 
-[分支图册](screenshots/v8) 选自一次完整游玩和加载 Windows 包内资源的图形用例，均为原生 1280 × 720。运行 [eight_gallery.py](../checks/eight_gallery.py) 核对源文件并生成 36 图 ZIP，另选 16 张收进 Git。[本地图片索引](../checks/eight/screens.json) 保留场景、来源与 SHA-256。运行游戏无需图片索引、影片或测试产物。
+[分支图册](screenshots/v8) 选自一次完整游玩和加载 Windows 包内资源的图形用例，均为原生 1280 × 720。运行 [eight_gallery.py](../checks/eight_gallery.py) 核对源文件并生成 36 图 ZIP，另选 16 张收进 Git。本地图片索引 `checks/eight/screens.json` 保留场景、来源与 SHA-256。运行游戏无需图片索引、影片或测试产物。
+
+### Windows 字体、场景与验证目录
+
+- 开发分支收录 831 份 `.import`。第八章新增 35 份。构建脚本在隔离的导出目录另做两份字体导入配置。Windows 版内嵌的 Noto Sans SC 与 Noto Serif SC 子集，均包含这次需要的 1,248 个码位，含 1,132 个汉字。禁用字体回退时也会逐字验证。
+- 发布目录为 `../ForestRPG-Win64-8/release/`。本次独立验收目录为 `../ForestRPG-Win64-8/candidates/purse/`。[打包入口](../tools/windows_eight.py)的 `--candidate` 用于把构建、解压、图形输出与旧交付分开。送入构建的项目文件共 1,848 份，不收录原始图、编辑工具和测试存档。
+- 原生程序内有 1,855 个资源条目，其中包括 624 份纹理、72 份编译脚本、15 份着色器、64 份采样音频与 17 份 Ogg。两次在新目录中首次导入时，12 份场景和 126 份模型生成的内部节点编号不同。详细对照见 [eight_exports.py](../checks/eight_exports.py)。保留同一份导入缓存重导时，EXE 校验值一致。
+- 正式程序的图形测试在 `candidates/purse/evidence/mounted/` 下留有 10 组、135 张原始图。原生 Windows 程序的界面、操作记录、音频及存档验证在 `candidates/purse/evidence/native/`。以上目录均在工程之外。
+
+### 逐站实机性能对照
+
+[帧率手记生成器](../checks/eight_benchbook.py)读取每次测试目录中的 `performance.json` 与 `bench_*.png`，使用[页面模板](../tools/eight_benchbook.html)生成 `checks/eight/timings.html`。例如运行 `python -B checks/eight_benchbook.py check_speed8`。可以给出多个完整标签。每次测试需包含全部 26 站、两档画质。页面可同时展示通过和未达标的完整轮次，支持方向键、排序和原图查看。读取的都是本机相对路径。
+
+交付用的 `checks/eight/performance.html` 还包含独立版 10 次启动预热后的原始画面。原图保存在工程同级的 `ForestRPG-Win64-8/candidates/purse/evidence/performance/`。若要在验收机复核，先生成 `acceptance.json`，再执行 `python -B checks/eight_benchbook.py --delivery --test`。浏览器检查另需 Edge 与 Python Playwright，页面本身能离线打开。
+
+### 影片与成长记录
+
+[录像路线](../checks/eight_movie.gd)从空旅程开始，给完整玩法脚本加上摄像时点。[收录与剪辑](../checks/eight_cinema.py)按同一局的实机时间选镜头，沿用游戏内的音乐和音效。七处静态菜单有最近邻放大镜头。全片保留 60 帧原速。[六章与玩法字幕](../checks/eight_chapters.py)根据镜头帧号生成，MP4 内字幕默认关闭。
+
+[本地展映页生成器](../checks/eight_album.py)读取实录的六个成长节点。饰品和提灯数据取自隔离的验证存档。页面只带面板、配装码和时间索引，运行时不需要存档。[浏览器脚本](../checks/eight_pages.py)覆盖本地文件播放、章节选择、原图翻页和试算跳转。
+
+* `checks/eight/Lantern-Traveler-8.mp4`　实机短片，H.264、1280 × 720、立体声 AAC、83.05 秒。
+* `checks/eight/Lantern-Traveler-8-Screenshots.zip`　36 张实机原图。
+* `checks/eight/showcase.html`　展映与图册，保留原目录的相对位置。`checks/eight/planner.html` 可单独使用。
+* `checks/eight/cinema/`　录制日志、时间索引、混音测量、`guide.srt` 字幕与逐帧对照数据。
+
+这些输出只在本次交付目录生成。Git 保留程序、图册和复验办法。
 
 ## 7.0 · 晚潮与霜钟
 

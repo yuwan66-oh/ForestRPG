@@ -35,7 +35,7 @@
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Lantern-Traveler-8-Windows-x64.zip
 ```
 
-本地包的 SHA-256 为 `d4f057769a36bda8209794a96bcad56b8345749ede20d711342af6d76e044826`。EXE 已内嵌游戏资源与两套中文字体，未做代码签名。
+本地包的 SHA-256 为 `379c41efd9246b27bb991a5c31f87feade7c731d597e692dc4bc20e6b6519be8`。EXE 已内嵌游戏资源与两套中文字体，未做代码签名。
 
 </details>
 
@@ -182,15 +182,26 @@ pwsh -NoProfile -File .\checks\smoke.ps1
 & $env:GODOT_CONSOLE --headless --path . --fixed-fps 60 --script res://checks/frontier.gd
 ```
 
-用 Python 3.11 以上版本在工程外建立隔离副本，运行 40 组测试、保存关键画面或测实时帧率
+用 Python 3.11 以上版本在工程外建立隔离副本，运行 41 组测试、保存关键画面或测实时帧率
 
 ```powershell
-python -B checks/eight.py final_source --prepare --full
-python -B checks/eight.py m6_render --display eight_journey
-python -B checks/eight.py framerate --display eight_perf --real-time
+python -B checks/eight.py check_story8 --prepare --full
+python -B checks/eight.py check_play8 --display eight_journey
+python -B checks/eight.py check_speed8 --display eight_perf --real-time
 ```
 
-[测试入口](checks/eight.py) 将工作副本和测试存档放到同级 `ForestRPG-8-work`，报告写入本地 `checks/eight/<标签>/`。正常玩家存档独立。最后一条需要独占图形负载，按每点 96 帧预热、4 秒连续采样执行。摄影和帧率测试分开运行。
+[测试入口](checks/eight.py) 将工作副本和测试存档放到同级 `ForestRPG-8-work`，报告写入本地 `checks/eight/<标签>/`。正常玩家存档独立。再次运行时请换一个标签，以免覆盖同名报告。最后一条需要独占图形负载，按每点 96 帧预热、4 秒连续采样执行。摄影和帧率测试分开运行。
+
+同一套工程测试还可以单独测关闭垂直同步的表现。运行 `python -B checks/eight.py check_free8 --display eight_perf --real-time --disable-vsync`。这个可选参数只传给进程，游戏存档和项目配置不变。
+
+要在浏览器里逐站查看实机画面、帧率和长帧，请在上面的 `check_speed8` 测试结束后执行下面的命令。若更换过测试标签，两处保持一致。可以给[帧率手记](checks/eight_benchbook.py)传入多个标签做对照。报告用相对路径读取本机截图，移动时保留所在目录结构。
+
+```powershell
+python -B checks/eight_benchbook.py check_speed8
+Invoke-Item .\checks\eight\timings.html
+```
+
+[奖励专项](checks/eight_receipts.gd)覆盖钱包容量、矿脉、印记、古鸮首胜与再战。使用 `python -B checks/eight.py purse_demo --display eight_receipts` 可以查看结算与返回钟塔的几张对照图。
 
 也可以单跑[只靠巡游兽的六地发育路线](checks/eight_grind.gd)。它从标题新档走到满级，按键使用引怪铃，核对每一场的经验与战利品，再花 405 林币打造两件 IV 阶装备。下面两次分别走普通路线和行商路线。
 
@@ -225,6 +236,8 @@ python -B tools/windows_eight.py zip
 python -B tools/windows_eight.py mount --full
 ```
 
+如果同级目录已有一份要保留的安装包，可以在每条命令末尾都加 `--candidate test8`。构建、解压、截图和回归均写进 `ForestRPG-Win64-8/candidates/test8/`，现有 `release/` 文件不受影响。每轮选用一个未占用的短名称，以小写英文字母开头。
+
 可用 `python -B tools/windows_eight.py native fresh growth ascent` 对解压后的进程执行独立窗口、键鼠、存档和音频验收。完整旧档测试还需原工作区的 5H、6 和 7 版验收样本，普通开发不依赖这些历史文件。
 
 如需确认原生 EXE 能在通关后重登四层，先完成上面的 `mount --full`，再运行以下两条命令。此项额外测试需要 Windows 图形桌面、FFmpeg 与 ffprobe。
@@ -235,6 +248,21 @@ python -B tools/windows_eight.py native fourfold
 ```
 
 [复战脚本](tools/native_eight.py)把第一次登顶时的存档复制到独立目录。它通过实际窗口识别回合界面，发出按键，逐回合核对血蓝与增压。再次登顶会验证 17 回合纪录、复战奖励与重启后的标题、行囊及星盘。此项通过 EXE 自带的 Movie Maker 校验四次开场战技和过关音效，不改 Windows 音量设置。成功后自动移除本次录制的临时 AVI。其他使用 WASAPI 的测试仍要求系统允许游戏进程发声。
+
+### 实机复核与独立构建
+
+完成 `mount --full` 后，还可以分开执行下面两项。它们直接打开刚解出的游戏窗口，给每次启动分配独立资料目录。若构建时使用了 `--candidate`，此处也使用同一个名称。
+
+```powershell
+python -B tools/startup_eight.py --rounds 8
+python -B tools/frames_eight.py
+```
+
+[启动检查](tools/startup_eight.py)会交替使用空白目录和可挑战高难战的通关记录。八轮共 32 次启动，核对标题画面、存档与退出码。[独立版测帧](tools/frames_eight.py)会打开 10 个前后独立的游戏进程。请保留窗口可见，关闭其他图形负载。高、标准各五个地点，每个地点取最后连续 6 个整秒。需要看移动、技能和单帧耗时时，使用前面的 `eight_perf` 实时工程测试。
+
+**重新构建时如何核对**　上面的 ZIP 哈希仅用于识别本次发布文件。两份独立导入缓存里的 Godot 场景可能具有不同的内部节点编号。[构建对照](checks/eight_exports.py)用于本项目未加密的 4.7.2 Windows 导出，可以运行 `python -B checks/eight_exports.py 第一份.exe 第二份.exe`，检查资源和场景实际变化。Python 3.11～3.13 做这项可选检查时需额外提供 `zstandard`。游戏和一般的开发回归不需要它。
+
+[本机交付核查](checks/eight_acceptance.py)复核此版本的两轮构建、历史样本、截图、录像、音频与帧时间，依赖本机保留下来的验证材料。加 `--check-only` 可在验收机核对已交付文件，保留原报告。新检出的仓库可运行 `smoke.ps1` 和 `eight.py` 自行生成回归结果。
 
 ### 从哪里读起
 
