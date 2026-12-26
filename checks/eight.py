@@ -1,0 +1,13 @@
+"""Run Godot campaigns in the v8 sandbox. python checks/eight.py smoke --suite --display title"""
+import os
+import seven as runner
+
+runner.STAGE = 'eight'
+runner.WORK = runner.ROOT.parent / 'ForestRPG-8-work'
+runner.QA = runner.WORK / ('clean' if os.getenv('EIGHT_CLEAN') == '1' else 'live')
+runner.RESULTS = runner.ROOT / 'checks/eight'
+runner.FULL = runner.FULL + ['interactions', 'warm', 'eight_growth']
+from seven import *  # Reuse the same engine, QA mirror and diagnostics as v7.
+
+if __name__ == '__main__':
+    runner.main()

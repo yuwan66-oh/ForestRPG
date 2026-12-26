@@ -15,6 +15,8 @@ const SEA=Color("87f4e0")
 const RED=Color("fd867c")
 const COLORS=[Color("ffdc9c"),Color("ff925e"),Color("ffedac"),Color("74e9bc")]
 const BOOST_RECT=Rect2(1092,599,162,91)
+const Rewards=preload("res://scripts/growth/rewards.gd")
+var rang:=false
 const RESULT_ACTIONS=[Rect2(381,424,247,54),Rect2(652,424,247,54)]
 const ITEM_BUTTON=Rect2(852,551,144,41)
 const ULT_BUTTON=Rect2(1006,551,247,41)
@@ -65,6 +67,9 @@ func _ready():
 func _process(delta):
     pulse+=delta
     if outcome!="":result_age+=delta/Engine.time_scale
+    if has_receipt() and not rang and Rewards.roll(Journey.result,result_age).lv>Journey.result.before.rank:
+        Score.cue("eight_rise",-4.)
+        rang=true
     border=max(0.0,border-delta*1.22)
     warn_time=max(0.0,warn_time-delta)
     for f in floats: f.t+=delta
@@ -136,7 +141,7 @@ func _gui_input(e):
     hover_tool=-1
     if outcome!="":
         for i in 2:
-            if RESULT_ACTIONS[i].has_point(e.position):
+            if button(i).has_point(e.position):
                 hand=true
                 select(i)
                 if clicked:finish.emit(i==0)
@@ -421,7 +426,9 @@ func order_panel():
 
 func player_panel():
     plate(Rect2(24,566,312,133),INK,Color("a48756"),13)
-    label("提灯旅人",45,596,21,PAPER,display)
+    label("提灯旅人",43,596,18,PAPER,display)
+    label("Lv.%d"%rules.rank,126,595,15,GOLD,number)
+    if rules.rank>1:bar(195,604,116,3,rules.tempo/100.,SEA if not rules.haste else GOLD)
     label("BP",170,595,15,GOLD,number)
     for j in 5:
         var c=GOLD if j<rules.bp else Color("465360")
@@ -430,12 +437,12 @@ func player_panel():
         if j<rules.bp: diamond(Vector2(209+23*j,588),3,Color("fff5be"))
     for j in 2:
         var y=631+j*39
-        var ratio=float(rules.hp)/rules.MAX_HP if j==0 else float(rules.mp)/rules.MAX_MP
+        var ratio=float(rules.hp)/rules.max_hp if j==0 else float(rules.mp)/rules.max_mp
         var tint=Color("55c19b") if j==0 else Color("529bde")
         if j==0 and ratio<.28:tint=RED
         label("HP" if j==0 else "MP",45,y,17,tint.lightened(.28),number)
         bar(82,y-11,128,10,ratio,tint)
-        var nums=[rules.hp,rules.MAX_HP] if j==0 else [rules.mp,rules.MAX_MP]
+        var nums=[rules.hp,rules.max_hp] if j==0 else [rules.mp,rules.max_mp]
         label("%d / %d"%nums,316,y,17,PAPER,number,2)
 
 func commands():
@@ -448,7 +455,7 @@ func commands():
     elif active and warn_time<=0:
         var forecast=""
         if cursor==3:
-            forecast="回复 %d HP"%mini(rules.MAX_HP-rules.hp,rules.POWER[3]+35*rules.boost)
+            forecast="回复 %d HP"%mini(rules.max_hp-rules.hp,rules.heal_power(rules.boost))
         else:
             var result=rules.forecast(cursor)
             forecast="%d 段 · 预计 %d 伤害"%[result.hits,result.total]
@@ -581,10 +588,22 @@ func result_lights(accent:Color,win:bool):
         diamond(pos,r*2.1,Color(accent,a*.12))
         diamond(pos,r,Color(accent,a))
 
+func has_receipt()->bool:
+    return outcome=="victory" and not Journey.result.is_empty()
+
+func button(index:int)->Rect2:
+    var r=RESULT_ACTIONS[index]
+    if has_receipt():r.position.y+=109
+    return r
+
 func results():
     var win=outcome=="victory"
     var accent=(SEA if rules.warm else GOLD) if win else RED
     result_lights(accent,win)
+    if has_receipt():
+        Rewards.victory(self)
+        choices(win)
+        return
     plate(Rect2(322,207,636,306),Color("09151ef5"),GOLD,25)
     diamond(Vector2(640,196),29,INK)
     diamond(Vector2(640,196),29,accent,false)
@@ -619,21 +638,25 @@ func results():
         if win and relay.last():
             gift="刷新最快纪录" if relay.record else "最佳成绩   "+relay.fmt(relay.personal)
         elif win:
-            gift="下一战   %s     ·     休整   HP +%d   MP +%d"%[relay.NAMES[relay.leg+1],mini(rules.MAX_HP-rules.hp,relay.REST_HP),mini(rules.MAX_MP-rules.mp,relay.REST_MP)]
+            gift="下一战   %s     ·     休整   HP +%d   MP +%d"%[relay.NAMES[relay.leg+1],mini(rules.max_hp-rules.hp,relay.REST_HP),mini(rules.max_mp-rules.mp,relay.REST_MP)]
         detail="累计   %s    /    %d 回合    ·    %s"%[relay.fmt(relay.total),relay.turns,relay.ROUTES[relay.preset]]
     label(gift,640,365,19,PAPER,display,1)
     label(detail,640,398,17,MUTE,font,1)
+    choices(win)
+
+func choices(win):
+    var relay=Journey.relay
     for i in 2:
         var c=GOLD if result_cursor==i else MUTE
-        plate(RESULT_ACTIONS[i],Color("473926") if result_cursor==i else INK,c,8)
+        plate(button(i),Color("473926") if result_cursor==i else INK,c,8)
         if result_cursor==i:
             var shift=3.*sin(result_age*4.) if Score.motion else 0.
-            for s in [-1,1]:diamond(RESULT_ACTIONS[i].get_center()+Vector2(s*(97+shift),0),4.,GOLD)
+            for s in [-1,1]:diamond(button(i).get_center()+Vector2(s*(97+shift),0),4.,GOLD)
         var primary="继续前进" if rules.warm and win else "R   重新挑战"
         if rules.owl and win:primary="返回钟塔"
         if rules.elite and win:primary="返回秘谷"
         if relay.active:primary="R   下一战" if win and not relay.last() else "R   再战三关"
-        label([primary,"Esc   返回标题" if relay.active else "Esc   返回森荫镇"][i],RESULT_ACTIONS[i].get_center().x,458,20,c,font,1)
+        label([primary,"Esc   返回标题" if relay.active else "Esc   返回森荫镇"][i],button(i).get_center().x,button(i).get_center().y+7,20,c,font,1)
 
 func _draw():
     if not rules:return

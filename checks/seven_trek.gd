@@ -380,7 +380,11 @@ func duel(which):
             elif r.bp==5:code=KEY_Q
             else:push=mini(3,r.bp)
         else:
-            if r.turn==1:code=KEY_1
+            if r.turn==1:
+                # An advanced traveler can end this fight on the first Dawn.
+                # Spend the BP before the finisher to exercise both commands.
+                code=KEY_1
+                push=1
             elif r.turn==2:
                 await key(KEY_I)
                 await frames(5)

@@ -149,14 +149,19 @@ func profile():
         rhomb(Vector2(x+side*95,227),3,GOLD)
     var bob=round(1.1*sin(clock*2)) if Score.motion else 0
     draw_texture_rect(HERO,Rect2(x-78,183+bob,144,144),false)
-    text(Journey.title(),x,351,26,LIGHT,serif,1)
+    var m=Journey.Growth.meter(Journey.hero.xp)
+    text("Lv. %d"%m.lv,166,212,19,GOLD,num)
+    text(Journey.title(),x,342,22,LIGHT,serif,1)
+    text("EXP",175,369,15,GOLD,num)
+    text(m.label,443,369,15,PAPER,num,2)
+    bar(Rect2(217,361,125,6),m.ratio,GOLD)
     for j in 2:
         var n=Journey.hp if j==0 else Journey.mp
         var cap=Journey.HP if j==0 else Journey.MP
         var c=TEAL if j==0 else Color("90caff")
-        text("HP" if j==0 else "MP",175,389+j*49,18,c,num)
-        text("%d  /  %d"%[n,cap],443,389+j*49,18,PAPER,num,2)
-        bar(Rect2(175,399+j*49,269,8),n/float(cap),c)
+        text("HP" if j==0 else "MP",175,399+j*40,18,c,num)
+        text("%d  /  %d"%[n,cap],443,399+j*40,18,PAPER,num,2)
+        bar(Rect2(175,409+j*40,269,8),n/float(cap),c)
     rule(171,445,479,Color(RIM,.61))
     var has_wind=Journey.has("wind")
     cut_panel(GEAR,Color("182e35"),RIM,8.)

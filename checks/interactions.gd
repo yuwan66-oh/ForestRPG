@@ -49,7 +49,7 @@ func run():
     game.mp=17
     await plant(1.34,-3.16)
     await chat("camp","embers")
-    check(game.hp==220 and game.mp==60 and game.has("camp"),"camp")
+    check(game.hp==236 and game.mp==63 and game.hero.rank==2 and game.has("camp"),"camp")
     await load_at("res://main.tscn")
     await plant(-1.37,-3.94)
     await chat("bard","song")

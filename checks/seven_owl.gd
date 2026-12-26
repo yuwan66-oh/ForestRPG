@@ -114,7 +114,8 @@ func run():
     await move(KEY_8)
     check(rules.reflected>130,"reflected wave")
     await move(KEY_7,3)
-    await move(KEY_3,1)
+    # Bell experience makes a boosted light cast lethal before the counter.
+    await move(KEY_2,1)
     await move(KEY_1)
     check(rules.charging and rules.stag_hp<150 and rules.stag_hp>0,"final")
     await move(KEY_8)
@@ -143,5 +144,5 @@ func run():
         await move(KEY_1)
         await key(KEY_ESCAPE)
         await arrive("Main")
-        check(game.hp==220 and game.encounter=="" and game.has("owl") and game.kit.coins==before+155,"no double prizes")
+        check(game.hp==game.HP and game.mp==game.MP and game.encounter=="" and game.has("owl") and game.kit.coins==before+155,"no double prizes")
     done("OWL")

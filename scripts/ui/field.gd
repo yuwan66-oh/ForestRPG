@@ -45,6 +45,7 @@ var chart
 const MAP_LINK=Rect2(146,659,107,39)
 var patrol
 var roamers=[]
+var rewards=preload("res://scripts/growth/rewards.gd").new()
 var homecoming:=-1.
 var photographing:=false
 var souvenir:=""
@@ -348,6 +349,7 @@ func advance():
 
 func _process(delta):
     tick(delta)
+    rewards.step(self,delta)
     if homing>=0.:
         if mode!="free" or Travel.busy or not player.can_act():homing=-1.
         else:
@@ -565,13 +567,15 @@ func objective():
     rhomb(Vector2(x+25,52),4.,GOLD)
     text(Journey.MAPS[place],x+47,44,15,GOLD,serif)
     text(s,x+47,68,16,PAPER)
-    if bells and (bells.active or (bells.score_time>0 and bells.banner!="")):
-        chimes()
+    if show_chimes():chimes()
     if Journey.pin_id!="" and not Survey.location(Journey.pin_place,Journey.pin_id).is_empty() and not (bells and bells.active):
         tracking()
     if ttl>0:
         cut_panel(toast_area(),Color("0b1820ed"),RIM,8.)
         text(toast,640,toast_top+31,17,LIGHT,ui,1)
+
+func show_chimes()->bool:
+    return bells!=null and (bells.active or (bells.score_time>0 and bells.banner!=""))
 
 func chimes():
     var r=Rect2(26,24,296,78)
@@ -697,4 +701,5 @@ func _draw():
             return
         tips()
         objective()
+        rewards.field_meter(self)
         if homecoming>=0:parade()

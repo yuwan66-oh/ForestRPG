@@ -5,6 +5,12 @@ const STAG_HP := 1560
 const SHIELD := 4
 const MAX_HP := 220
 const MAX_MP := 60
+var max_hp:=MAX_HP
+var max_mp:=MAX_MP
+var attributes:={}
+var rank:=1
+var tempo:=0
+var haste:=false
 const MAX_BP := 5
 const MAX_BOOST := 3
 const NAMES := ["普通攻击","提灯烈焰","圣辉祷言","森息治愈","暖麦面包","星露草","晨曦提灯 · 圣辉斩","引雷","守灯","炭火烤鱼"]
@@ -44,8 +50,8 @@ var enemy:="苍林鹿神"
 var short_name:="鹿神"
 var bag={"bread":0,"dew":0}
 
-var hp := MAX_HP
-var mp := MAX_MP
+var hp := max_hp
+var mp := max_mp
 var bp := 1
 var boost := 0
 var stag_hp := STAG_HP
@@ -84,8 +90,12 @@ func configure(trip:Dictionary):
     baked=trip.get("baked",false)
     moon=trip.get("moon",false)
     resonant=clampi(int(trip.get("pairs",0)),0,4)
-    hp=trip.get("hp",MAX_HP)
-    mp=trip.get("mp",MAX_MP)
+    attributes=trip.get("attributes",{}).duplicate(true)
+    rank=attributes.get("rank",1)
+    max_hp=attributes.get("hp",MAX_HP)
+    max_mp=attributes.get("mp",MAX_MP)
+    hp=clampi(trip.get("hp",max_hp),1,max_hp)
+    mp=clampi(trip.get("mp",max_mp),0,max_mp)
     bag=trip.get("bag",bag).duplicate()
     bp=1+int(trip.get("verse",false))+int(trip.get("ember",false))+int(trip.get("north",false))
     if trip.get("ambush",false):bp=mini(MAX_BP,bp+1)
@@ -145,8 +155,8 @@ func reason(which:int) -> String:
     if which==DAWN:return "" if bp+boost==MAX_BP else "圣辉斩需要 5 BP，每回合回复 1 点"
     if which in [BREAD,DEW]:
         if bag[PROVISIONS[which-BREAD]]<=0:return "没有剩余的"+NAMES[which]
-        if which==BREAD and hp==MAX_HP:return "体力已满"
-        if which==DEW and mp==MAX_MP:return "魔力已满"
+        if which==BREAD and hp==max_hp:return "体力已满"
+        if which==DEW and mp==max_mp:return "魔力已满"
         return ""
     if which==THUNDER and level<2:return "先在琥珀集市将提灯强化至 2 级"
     if which==GUARD:
@@ -154,9 +164,9 @@ func reason(which:int) -> String:
         if intent().damage<=0:return "敌人本回合不会攻击"
     if which==FEAST:
         if not meals:return "没有烤鱼，去炉边按 Q 烹饪"
-        if fed>0 and hp==MAX_HP:return "体力已满，烤鱼的效果还在"
+        if fed>0 and hp==max_hp:return "体力已满，烤鱼的效果还在"
     if mp<COST[which]: return "MP 不足，普通攻击可回复 3 MP"
-    if which==3 and hp==MAX_HP: return "体力已满"
+    if which==3 and hp==max_hp: return "体力已满"
     return ""
 
 func begin(which:int) -> bool:
@@ -181,16 +191,20 @@ func begin(which:int) -> bool:
         bag[PROVISIONS[which-BREAD]]-=1
         return true
     mp-=COST[which]
-    if which==0: mp=mini(MAX_MP,mp+3)
+    if which==0: mp=mini(max_mp,mp+3)
     return true
 
 func adjusted_power(base:int)->int:
     return roundi(base*(1.+.04*resonant)*(1.10 if level==4 else 1.))
 
+func heal_power(invested:int)->int:
+    return roundi((POWER[3]+35*invested)*attributes.get("magic",100)*.01)
+
 func hit_power(which:int,step:int,serial:int)->int:
     var base=DAWN_HITS[step] if which==DAWN else POWER[which]
     if moon and which==DAWN and step==5:base+=60
     var k=1.3 if fed>0 else 1.
+    k*=attributes.get("power" if which in [0,DAWN] else "magic",100)*.01
     if which==1 and "cinder" in kit:k*=1.3
     if serial%3==0 and "amber" in kit:k*=1.45
     return roundi(adjusted_power(base)*k)
@@ -232,18 +246,18 @@ func strike() -> Dictionary:
     pending-=1
     var hit={"damage":0,"heal":0,"breaks":false,"reveal":false,"double":false,"critical":false}
     if skill==FEAST:
-        action_healing=MAX_HP-hp
-        hp=MAX_HP
+        action_healing=max_hp-hp
+        hp=max_hp
         fed=2
         hit.heal=action_healing
     elif skill==GUARD:
         hit.protected=true
     elif skill==DEW:
-        action_healing=mini(MAX_MP-mp,24)
+        action_healing=mini(max_mp-mp,24)
         mp+=action_healing
         hit.heal=action_healing
     elif skill in [3,BREAD]:
-        action_healing=mini(MAX_HP-hp,88 if skill==BREAD else POWER[3]+35*spent)
+        action_healing=mini(max_hp-hp,88 if skill==BREAD else heal_power(spent))
         hp+=action_healing
         hit.heal=action_healing
     else:
@@ -277,8 +291,8 @@ func strike() -> Dictionary:
                     cycles+=1
                 hit.breaks=true
                 breaks+=1
-                gained_hp=mini(MAX_HP-hp,12) if baked else 0
-                gained_mp=mini(MAX_MP-mp,8*int(moon)+12*int("moon" in kit))
+                gained_hp=mini(max_hp-hp,12) if baked else 0
+                gained_mp=mini(max_mp-mp,8*int(moon)+12*int("moon" in kit))
                 hp+=gained_hp
                 mp+=gained_mp
                 stunned=true
@@ -292,6 +306,7 @@ func strike() -> Dictionary:
 
 func intent() -> Dictionary:
     var skill=next_attack()
+    skill.damage=roundi(skill.damage*100./(90+attributes.get("guard",10)))
     if protected_by_wind:
         skill.damage=roundi(skill.damage*.85)
     if "shell" in kit:skill.damage=roundi(skill.damage*.88)
@@ -356,7 +371,7 @@ func respond() -> Dictionary:
         hp=maxi(0,hp-attack.damage)
         if hp>0:
             if "moss" in kit:
-                regrew=mini(8,MAX_HP-hp)
+                regrew=mini(8,max_hp-hp)
                 hp+=regrew
             if guarding:
                 reflected=attack.get("return_hit",0)
@@ -371,6 +386,11 @@ func next_turn() -> bool:
     if state!="recover": return false
     turn+=1
     bp=mini(MAX_BP,bp+1)
+    tempo=mini(100,tempo+maxi(0,attributes.get("speed",10)-10))
+    haste=tempo>=100 and bp<MAX_BP
+    if haste:
+        bp+=1
+        tempo=0
     skill=-1
     spent=0
     state="choose"

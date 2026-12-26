@@ -62,7 +62,7 @@ def mirror():
             if target.read_bytes().rstrip() == src.read_bytes().rstrip():
                 continue
         shutil.copy2(src, target)
-    for name in ('journey', 'stag', 'arena', 'seven'):
+    for name in ('journey', 'stag', 'arena', 'seven', 'eight'):
         (QA/'checks'/name).mkdir(parents=True, exist_ok=True)
 
 
@@ -72,7 +72,8 @@ def env():
     return dict(os.environ, APPDATA=str(home), LOCALAPPDATA=str(home))
 
 
-def invoke(name, args, dest, require=True, cwd=QA, timeout=450):
+def invoke(name, args, dest, require=True, cwd=None, timeout=450):
+    cwd = cwd or QA
     start = time.monotonic()
     log = dest / (name+'.log')
     print('>', name, flush=True)
@@ -91,8 +92,11 @@ def invoke(name, args, dest, require=True, cwd=QA, timeout=450):
     return text
 
 
+STAGE = 'seven'
+
+
 def accept_imports():
-    """Collect only generated v7 sidecars, extracted GLB textures and new script UIDs."""
+    """Collect only generated current-stage sidecars, extracted GLB textures and new script UIDs."""
     for folder in ['assets', 'scripts']:
         for src in (QA/folder).rglob('*'):
             if not src.is_file():
@@ -102,7 +106,7 @@ def accept_imports():
                 shutil.copy2(src, target)
             if folder != 'assets' or 'raw' in src.parts:
                 continue
-            if not (src.name.startswith('seven_') or 'seven' in src.parts):
+            if not (src.name.startswith(STAGE+'_') or STAGE in src.parts):
                 continue
             if src.suffix == '.png' and not target.exists() and folder == 'assets' and 'models' in src.parts:
                 shutil.copy2(src, target)
@@ -173,7 +177,7 @@ def main():
             label = test + ('_render' if displayed else '')
             begin = time.time()
             try:
-                invoke(label, options, dest, timeout=2000 if test == 'seven_trek' else 540)
+                invoke(label, options, dest, timeout=2800 if test.endswith(('_trek', '_movie', '_journey')) else 540)
             finally:
                 for path in (QA/'checks').rglob('*'):
                     if path.is_file() and path.suffix in ('.png', '.json', '.csv') and path.stat().st_mtime >= begin-.1:

@@ -5,14 +5,20 @@ const Atlas=preload("res://scripts/overland/atlas.gd")
 const MAPS=Atlas.NAMES
 const NAMES={"bread":"暖麦面包","dew":"星露草","wind":"林风护符","song":"旧歌残页","ember":"萤火祝福"}
 const ITEMS=["bread","dew"]
-const HP=220
-const MP=60
+const Growth=preload("res://scripts/growth/progression.gd")
+var hero=Growth.new()
+var result:={}
+var gains:=[]
+var HP:int:
+    get:return hero.sheet().hp
+var MP:int:
+    get:return hero.sheet().mp
 const REWARDS={"west":["dew",2],"east":["wind",1],"glen":["bread",2]}
 const Ledger=preload("res://scripts/seven/ledger.gd")
 var kit=Ledger.new()
 var relay=preload("res://scripts/seven/relay.gd").new()
-var hp:=HP
-var mp:=MP
+var hp:=220
+var mp:=60
 var bag={"bread":0,"dew":0}
 var flags={}
 var opened=[]
@@ -61,6 +67,9 @@ func on_map():
 
 func fresh(trial:=false,difficult:=false):
     relay.stop()
+    hero=Growth.new()
+    result={}
+    gains.clear()
     kit=Ledger.new()
     wild_region=""
     sleep_until.clear()
@@ -157,6 +166,22 @@ func goal(place):
     if not has("oath"):return "与喷泉西边的村长交谈"
     return "从北口出发，调查荧光林道"
 
+func settle_growth(key:="",gold:=0,stars:=0):
+    if quick or relay.active:return
+    var items={}
+    var book=load("res://scripts/overland/survey.gd")
+    var amount=hero.discover(book,flags,opened,best_laps,kit,items)
+    if key!="":amount+=hero.hunt(key,wild_region,items)
+    var award=hero.grant(amount,items)
+    if award.is_empty():return
+    if award.levels>0:rest()
+    if key!="":
+        award.coins=clampi(gold,0,999999-kit.coins)
+        award.stars=clampi(stars,0,99999-kit.stars)
+        kit.award(award.coins,award.stars)
+        result=award
+    elif award.gain>0 or not award.items.is_empty():gains.append(award)
+
 func checkpoint():
     # Added only at stable field locations. A direct battle is a separate trial.
     if quick:return
@@ -171,15 +196,17 @@ func checkpoint():
 
 func snapshot(place:String,p:Vector3):
     if quick:return
-    saved={"place":place,"x":p.x,"y":p.y,"z":p.z,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+    settle_growth()
+    saved={"growth":hero.snapshot(),"place":place,"x":p.x,"y":p.y,"z":p.z,"hp":hp,"mp":mp,"bag":bag.duplicate(),
            "flags":flags.duplicate(),"opened":opened.duplicate(),"medals":medals.duplicate(),"clock":clock,
            "pin_place":pin_place,"pin_id":pin_id,"bells":best_laps.duplicate(),"kit":kit.snapshot()}
     save_profile()
 
 func begin_battle():
+    result={}
     if not retrying or battle_start.is_empty():
         var book=load("res://scripts/overland/survey.gd")
-        battle_start={"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+        battle_start={"attributes":hero.sheet(),"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         won_before=false
@@ -203,9 +230,10 @@ func victory(rules):
         return
     if rules.owl:
         relay.frost=true
-        if not has("owl"):kit.award(155,12)
+        var first=not has("owl")
         warm_reward="古钟重鸣  ·  已获得星钟徽章、155 枚林币和 12 星辉" if not has("owl") else "迎接晨光   ·   古钟再次为你而鸣"
         mark("owl")
+        settle_growth("owl",155 if first else 90,12 if first else 4)
         snapshot("Ridge",respawn)
     elif not rules.species.is_empty():
         var key=rules.species
@@ -213,18 +241,19 @@ func victory(rules):
         var first=not kit.defeated.has(key)
         kit.defeated[key]=mini(99999,kit.defeated.get(key,0)+1)
         kit.drops=mini(99999,kit.drops+1)
-        kit.award(gold,3 if first else 1)
+        settle_growth(key,gold,3 if first else 1)
         sleep_until[wild_region+"_"+key]=clock+32.
         warm_reward="林币 +%d    星辉 +%d    巡游印记 +1   ·   可交给镇上告示牌"%[gold,3 if first else 1]
         snapshot(wild_region,respawn)
     elif rules.elite:
         mark("moth")
+        settle_growth("moth",112,8)
         add("dew",2)
         warm_reward="获得月纱坠与星露草   ·   破防回魔，圣辉斩终击强化"
         snapshot("Tidevault",respawn)
     elif rules.warm:
         mark("spirit")
-        kit.award(22,2)
+        settle_growth("spirit",22,2)
         add("dew",1)
         warm_reward="星露草 +1   ·   萤火祝福  初始 BP +1"
         snapshot("ForestTrail",respawn)
@@ -235,7 +264,9 @@ func victory(rules):
         var bracket="hard" if hard else "normal"
         if not best[bracket] or best[bracket]>rules.turn:best[bracket]=rules.turn
         if quick:save_profile()
-        else:snapshot("Main",Vector3(.55,0,3.6))
+        else:
+            settle_growth("cleared",105,8)
+            snapshot("Main",Vector3(.55,0,3.6))
 
 func close_battle(won:bool):
     if not won and not won_before:
@@ -256,7 +287,7 @@ func save_profile():
 func write_trip(path:String) -> bool:
     # Write a complete snapshot before retiring the previous good slot.
     var config=ConfigFile.new()
-    config.set_value("adventure","version",2)
+    config.set_value("adventure","version",3)
     config.set_value("adventure","dawn",unlocked)
     config.set_value("adventure","best",best)
     config.set_value("adventure","relay",relay.history())
@@ -275,7 +306,7 @@ func restore_profile():
 
 func read_trip(path:String) -> bool:
     var config=ConfigFile.new()
-    if config.load(path)!=OK or config.get_value("adventure","version",0) not in [1,2]:return false
+    if config.load(path)!=OK or config.get_value("adventure","version",0) not in [1,2,3]:return false
     var data=config.get_value("adventure","camp",{})
     if not data is Dictionary:return false
     if not data.is_empty():
@@ -296,6 +327,14 @@ func read_trip(path:String) -> bool:
         data.x=point.x
         data.z=point.z
         if data.has("y"):data.y=point.y
+        if config.get_value("adventure","version")<3:
+            var old_kit=Ledger.new()
+            old_kit.load_saved(data.get("kit",{}))
+            var growth=Growth.new()
+            growth.inherit_camp(load("res://scripts/overland/survey.gd"),data,old_kit)
+            data.growth=growth.snapshot()
+            data.inherited=true
+        elif not data.get("growth") is Dictionary or not data.growth.get("xp") is int:return false
     unlocked=config.get_value("adventure","dawn",false)==true
     var records=config.get_value("adventure","best",{})
     if records is Dictionary:
@@ -309,6 +348,9 @@ func resume_trip():
     if saved.is_empty():return
     fresh()
     kit.load_saved(saved.get("kit",{}))
+    hero.restore(saved.get("growth",{}))
+    if saved.get("inherited",false):
+        notifications.append("旧旅程已继承    ·    Lv.%d    ·    星辉天赋点 +%d"%[hero.rank,hero.points()])
     hp=clampi(int(saved.get("hp",HP)),1,HP)
     mp=clampi(int(saved.get("mp",MP)),0,MP)
     for id in ITEMS:bag[id]=clampi(int(saved.bag.get(id,0)),0,9)
