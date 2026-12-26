@@ -1,6 +1,6 @@
 # 04 进度日志
 
-当前版本是「风与潮的回声」6.0。入口见 [Play.cmd](../Play.cmd) 与[游玩指南](../PLAY.md)。[阶段 6 全程实测](../checks/six/acceptance.md)、[离线相册](../showcase.html) 与[原阶段 5 全路线](../checks/journey/journey.json) 分开保存。下文按阶段保留历史记录，最新交付及复验命令在文末。
+最新本地版本为 [7.0 · 晚潮与霜钟](#晚潮与霜钟)。入口见 [Play.cmd](../Play.cmd) 与[游玩指南](../PLAY.md)。第七章开发分支为 `feat/stage-7`，公开基线仍是 v6.0。历史日志保留原貌。本地的[阶段 6 全程实测](../checks/six/acceptance.md)、[第六章离线图册](../showcase.html) 和[原阶段 5 全路线](../checks/journey/journey.json) 分开保存，未随源码分发的日志在 GitHub 上无法打开。
 
 ## 0A 环境与规划
 
@@ -411,3 +411,66 @@ python -B -X utf8 checks/orbit_pixels.py --clip-only
 ```powershell
 python -B -X utf8 checks/six/run.py recheck --audit --prepare --quick --headless six/physics six/jumps six/regions six/links six/relics six/atlas six/moth six/keys six/bells six/vista six/walkable six/clearance six/restore six/trek --display six/trek six/physics six/jumps six/regions six/links six/relics six/ecology six/atlas six/moth six/keys six/bells six/vista six/panoramas six/clearance six/restore
 ```
+
+## 晚潮与霜钟
+
+2026-12-26 · 阶段 7.0 本地候选版。由 v6.0 的 `da2feae` 开出 `feat/stage-7`。没有改写 main，没有推送或创建远端 Release。文档以[游玩指引](../PLAY.md)、[规范](01_spec.md)、[素材来源](02_assets.md)和[里程碑对照](03_tasks.md)为准。15 张新图在 [docs/screenshots/v7](screenshots/v7/)。此前章节和旧版交付各自保留。
+
+### 从南河出发
+
+镇南沿河通往琥珀湖畔，守灯人小屋的航海图藏着两条去往灯塔的路。愿意慢慢走就从西侧长桥到对岸，东栈桥可以用 G 照出会消失的石阶。读图、上灯塔看海，之后在港口按 N 就能点亮三座码头的莲灯、听夜曲或夜钓。高地北上可去霜星雪岭。西钟前先熔开冰墙，跳上东西两侧钟台，最后在主钟台敲响第三声。古鸮的钟声可用预告中的属性打断。
+
+港口的两位新朋友将两条路线串起来。老渔夫苇叔的「四水来信」引导旅人回访镇南与荧光林道。艾露收鱼、卖补给和饰品、强化提灯。八件饰品两两组合，原冒险奖励保留。新怪加入六地巡逻，完成「季节来客」记得回镇交印记。鹿神与古鸮都已击败，标题会解锁三位首领共用补给的苍林连战。
+
+### 工程与实机复测
+
+- **环境**　Godot 4.7.2 stable（ed1daf0bf），Windows x64、Vulkan Forward+，Blender 5.3.1。隔离工程和测试存档位于相邻的 `ForestRPG-7-work`。原图 7 份逐一核对 SHA-256。重建编辑模型库后，26 张模型源纹理和 42 个导出 GLB 与验收版本逐字节一致。
+- **既有内容**　标题、新开、旧存档、两座旧室内、城镇和野外路线、旧版跳跃、穿行、庆功、鹿神四动作、羽蛾与高难挑战均纳入回归。四张旧地图共实跳 99 个落点，无失败。规则组分别通过 17,896 和 113,253 项检查。
+- **地形**　渔港与雪岭分别检查 4 个边角、92 / 101 棵树和 15 / 19 个高台。复核冰面松键滑行、冰水分界、落地环与星阶消失后的救援。跑完整段渔港、雪岭的临时星阶分别还剩 5.62、6.07 秒。导航核对 36 组起止区域、24 个服务点与 60 个发现。
+- **战斗**　384 个巡逻采样点检查脚底与碰撞。四种巡逻怪均可抢先进入战斗，验证再战与印记收益。配装预测与结算核对 5,600 组，钟声打断和技能结算核对 1,260 组。三套连战预设分别用 21、22、26 回合通关。快速测试的计时不作为玩家成绩。
+- **画面**　597 张导入 PNG 均无损、关闭 Mipmaps。材质回归遍历 123 个模型，29,512 次标准材质访问、398 个朝向镜头的精灵、1,770 个批量绘制对象、40 处粒子、869 盏光源。运行材质违规 0 项。
+- **全程**　从标题新开到六区四室、通关后回镇并继续旅程，穿行记录和事件序列在无窗口测试、有画面测试、解压版内嵌包三者间一致。除执行耗时外，三份旅程 JSON 逐字段一致。每趟 46,631 个物理步，累计记录 2,400.21 米直线路段、134 次跳跃、39 次场景切换。收齐 60 个探索点、6 条风铃赛道、24 次钓获、十种风物，完成商店强化和双槽配装。四次先手战、萤孢灵、月潮羽蛾、苍林鹿神与霜冠古鸮共八场战斗。
+- **构建**　26 组自动化分别在工程和解压后 EXE 的内嵌游戏资源上运行。工程最终复跑另含 3 组图形用例，解压资源另跑 8 组图形用例。原生 Windows 进程单独测 9 类场景，覆盖全新启动、重开、继承、港口、雪岭、主钟、挑战和连战。最终验收日志扫描为 0 报错、0 警告。开发时排错和剪辑初稿记录单独保留。
+
+### 本机实时帧率
+
+使用 Intel(R) Arc(TM) Graphics，1280 × 720 窗口、Forward+，引擎报告 VSync 模式 1。Godot 调试工程按真实时间运行，关闭固定帧率与录制。每档 19 个站点，每站预热 96 帧后计 4 秒，采样窗内不截图，场景加载另记。均值为各站平均 FPS 的等权平均，范围两端是站点均值，P95 为各站 P95 中的最大值。仅代表本机这些机位的渲染表现。
+
+| 画质 | 采样帧数 | 平均 FPS | 站点 FPS 范围 | 最差站点 P95 | 最长一帧 | 超过 50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 高 | 11,085 | 145.70 | 114.68 – 179.24 | 11.612 ms | 18.108 ms | 0 |
+| 标准 | 12,175 | 160.04 | 129.12 – 195.16 | 11.309 ms | 14.957 ms | 0 |
+
+| 机位 | 高 FPS | 标准 FPS |
+| --- | ---: | ---: |
+| 森荫镇广场 | 114.68 | 129.12 |
+| 琥珀湖畔栈桥 | 136.80 | 154.87 |
+| 归帆灯会 | 140.88 | 157.91 |
+| 霜星冰湖 | 141.57 | 159.99 |
+| 古钟台 | 139.68 | 157.64 |
+| 霜冠古鸮 | 156.93 | 167.34 |
+
+### 分发与影像
+
+相邻的 `ForestRPG-Win64-7/release` 内有解压目录、ZIP 与 SHA256SUMS.txt。未签名的 Windows x64 EXE 内嵌 PCK，解压后即可独立运行。构建清单对照 1,748 个运行时输入文件。两种随包中文字体分别覆盖 1,144 个所需码位，缺字 0。原生进程录得 48 kHz 立体声。分段相关值为港口 0.9627、雪岭 0.9600、钟塔 0.9972，也检出脉冲、起跳与石板落地。5H、v6 主档、损坏主档回退到备份和已有 v7 存档保护分别在隔离目录验证。
+
+本地 `checks/seven/` 保存 [验收摘要](../checks/seven/acceptance.md)、[校验数据](../checks/seven/acceptance.json)、[离线展映](../checks/seven/showcase.html)、[短片](../checks/seven/Lantern-Traveler-7.mp4) 和 [30 张原图](../checks/seven/Lantern-Traveler-7-Screenshots.zip)。本节的本地链接只在保留验收产物的机器上可用。共创仓库随附 [15 张精选原图](screenshots/v7/)。
+
+- 另录完整一趟，结尾返回灯塔。Movie Maker 输出 52,464 帧，按时间轴保留 9,211 帧无损 RGB。两条游戏音轨均未丢样。27 个原速片段合成 89.05 秒短片。音乐按场景衔接，音效按实际画面同步。最终 H.264 1280 × 720、60 FPS、5,343 帧，AAC 双声道 48 kHz。全片复解无异常停帧、长黑屏或静音段，响度 −15.6 LUFS，真峰值 −0.7 dBTP。
+- 复看所有片段和切点，缩短了商店、配装、总图的静止停留，提前切出雪岭宝箱刚开始打字的画面。浏览器复核 7 个章节、4 首原声选听、15 张图和窄屏布局。
+- 仅清理本次录制目录的 6 份临时影音文件。合计 7,963,075,053 字节，操作前后 D 盘可用空间增加 7,963,082,752 字节，约 7.42 GiB。保留取帧表、成片、原图包和 [清理清单](../checks/seven/cinema/cleanup.json)。
+
+### 本机复验
+
+以下命令从工程根目录运行。前四条需要工程、引擎、PowerShell 7 和 Python 3.11 以上版本。后两条还会读取已生成的 Windows 包和本次本地交付凭据。更换代码后应重新构建，避免把不同版本的证据混用。
+
+```powershell
+pwsh -NoProfile -File .\checks\smoke.ps1
+python -B checks/seven.py acceptance --prepare --full --display seven_maps seven_owl seven_night
+python -B checks/seven.py panorama --display seven_trek
+python -B checks/seven.py framerate --display seven_perf --real-time
+python -B tools/check_pack_seven.py --full
+python -B checks/seven_acceptance.py
+```
+
+素材与成片脚本分开。生成新影片时，先用 `python -B checks/seven.py rehearsal --headless seven_movie` 建时间轴。准备好 FFmpeg、ffprobe 和足够的临时空间，依次执行 `checks/seven_capture.py` 与 `checks/seven_cut.py`。从解压包图形回归和 panorama 中选图的脚本为 `checks/seven_gallery.py`，组装离线展映页的是 `checks/seven_album.py`。这些工具会生成同名输出，重制请另建工作副本。

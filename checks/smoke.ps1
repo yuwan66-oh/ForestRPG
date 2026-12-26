@@ -27,7 +27,7 @@ if (-not (Test-Path -LiteralPath $reports -PathType Container)) {
     $null = New-Item -ItemType Directory -Path $reports
 }
 Invoke-LanternTest 'import' @('--import') ''
-foreach ($case in 'title','frontier','routes','through','battle_rules','advanced_rules','matte') {
+foreach ($case in 'title','frontier','routes','through','battle_rules','advanced_rules','matte','seven_maps','seven_pulse','seven_build','seven_owl') {
     # Passing res://checks/ makes the game's test mode bypass player saves.
     $pass = if ($case -like '*rules') { 'tests=[1-9]\d* failures=0\b' } else { ' PASS$' }
     Invoke-LanternTest $case @('--fixed-fps','60','--script',"res://checks/$case.gd") $pass

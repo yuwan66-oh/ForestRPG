@@ -1,5 +1,34 @@
 # 03 分阶段任务表
 
+## 7.0 · 晚潮与霜钟
+
+开发分支 `feat/stage-7` 从 v6.0 的 `da2feae` 开出。前四片区域、两处室内、40 个既有探索点、旧战斗与存档始终纳入回归。下面的勾选表示本地验收完成，远端发布留待项目所有者确认。
+
+| 进度 | 可玩内容和验收要点 | 代码与自动验证 |
+| --- | --- | --- |
+| [x] 地貌与材质 | 42 个三维部件、弯曲叶卡、夕阳水纹、雪岭遗迹 | `cf07c96` · `54856f7` · seven_art、matte |
+| [x] 六地互通 | 镇南渔港、高地北雪岭、两座新室内、两条风铃赛道、冰面滑行 | `bddd987` · seven_maps、seven_views、seven_leaps |
+| [x] 提灯探索 | 六地临时星阶、过期救援、古灯、隐藏壁画与宝匣、融冰和双钟 | `4bc3f5f` · seven_pulse、seven_rivers |
+| [x] 生活与经济 | 四个钓点、十种风物、老渔夫来信、买卖与烹饪、旧记录兼容 | `fcc00ba` · seven_ledger、seven_fishing |
+| [x] 战斗构筑 | 双饰品槽、四级提灯、引雷、守灯、料理和伤害预测 | `404dd81` · seven_build、battle_rules、advanced_rules |
+| [x] 荒野巡逻 | 六地 12 条巡逻线、四种新敌人、震慑偷袭、印记委托与刷新 | `9236eb5` · seven_scouts、seven_hunt |
+| [x] 古鸮 | 六组姿态、读钟消音、零点觉醒、破防虚弱、胜负重试与首胜 | `9e5b45e` · seven_owl |
+| [x] 苍林连战 | 三种预设、补给继承、分段计时、最快纪录与旅程隔离 | `d6ac8a0` · seven_relay |
+| [x] 世界地图 | 六地总图、地区手记、跨区指路、24 个服务定位点 | `fd7c6f0` · seven_chart |
+| [x] 归帆灯会 | 读海图、登塔、入夜、三盏莲灯、烟火、夜钓与新曲 | `1c40b12` · seven_night |
+| [x] 完整旅程 | 由标题新开，六地四室、六条赛道、60 个发现、四水钓获、全首领和继续旅程 | `2480121` · seven_trek |
+| [x] Windows x64 | 内嵌资源与字体、旧档迁移、解压运行、独立包回归、原生音视频与性能实测 | `1e5a8a3` · check_pack_seven、run_windows_seven、seven_perf |
+
+### 复验路线
+
+1. **新工程**　用 [快速检查脚本](../checks/smoke.ps1) 验证本机引擎与关键功能。在工程目录执行 `python -B checks/seven.py acceptance --prepare --full`，用隔离目录跑全套。测试以退出码、通过标记、警告与错误扫描、材质计数共同判定。
+2. **观察画面**　执行 `python -B checks/seven.py panorama --display seven_trek`。检查跳石阴影、冰眼与雪地、屋檐、高处露边、钓竿指针、商店文字、古鸮战预兆和六地完成页。旧旅程另跑 title、journey、reunion 和 stag。完整流程使用固定物理时钟，不能据此报告帧率。
+3. **实机采样**　关闭占用 GPU 的录制、视频与其他游戏，执行 `python -B checks/seven.py framerate --display seven_perf --real-time`。记录两个档位各 19 个机位的帧时间、平均帧率和长帧，区分预热和采样。
+4. **可分发版本**　使用 [Windows 打包工具](../tools/pack_seven.py) 指定的模板与字体，在工程外生成 ZIP。对解压后 EXE 的内嵌资源运行 [26 组回归](../tools/check_pack_seven.py)，再验证原生窗口、中文排版、实际声音、重启与继承。重新导出后旧哈希需重新计算。
+5. **提交前**　检查原图哈希、全量导入文件、引用路径、Git 工作树和新增大文件。截图精选随文档提交。测试产物、录屏、缓存、打包文件和玩家存档留在版本库外。
+
+[玩法指引](../PLAY.md) · [实机画廊](../README.md#六地手记) · [实测记录](04_progress.md) · [测试入口](../checks/seven.py)
+
 ## 6.0 · 风与潮的回声
 
 从[标题](../scenes/title.tscn)开始单人冒险、继续旅程或直接挑战鹿神。第一次走大世界，建议先读[游玩指南](../PLAY.md)。完整验收和运行条件见[实测报告](../checks/six/acceptance.md)。

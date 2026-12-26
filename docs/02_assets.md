@@ -1,5 +1,58 @@
 # 02 素材路径清单
 
+## 7.0 · 晚潮与霜钟
+
+工程用 [Blender 5.3.1 编辑库](../blender/seven.blend) 保存 42 个新增模块和 26 张内嵌像素贴图，按用途排成六组。游戏加载 `assets/models/seven_*.glb`，地图在场景运行时组合。鹿神、四向旅人及 `assets/raw/` 的 7 份原始文件保持原样。
+
+### 三维模块与场景
+
+下表列出主要模型名，均以 `seven_` 开头。场景布局在 [expanse.gd](../scripts/overland/expanse.gd)，室内配置见 [shelter.gd](../scripts/overland/shelter.gd)。
+
+| 入口 | 代表模型或材质 | 交互与表现 |
+| --- | --- | --- |
+| [渔港](../scenes/harbor.tscn) | harbor、jetty、dory、cutter、market_red、market_sea、maple、reeds、gull | 船身起伏、金橙水纹、落叶、市集与钓点 |
+| 海岬 | cape_bank、cape_step、cape_cliff、beacon_base、beacon、lotus、lantern | 灯塔、阶梯、归帆灯会与莲灯 |
+| [守灯人的小屋](../scenes/watchroom.tscn) | keeper、chart、barrels | 读航海图，解开夜景线索 |
+| [雪岭](../scenes/ridge.tscn) | ridge、massif、pine、frost_bank、frost_step、frost_cliff、seal、crystal | 轻滑冰面、冰钓、雪松、薄冰墙 |
+| [雪松驿站](../scenes/snow_inn.tscn) | lodge 与既有室内家具 | 暖炉、休整与炭火料理 |
+| [钟塔战场](../scripts/seven/clock_roof.gd) | toll、clock、minute、hour、ruin、escapement、zodiac | 分离指针、双钟与主钟、悬空星盘 |
+| 提灯探索 | starstep、relief_sail、relief_owl | 临时支撑面和两幅记忆壁画 |
+
+[黄昏水面](../scripts/overland/sunset.gdshader)、[脉冲波纹](../scripts/overland/pulse.gdshader)、[鱼群与冰眼](../scripts/seven/shoal.gdshader) 和 [星空](../scripts/seven/clocksky.gdshader) 使用独立着色器。玻璃与水面亮纹通过色彩和发光绘制。GLB 导入继续使用 [cottage_import.gd](../scripts/cottage_import.gd) 统一哑光与最近邻。
+
+### 角色与图鉴
+
+| 文件 | 尺寸和分帧 | 绘制工具 |
+| --- | --- | --- |
+| `assets/characters/folk/seven_fisher.png`、`seven_trader.png` | 每人 6 格，每格 72 × 72 | [paint_fishing.py](../tools/paint_fishing.py) |
+| `assets/characters/folk/seven_{acorn,bee,crab,fox}.png` | 各 6 格，每格 96 × 96 | [paint_critters.py](../tools/paint_critters.py) |
+| [霜冠古鸮](../assets/characters/boss/seven_owl.png) | 整张 2816 × 1608，8 列 × 6 行，单格 352 × 268，48 帧 | [paint_owl.py](../tools/paint_owl.py) |
+| `assets/ui/seven/specimens.png`、`pins.png` | 320 × 80 风物册、440 × 40 饰品与物件 | [paint_fishing.py](../tools/paint_fishing.py) |
+| `assets/ui/seven/Harbor.png`、`Ridge.png` | 两张 352 × 239 地区图 | [paint_atlas.py](../tools/paint_atlas.py) 加 `--seven` |
+| [六地手绘总图](../assets/ui/seven/world.png) | 396 × 239，路径、标记与定位由界面叠加 | [paint_chart.py](../tools/paint_chart.py) |
+
+### 声音与导入
+
+新增音频位于 `assets/audio/journey/`。用 [score_seven.py](../tools/score_seven.py) 合成两段地区循环和古鸮战的同步声部，用 [score_lanterns.py](../tools/score_lanterns.py) 合成夜港曲和烟火声。五份 OGG 都是 32 kHz。琥珀湖畔 `seven_amber` 68.571 秒，雪岭 `seven_polar` 66.667 秒，归帆灯会 `seven_lanterns` 60 秒。钟塔的 `seven_hours` 与 `seven_strike` 都是 1,920,000 帧，保持同起点、同长度以支持觉醒叠奏。另有 13 个 WAV，覆盖抛竿、收线、成交、料理、脉冲、薄冰、三座古钟、古鸮与烟火等。
+
+素材已随库提供。下列命令仅供开发者在另建的开发副本中重制，使用 [requirements.txt](../requirements.txt) 与本机 Blender。首次重建 GLB 后用隔离副本生成导入参数，确认变更再提交。
+
+```powershell
+python -B blender/paint_seven.py
+& 'D:\Blender\blender.exe' --background --factory-startup --python-exit-code 2 --python blender/seven.py
+python -B tools/paint_atlas.py --seven
+python -B tools/paint_chart.py
+python -B tools/paint_fishing.py
+python -B tools/paint_critters.py
+python -B tools/paint_owl.py
+python -B tools/score_seven.py
+python -B tools/score_lanterns.py
+python -B checks/seven.py retexture --prepare --assets
+python -B checks/seven.py recheck --prepare --suite --display seven_art seven_maps
+```
+
+本版增加 267 份 `.import`，含 42 个 GLB、195 个从模型提取的 PNG、12 个角色及界面 PNG、18 个音频。全库 796 份导入文件、71 份 UID。GLB 相邻的像素贴图参与导入，须与 GLB 一起保留。文档中的 [15 张实机图](screenshots/v7/) 由上级 `.gdignore` 隔离。30 图原图包、MP4、回归输出、导出程序与第三方模板单独留在本地。
+
 ## 6.0 · 风与潮的回声
 
 本节路径均相对开发工程。原始 JPG 和此前生成的角色、鹿神、橡树、建筑、音轨原样保留。四向旅人继续使用 S、N、E 三套序列及 E 的水平镜像。贴图只在模型与精灵生成环节写出，运行时不访问 `assets/raw/`。
