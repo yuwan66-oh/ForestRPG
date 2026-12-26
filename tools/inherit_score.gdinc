@@ -1,0 +1,11 @@
+# Preserve v7 settings even when the user chooses to start a fresh story.
+func inherit_options():
+    if FileAccess.file_exists(OPTIONS):return
+    var parent=OS.get_environment("APPDATA")
+    if not parent.is_absolute_path():return
+    for build in ["LanternTraveler6","LanternTraveler"]:
+        var source=parent.path_join(build).path_join(OPTIONS.get_file())
+        if not FileAccess.file_exists(source):continue
+        var previous=ConfigFile.new()
+        if previous.load(source)!=OK:continue
+        if DirAccess.copy_absolute(source,ProjectSettings.globalize_path(OPTIONS))==OK:return

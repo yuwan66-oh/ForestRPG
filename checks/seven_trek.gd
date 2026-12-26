@@ -20,7 +20,8 @@ func run():
     await load_at(ProjectSettings.get_setting("application/run/main_scene"))
     if not check(current_scene.name=="Title" and score.testing and game.saved.is_empty(),"clean title"):done("TREK");return
     await frames(86)
-    var debug_start=OS.get_cmdline_user_args()
+    var debug_start=Array(OS.get_cmdline_user_args())
+    debug_start.erase("--bundled-fonts")
     if debug_start.size()==1:debug_start=["--resume-test",debug_start[0]]
     if debug_start.size()==2 and debug_start[0]=="--resume-test":
         check(game.read_trip("user://trek7_"+debug_start[1]+".cfg"),"resume stage "+debug_start[1])
@@ -760,6 +761,7 @@ func ridge_trip():
     await enter("Ridge")
     if failed:return
     recorded("owl")
+    check(game.write_trip("user://trek7_Summit.cfg"),"save the summit for external EXE playback")
     check(book.percent("Ridge")==100 and game.best_laps.size()==6,"the bells")
     await visit("Harbor")
     await fisher()

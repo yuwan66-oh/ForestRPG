@@ -1,0 +1,14 @@
+# Windows-only release hook. Never open a previous build's profile for writing.
+func inherit_journey()->bool:
+    if FileAccess.file_exists(PROFILE) or FileAccess.file_exists(PROFILE+".bak"):return false
+    var parent=OS.get_environment("APPDATA")
+    if not parent.is_absolute_path():return false
+    for build in ["LanternTraveler6","LanternTraveler"]:
+        for suffix in ["",".bak"]:
+            var source=parent.path_join(build).path_join(PROFILE.get_file()+suffix)
+            if not FileAccess.file_exists(source) or not read_trip(source):continue
+            var to=ProjectSettings.globalize_path(PROFILE)
+            if DirAccess.copy_absolute(source,to)!=OK:
+                notifications.append("读取了旧旅程，未能复制进度。请检查保存目录。")
+            return true
+    return false
