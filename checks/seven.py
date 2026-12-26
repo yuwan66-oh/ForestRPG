@@ -15,6 +15,10 @@ QA = WORK / ('clean' if os.getenv('SEVEN_CLEAN') == '1' else 'live')
 RESULTS = ROOT / 'checks/seven'
 GODOT = Path(os.getenv('GODOT_CONSOLE', r'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'))
 SUITE = 'title frontier routes through battle_rules advanced_rules matte'.split()
+FULL = SUITE + (
+    'journey reunion stag seven_art seven_maps seven_views seven_leaps seven_pulse seven_rivers '
+    'seven_ledger seven_fishing seven_build seven_scouts seven_hunt seven_owl seven_relay '
+    'seven_chart seven_night seven_trek').split()
 BAD = re.compile(r'ERROR:|SCRIPT ERROR|WARNING:|FAILED|leaked at exit|FATAL:')
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
@@ -61,7 +65,7 @@ def mirror():
 
 
 def env():
-    home = WORK/'userdata'
+    home = WORK/('userdata-clean' if QA.name == 'clean' else 'userdata')
     home.mkdir(parents=True, exist_ok=True)
     return dict(os.environ, APPDATA=str(home), LOCALAPPDATA=str(home))
 
@@ -132,6 +136,7 @@ def main():
     parser.add_argument('--prepare', action='store_true')
     parser.add_argument('--assets', action='store_true', help='Collect new import files from test project')
     parser.add_argument('--suite', action='store_true')
+    parser.add_argument('--full', action='store_true', help='Run all campaign, combat, art and compatibility checks')
     parser.add_argument('--headless', nargs='*', default=[])
     parser.add_argument('--display', nargs='*', default=[])
     parser.add_argument('--real-time', action='store_true')
@@ -150,7 +155,10 @@ def main():
         mirror()
         invoke('locked', ['--headless', '--import'], dest, False)
         accept_imports()
-    checks = list(dict.fromkeys((SUITE if args.suite else []) + args.headless))
+    if args.full and args.opts:
+        parser.error('The full run must start from a clean title without a debug checkpoint')
+    defaults = FULL if args.full else (SUITE if args.suite else [])
+    checks = list(dict.fromkeys(defaults + args.headless))
     for displayed, cases in [(False, checks), (True, args.display)]:
         for test in cases:
             options = [] if displayed else ['--headless']
@@ -162,7 +170,7 @@ def main():
             label = test + ('_render' if displayed else '')
             begin = time.time()
             try:
-                invoke(label, options, dest)
+                invoke(label, options, dest, timeout=2000 if test == 'seven_trek' else 540)
             finally:
                 for path in (QA/'checks').rglob('*'):
                     if path.is_file() and path.suffix in ('.png', '.json', '.csv') and path.stat().st_mtime >= begin-.1:
