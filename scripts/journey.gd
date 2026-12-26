@@ -26,8 +26,10 @@ var medals=[]
 var quick:=false
 var hard:=false
 const Guide=preload("res://scripts/seven/bestiary.gd")
+var sentinel:=false
 var wild_region:=""
 var sleep_until={}
+var last_region:=""
 var encounter:=""
 var ambush:=false
 var respawn:=Vector3.ZERO
@@ -56,6 +58,10 @@ func _process(delta):
 func on_map():
     var world=get_tree().current_scene
     if not world or not MAPS.has(String(world.name)):return
+    var here=Atlas.home(String(world.name))
+    if here!=last_region:
+        if not last_region.is_empty():recall_roamers(last_region)
+        last_region=here
     mark("visit_"+String(world.name))
     var layer=CanvasLayer.new()
     layer.name="JourneyUI"
@@ -71,8 +77,10 @@ func fresh(trial:=false,difficult:=false):
     result={}
     gains.clear()
     kit=Ledger.new()
+    sentinel=false
     wild_region=""
     sleep_until.clear()
+    last_region=""
     best_laps.clear()
     pin_place=""
     pin_id=""
@@ -109,6 +117,10 @@ func title():
 func clamp_vitals():
     hp=clampi(hp,1,HP)
     mp=clampi(mp,0,MP)
+
+func recall_roamers(region:String):
+    for id in sleep_until.keys():
+        if id.begins_with(region+"_"):sleep_until.erase(id)
 
 func rest():
     hp=HP
@@ -176,7 +188,7 @@ func settle_growth(key:="",gold:=0,stars:=0):
     var book=load("res://scripts/overland/survey.gd")
     var amount=hero.discover(book,flags,opened,best_laps,kit,items)
     if key!="":
-        amount+=hero.hunt(key,wild_region,items)
+        amount+=hero.hunt(key,wild_region,items,sentinel)
         if Growth.Stars.LUCK in hero.nodes:gold=roundi(gold*1.25)
         if Growth.Stars.FIND in hero.nodes and randf()<.40:
             Growth.drop(items,Growth.FAMILY[key] if key in Growth.FAMILY else Growth.BOSS[key][1])
@@ -214,7 +226,7 @@ func begin_battle():
     result={}
     if not retrying or battle_start.is_empty():
         var book=load("res://scripts/overland/survey.gd")
-        battle_start={"attributes":hero.sheet(),"roll_seed":randi(),"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+        battle_start={"sentinel":sentinel,"region":wild_region,"attributes":hero.sheet(),"roll_seed":randi(),"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         won_before=false
@@ -249,9 +261,11 @@ func victory(rules):
         var first=not kit.defeated.has(key)
         kit.defeated[key]=mini(99999,kit.defeated.get(key,0)+1)
         kit.drops=mini(99999,kit.drops+1)
-        settle_growth(key,gold,3 if first else 1)
-        sleep_until[wild_region+"_"+key]=clock+32.
-        warm_reward="林币 +%d    星辉 +%d    巡游印记 +1   ·   可交给镇上告示牌"%[gold,3 if first else 1]
+        if sentinel:gold=Guide.COINS[Guide.GRADE[wild_region]]
+        settle_growth(key,gold,5 if sentinel else (3 if first else 1))
+        sleep_until[wild_region+"_"+("watch" if sentinel else key)]=clock+(65. if sentinel else 32.)
+        var tail="守望辉晶 +%d    ·    K 猎记"%result.get("items",{}).get("prism",0) if sentinel else "巡游印记 +1   ·   可交给镇上告示牌"
+        warm_reward="林币 +%d    星辉 +%d    "%[result.get("coins",0),result.get("stars",0)]+tail if not quick else "试炼旅程   ·   冒险存档将保留"
         snapshot(wild_region,respawn)
     elif rules.elite:
         mark("moth")
@@ -282,6 +296,7 @@ func close_battle(won:bool):
         warm_reward="炉火旅店收留了你   ·   体力和魔力已回满"
     celebration=won_before and encounter not in ["spirit","moth","owl"] and not Guide.SPECIES.has(encounter)
     encounter=""
+    sentinel=false
     ambush=false
     hard=false
     retrying=false

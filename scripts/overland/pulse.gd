@@ -264,10 +264,10 @@ func activate():
         if not slot[2].visible or not reaches(slot[1][2]):continue
         unveil(slot[0],slot[1],slot[2],true)
         f.notify("显形    ·    "+slot[1][1])
-    for roamer in f.roamers:
+    for roamer in f.roamers+[f.sentinel]:
         if roamer.visible and reaches(roamer.position):
             roamer.daze()
-            f.notify("震慑   ·   "+roamer.data.name+"    4 秒内触碰，开场 +1 BP")
+            f.notify("震慑   ·   "+roamer.data.name+("    4 秒内按 E 挑战，开场 +1 BP" if roamer.sentinel else "    4 秒内触碰，开场 +1 BP"))
     if f.patrol and reaches(f.patrol.position):
         f.patrol.daze()
         f.notify("敌人短暂眩晕    ·    触碰偷袭，开场额外获得 1 BP")
@@ -286,8 +286,8 @@ func affordance()->String:
         if not Journey.has("melt") and frozen_gate and reaches(frozen_gate.position):return "G   融化薄冰"
         for id in CODES:
             if not Journey.has(id) and reaches(Survey.SITE.Ridge[id][2],3.3):return "在高台上按 G 敲响古钟"
-    for roamer in f.roamers:
-        if roamer.visible and roamer.dazed<=0 and reaches(roamer.position) and not f.bells.active:return "G   震慑敌人    ·    触碰偷袭"
+    for roamer in f.roamers+[f.sentinel]:
+        if roamer.visible and roamer.dazed<=0 and reaches(roamer.position) and not f.bells.active:return "G   震慑精英    ·    E  偷袭" if roamer.sentinel else "G   震慑敌人    ·    触碰偷袭"
     if f.patrol and reaches(f.patrol.position) and f.patrol.dazed<=0:return "G   震慑敌人    ·    触碰偷袭"
     return ""
 

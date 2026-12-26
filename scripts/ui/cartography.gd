@@ -112,8 +112,9 @@ func plot(region:String,r:Rect2,selected="",compact=false):
     pin(project(Atlas.STATIONS[area]),"way",false,rad)
     if selected!="" or Journey.pin_place==area:
         var id=selected if selected!="" else Journey.pin_id
-        if Book.SITE[area].has(id):
-            var q=project(Book.SITE[area][id][2])
+        var info=Book.location(area,id)
+        if not info.is_empty():
+            var q=project(info[2])
             var size=rad+5.+sin(clock*3.)
             rhomb(q,size+3.,INK,true)
             rhomb(q,size+3.,LIGHT,true)

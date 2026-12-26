@@ -369,10 +369,11 @@ func boss_panel():
     label(rules.enemy,89,53,27,PAPER,display)
     var badge_text="林间精灵" if rules.warm else ("觉醒" if rules.phase==2 else "守护者")
     if rules.owl:badge_text="子夜" if rules.phase==2 else "钟塔守卫"
-    if rules.species!="":badge_text="偷袭 +1 BP" if Journey.ambush else "巡游兽"
+    if rules.foe_rank>0:
+        badge_text="Lv.%d   "%rules.foe_rank+("偷袭 +1 BP" if Journey.ambush else ("守望精英" if rules.sentinel else "巡游兽"))
     if rules.hard:badge_text="高难 · 觉醒"
     if rules.elite:badge_text="绯月" if rules.phase==2 else "秘谷守望者"
-    label(badge_text,210,51,15,Color("dfb3ff") if rules.phase==2 else MUTE)
+    label(badge_text,210,51,15,GOLD if rules.sentinel else (Color("dfb3ff") if rules.phase==2 else MUTE))
     label("%d / %d"%[rules.stag_hp,rules.max_stag],452,52,18,GOLD,number,2)
     bar(46,64,406,9,float(rules.stag_hp)/rules.max_stag,Color("c54e55"))
     var c=SEA if rules.shield else RED

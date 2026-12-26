@@ -48,6 +48,8 @@ var chart
 const MAP_LINK=Rect2(146,659,107,39)
 var patrol
 var roamers=[]
+var sentinel
+var hunts
 var rewards=preload("res://scripts/growth/rewards.gd").new()
 var homecoming:=-1.
 var photographing:=false
@@ -112,6 +114,8 @@ func _ready():
             var roamer=preload("res://scripts/seven/ranger.gd").new()
             roamer.setup(self,i)
             roamers.append(roamer)
+        sentinel=preload("res://scripts/seven/ranger.gd").new()
+        sentinel.setup(self,2)
     if Journey.celebration and place=="Main":
         Journey.celebration=false
         homecoming=0.
@@ -124,6 +128,21 @@ func _ready():
     pack=load("res://scripts/ui/pack.gd").new()
     pack.name="Pack"
     add_child(pack)
+
+func refresh_wildlife(sounded:bool):
+    Journey.recall_roamers(place)
+    for mob in roamers+[sentinel]:
+        if not mob.visible:mob.sleeping=0.
+    if sounded:
+        notify("引怪铃    ·    "+Atlas.NAMES[place]+"的巡游兽与守望精英已归位")
+        Score.cue("eight_rise",-7.,.81)
+
+func open_hunts():
+    if not hunts:
+        hunts=load("res://scripts/growth/hunts.gd").new()
+        hunts.name="Hunts"
+        add_child(hunts)
+    hunts.enter()
 
 func open_forge():
     if not wardrobe:
@@ -185,6 +204,7 @@ func identify():
         return
     var best=INF
     for id in objects:
+        if id=="watch" and (not sentinel.visible or bells.active):continue
         if foundry and not foundry.available(id):continue
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
@@ -240,6 +260,9 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
 
 func interact(id):
     if mode!="free" or Travel.busy or not objects.has(id):return
+    if id=="watch":
+        sentinel.engage()
+        return
     if id=="forge":
         open_forge()
         return
@@ -335,6 +358,7 @@ func interact(id):
             talk(id,Folk.NAMES[id],lines,.58,id)
         "host":
             Journey.mark("host")
+            Journey.recall_roamers("Main")
             Journey.rest()
             Score.cue("rest",-6.)
             talk(id,Folk.NAMES[id],["旅人回来了！你看炉膛，那把潮湿的木柴，今天也能烧得这样旺。" if calm else "坐到炉边来吧。我放了一片薄荷，热茶凉一点才好喝。走夜路的人，这里不收房钱。","在炉火旅店休整，体力和魔力已回满。南边两盏烛灯之间就是出口。"],.65,id)
@@ -349,6 +373,7 @@ func interact(id):
             talk(id,"旧木箱   ·   残页 %d / 3"%Journey.opened.size(),[find+"  林币 +18，星辉 +1。"],.62,name_id)
         "camp":
             Journey.rest()
+            refresh_wildlife(false)
             Journey.mark("camp")
             Score.cue("rest",-6.)
             talk(id,"提灯旅人 · 旅途独白",["我把提灯挪近篝火。两簇火苗一高一低，像是隔着漫长的冬天，终于又见了面。","火星顺着风飘向北方。体力和魔力已回满，再往前就是那座石拱门。"],.95,"lamp")
@@ -466,6 +491,15 @@ func _input(e):
         if not player.can_act():return
         if cam.scenic and click:return
         if pressed and e.keycode==KEY_SPACE:return
+        if pressed and e.keycode==KEY_U and sentinel:
+            get_viewport().set_input_as_handled()
+            if extras.near_station() and not bells.active:refresh_wildlife(true)
+            else:notify("在路标或篝火旁按 U 敲响引怪铃，刷新本区的巡游兽与守望精英")
+            return
+        if pressed and e.keycode==KEY_K:
+            get_viewport().set_input_as_handled()
+            open_hunts()
+            return
         if pressed and e.keycode==KEY_F:
             get_viewport().set_input_as_handled()
             open_forge()
@@ -512,18 +546,21 @@ func hint_rect(id):
     var p=point(objects[id])
     if id=="angling" and place=="Harbor":p.x+=96
     var w=80+objects[id].label.length()*17
+    if id=="watch":w=72+ui.get_string_size(objects[id].label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
     return Rect2(clampf(round(p.x-w*.5),12,1268-w),clampf(round(p.y-42),15,642),w,36)
 
 func tips():
     for enemy in roamers:enemy.banner()
+    if sentinel:sentinel.banner()
     if patrol and patrol.proximity<4.85 and nearby=="":
         var p=cam.unproject_position(patrol.position+Vector3.UP*1.98)
-        var msg="眩晕   ·   触碰偷袭" if patrol.dazed>0 else "萤孢灵   ·   触碰迎战"
-        var r=Rect2(round(p.x)-89,round(p.y)-28,178,33)
+        var msg="Lv.2   萤孢灵   ·   "+("触碰偷袭" if patrol.dazed>0 else "触碰迎战")
+        var r=Rect2(round(p.x)-105,round(p.y)-28,210,33)
         cut_panel(r,Color("0c202be2"),TEAL,7)
         text(msg,r.get_center().x,r.position.y+22,15,TEAL,ui,1)
         rhomb(r.get_center()+Vector2(0,20),4,TEAL)
     for id in objects:
+        if id=="watch" and (not sentinel.visible or bells.active):continue
         if foundry and not foundry.available(id):continue
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
@@ -531,9 +568,10 @@ func tips():
         if cam.is_position_behind(obj.pos) or p.x<25 or p.x>1250 or p.y<32 or p.y>702:continue
         if id==nearby:
             var r=hint_rect(id)
-            cut_panel(r,Color("0b1922f2"),GOLD,6)
+            var tint=Journey.Guide.threat(sentinel.rank,Journey.hero.rank) if id=="watch" else GOLD
+            cut_panel(r,Color("0b1922f2"),tint,6)
             keycap("E",r.position.x+26,r.get_center().y,LIGHT,24.)
-            text(obj.label,r.position.x+48,r.position.y+24,17,PAPER)
+            text(obj.label,r.position.x+48,r.position.y+24,17,tint if id=="watch" else PAPER)
             var q=r.get_center()+Vector2(0,23+sin(clock*4.)*1.6)
             rhomb(q,4,GOLD)
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(player.position)<5.3:
@@ -568,7 +606,7 @@ func objective():
         for link in Atlas.LINKS[place]:
             if player.position.distance_to(Vector3(link[1],0,link[2]))<6.5:
                 guide=Atlas.heading(link)+"  ·  "+Atlas.NAMES[link[3]]
-        if extras.near_station():guide="R   路标传送"
+        if extras.near_station():guide="R   路标传送     U   引怪铃     K   猎记"
         elif guide.is_empty() and not player.airborne:
             var w=Atlas.WATER[place]
             if player.ground_kind=="ice":
@@ -602,7 +640,7 @@ func objective():
     cut_panel(Rect2(x,21,width,62),Color("09151acd"),Color("c9a768ab"),9.)
     rhomb(Vector2(x+25,52),10.,GOLD,true)
     rhomb(Vector2(x+25,52),4.,GOLD)
-    text(Journey.MAPS[place],x+47,44,15,GOLD,serif)
+    text(Journey.MAPS[place]+("     "+Journey.Guide.band(place) if place in Atlas.OUTDOORS else ""),x+47,44,15,GOLD,serif)
     text(s,x+47,68,16,PAPER)
     if show_chimes():chimes()
     if Journey.pin_id!="" and not Survey.location(Journey.pin_place,Journey.pin_id).is_empty() and not (bells and bells.active):

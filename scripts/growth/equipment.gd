@@ -115,6 +115,10 @@ func _input(e):
         match e.keycode:
             KEY_ESCAPE,KEY_TAB,KEY_F:close()
             KEY_Z:toggle_stock()
+            KEY_K:
+                supply=false
+                close()
+                field.open_hunts()
             KEY_B:
                 supply=false
                 close()
@@ -267,7 +271,7 @@ func _draw():
         list_view()
         bench()
     rule(77,1204,618)
-    text("← →  切换部位    ↑ ↓  选择    E  确认    B  饰品    F  收起",82,657,16,GOLD)
+    text("← →  切换部位    ↑ ↓  选择    E  确认    K  猎记追踪    B  饰品    F  收起",82,657,16,GOLD)
     var place="森荫镇南河桥头或琥珀集市可锻造"
     if available:place="更换装备不消耗素材，已打造的装备永久保留"
     text(place,1191,657,16,ASH,ui,2)

@@ -35,6 +35,9 @@ const HITS := [26,32,28]
 const WARM_HP := 264
 const Guide=preload("res://scripts/seven/bestiary.gd")
 var species:=""
+var region:=""
+var sentinel:=false
+var foe_rank:=0
 var owl:=false
 var beats:=0
 var cycles:=0
@@ -96,6 +99,8 @@ var state := "choose"
 
 func configure(trip:Dictionary):
     species=trip.get("wild","")
+    region=trip.get("region","")
+    sentinel=not species.is_empty() and region in Guide.WATCH and trip.get("sentinel",false)
     warm=trip.get("warm",false) or not species.is_empty()
     owl=trip.get("owl",false) and not warm
     elite=trip.get("elite",false) and not warm and not owl
@@ -132,14 +137,16 @@ func configure(trip:Dictionary):
         short_name="古鸮"
     elif not species.is_empty():
         var stats=Guide.SPECIES[species]
-        max_stag=stats.hp
-        armor=stats.guard
-        enemy=stats.name
-        short_name=stats.short
+        foe_rank=Guide.rank_for(region,species,sentinel)
+        max_stag=Guide.health(region,species,sentinel)
+        armor=Guide.WATCH[region].ward if sentinel else stats.guard
+        enemy=Guide.WATCH[region].name if sentinel else stats.name
+        short_name=enemy.right(2) if sentinel else stats.short
         weaknesses=stats.weak.duplicate()
         known.resize(weaknesses.size())
         known.fill(false)
     elif warm:
+        foe_rank=2
         max_stag=WARM_HP
         armor=2
         enemy="萤孢灵"
@@ -406,7 +413,11 @@ func next_attack() -> Dictionary:
         return {"kind":"hit","name":"鳞翅俯冲","damage":37 if phase==1 else 47,"melee":true}
     if not species.is_empty():
         var move=Guide.SPECIES[species].hits[(turn-1)%3]
-        return {"kind":"hit","name":move[0],"damage":move[1]}
+        if sentinel:
+            var ruler=Guide.WATCH[region]
+            if turn%3==0:return {"kind":"burst","name":ruler.art,"damage":roundi(1.9*ruler.hit)}
+            return {"kind":"hit","name":move[0],"damage":ruler.hit+4*(turn%2)}
+        return {"kind":"hit","name":move[0],"damage":Guide.damage(region,move[1])}
     if warm:
         return {"kind":"hit","name":"荧粉扑击" if turn%2 else "菌伞回旋","damage":18 if turn%2 else 22}
     if phase==1:

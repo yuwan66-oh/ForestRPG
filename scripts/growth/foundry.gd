@@ -1,7 +1,7 @@
 extends Node3D
 ## The twelve veins are repeatable resources. They never change the journal's
 ## sixty permanent landmarks. Timers use adventure seconds and survive reload.
-const SMITH=Vector3(8.4,0,10.4)
+const SMITH=preload("res://scripts/overland/atlas.gd").SMITH
 const SOURCE=preload("res://scripts/overland/atlas.gd").VEINS
 const REGROW=85.
 var field

@@ -21,3 +21,41 @@ const SPECIES={
 }
 static func path_point(route:Array,theta:float)->Vector3:
     return Vector3(route[1]+route[3]*cos(theta),0,route[2]+route[4]*sin(theta))
+
+# Patrols keep their species and fixed level in each region. The guardian never
+# scales with the player's current equipment, so it can be outgrown.
+const GRADE={"Main":0,"ForestTrail":0,"Windward":1,"Harbor":1,"Tidevault":2,"Ridge":2}
+const BANDS=["Lv.1–4","Lv.5–9","Lv.10–14"]
+const RANKS={"Main":[1,2,4],"ForestTrail":[2,3,5],"Windward":[5,7,9],"Harbor":[6,7,9],"Tidevault":[10,12,14],"Ridge":[11,13,15]}
+const WATCH={
+    "Main":{"kind":"acorn","name":"赤穗侯爵","at":Vector3(19,0,7.8),"tint":"ff875c","hp":880,"ward":3,"hit":31,"art":"麦浪穿刺"},
+    "ForestTrail":{"kind":"bee","name":"夜萤蜂后","at":Vector3(-16,0,-9),"tint":"76ffc4","hp":1060,"ward":4,"hit":37,"art":"夜雨千针"},
+    "Windward":{"kind":"acorn","name":"晴空剑卫","at":Vector3(18.6,0,-19.8),"tint":"78deff","hp":1850,"ward":4,"hit":58,"art":"横空断流"},
+    "Harbor":{"kind":"crab","name":"珀壳王蟹","at":Vector3(10,0,-21.6),"tint":"ffaf49","hp":2130,"ward":5,"hit":62,"art":"金汐拍岸"},
+    "Tidevault":{"kind":"fox","name":"月影灵狐","at":Vector3(18,0,12.8),"tint":"dc85ff","hp":2940,"ward":5,"hit":85,"art":"月华迷境"},
+    "Ridge":{"kind":"fox","name":"雪冕狐王","at":Vector3(16,0,-9),"tint":"88ecff","hp":3570,"ward":6,"hit":94,"art":"封山寒狱"}}
+const EXP=[84,138,205]
+const BOUNTY=[235,365,535]
+const COINS=[68,104,150]
+
+static func band(area:String)->String:
+    return BANDS[GRADE[area]]
+
+static func rank_for(area:String,family:String,watch:bool)->int:
+    if area not in RANKS:return 0
+    return RANKS[area][2 if watch else int(ROUTES[area][1][0]==family)]
+
+static func threat(rank:int,ours:int)->Color:
+    if rank-ours>=3:return Color("ff8476")
+    if ours-rank>=3:return Color("9bc8ae")
+    return Color("ffda83")
+
+static func skin(region:String,foe:String,watch:bool)->String:
+    return "res://assets/characters/folk/"+("eight_"+region if watch else "seven_"+foe)+".png"
+
+static func health(area:String,foe:String,watch:bool)->int:
+    if watch:return WATCH[area].hp
+    return roundi(SPECIES[foe].hp*[1.,1.58,2.42][GRADE.get(area,0)])
+
+static func damage(area:String,base:int)->int:
+    return roundi(base*[1.,1.55,2.36][GRADE.get(area,0)])

@@ -102,6 +102,7 @@ static func bell_landing(place:String,i:int)->Vector3:
     if place=="Ridge" and i==5:return Vector3(0,5.76,-22.94)
     var entry=LEDGES[place][BELLS[place][1]+i]
     return Vector3(entry[0],entry[2],entry[1])
+const SMITH=Vector3(8.4,0,10.4)
 const VEINS={
     "Main":[Vector2(-9.4,11.),Vector2(-15.2,4.)],
     "ForestTrail":[Vector2(10.6,-13.6),Vector2(-16.,19.)],

@@ -8,6 +8,7 @@ const Haze=preload("res://scripts/battle/haze.gdshader")
 var stage
 var region:=""
 var bob=[]
+var crest
 var rotor
 var time:=0.
 
@@ -97,20 +98,25 @@ func setup(parent:Node3D,zone:String,foe:String):
                 else:sprig="shrub"
             prop(sprig,at,stage.rng.randf_range(.73,1.42),j*97)
     var art=stage.stag
-    art.texture=load("res://assets/characters/folk/seven_"+foe+".png")
+    art.texture=load(Guide.skin(region,foe,Journey.sentinel))
     art.hframes=6
     art.offset=Vector2(0,36)
     art.pixel_size=.0388
     art.flip_h=false
+    if Journey.sentinel:
+        art.offset=Vector2(0,45)
+        art.pixel_size=.036
+        crest=preload("res://scripts/growth/corona.gd").place(art.get_parent(),Color(Guide.WATCH[region].tint),4.7)
     stage.shadow=stage.pool(art.get_parent(),Vector2(2.98,1.19))
     stage.pool(stage.hero.get_parent(),Vector2(1.42,.65))
     stage.halo=stage.sheet(art.get_parent(),Vector2(5.2,4.18),Vector3(0,1.59,-.26),Haze)
-    stage.light(Vector3(-3.12,1.44,-.88),Color(Guide.SPECIES[foe].tint),1.9,4.)
+    stage.light(Vector3(-3.12,1.44,-.88),Color(Guide.WATCH[region].tint if Journey.sentinel else Guide.SPECIES[foe].tint),1.9,4.)
     stage.light(Vector3(2.69,1.43,1.35),Color("ffb34e"),1.94,3.46)
     stage.dust()
 
 func rock(dt):
     time+=dt
+    if crest:crest.roll(time)
     if rotor:rotor.rotation.z=time*.42
     for i in bob.size():
         bob[i].position.y=-.134+.048*sin(time*1.9+i*3.35)

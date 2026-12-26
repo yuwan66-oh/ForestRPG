@@ -3,6 +3,7 @@ extends Node3D
 ## Builds the walkable extension from the same dimensions as the atlas. Physical
 ## surfaces and decoration are kept separate so that foliage can be batched.
 const Map=preload("res://scripts/overland/atlas.gd")
+const Fauna=preload("res://scripts/seven/bestiary.gd")
 const Floors=preload("res://scripts/overland/surfaces.gd")
 var world
 var bounds:Vector2
@@ -202,6 +203,7 @@ func garden(id:String,x:float,z:float,w:float,d:float,count:int,y:=0.,s:=1.):
         var deposits=Map.VEINS.get(place,[])
         var ground=Vector2(a.x,a.z)
         if deposits.size()==2 and minf(ground.distance_to(deposits[0]),ground.distance_to(deposits[1]))<1.6:continue
+        if place in Fauna.WATCH and a.distance_to(Fauna.WATCH[place].at)<(3.22 if place in ["Main","Windward"] else 2.06):continue
         if not undergrowth.has(k):undergrowth[k]=[key,[]]
         undergrowth[k][1].append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*fac),a))
 

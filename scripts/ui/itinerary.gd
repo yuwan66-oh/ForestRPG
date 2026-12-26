@@ -75,6 +75,7 @@ func ports(index,found,colors):
             rhomb(loc,3.,GOLD)
     var r=Book.ratio(region)
     text(Atlas.NAMES[region],896,149,24,LIGHT,serif)
+    text(Journey.Guide.band(region),1026,148,17,GOLD,num)
     text("%02d / %02d"%[r.x,r.y],1190,148,19,colors[index],num,2)
     bar(Rect2(894,168,301,5),r.x/float(r.y),colors[index])
     var advice="已在这里   ·   选择去处，沿箭头前行"

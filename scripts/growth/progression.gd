@@ -6,7 +6,8 @@ const Stars=preload("res://scripts/growth/talents.gd")
 const CAP=20
 const ATTR=["hp","mp","power","magic","guard","speed"]
 const LABELS=["生命","魔力","物攻","法攻","防御","速度"]
-const REGION={"Main":0,"ForestTrail":0,"Windward":1,"Harbor":1,"Tidevault":2,"Ridge":2}
+const Fauna=preload("res://scripts/seven/bestiary.gd")
+const REGION=Fauna.GRADE
 const QUEST={"guardian":90,"verse":70,"warden":120,"regatta":125,"starlit":85}
 const MATERIALS={
     "shell":"坚果硬壳","core":"荧光菌核","carapace":"琥珀晶蟹甲","fur":"霜狐绒毛",
@@ -21,6 +22,7 @@ var xp:=0
 var received:={}
 var stock:={}
 var seams:={}
+var sentinels:={}
 var wins:=0
 var rank:int:
     get:return level_at(xp)
@@ -62,7 +64,7 @@ func sheet(slot:=-1,tier:=1)->Dictionary:
         "nodes":nodes.duplicate(),"staff":tier if slot==0 else forge.worn[0],"coat":tier if slot==1 else forge.worn[1]}
 
 func snapshot()->Dictionary:
-    return {"xp":xp,"nodes":nodes.duplicate(),"forge":forge.snapshot(),"wins":wins,"receipts":received.keys(),"stock":stock.duplicate(),"seams":seams.duplicate()}
+    return {"xp":xp,"nodes":nodes.duplicate(),"forge":forge.snapshot(),"wins":wins,"sentinels":sentinels.duplicate(),"receipts":received.keys(),"stock":stock.duplicate(),"seams":seams.duplicate()}
 
 static func number(src:Dictionary,key:String,cap:int)->int:
     return clampi(src[key],0,cap) if src.get(key) is int else 0
@@ -70,6 +72,11 @@ static func number(src:Dictionary,key:String,cap:int)->int:
 func restore(data:Dictionary):
     xp=number(data,"xp",threshold(CAP))
     wins=number(data,"wins",999999)
+    sentinels.clear()
+    if data.get("sentinels") is Dictionary:
+        for place in REGION:
+            var n=number(data.sentinels,place,99999)
+            if n:sentinels[place]=n
     nodes=Stars.valid(data.get("nodes"),rank-1)
     forge.restore(data.get("forge"))
     seams.clear()
@@ -118,7 +125,7 @@ func discover(book,flags:Dictionary,opened:Array,bells:Dictionary,kit,items:Dict
         if k in flags:total+=once("quest/"+k,QUEST[k])
     return total
 
-func hunt(key:String,area:String,items:Dictionary)->int:
+func hunt(key:String,area:String,items:Dictionary,watch:=false)->int:
     wins=mini(999999,wins+1)
     if key in BOSS:
         drop(items,BOSS[key][1],2)
@@ -127,7 +134,12 @@ func hunt(key:String,area:String,items:Dictionary)->int:
     drop(items,FAMILY[key],2)
     drop(items,AREA[area])
     if wins%3==0:drop(items,"iron")
-    return [84,138,205][REGION[area]]
+    if watch:
+        drop(items,"prism",1 if area in sentinels else 2)
+        drop(items,AREA[area],2)
+        sentinels[area]=mini(99999,sentinels.get(area,0)+1)
+        return Fauna.BOUNTY[REGION[area]]
+    return Fauna.EXP[REGION[area]]
 
 func grant(amount:int,items:Dictionary)->Dictionary:
     if amount<=0 and items.is_empty():return {}

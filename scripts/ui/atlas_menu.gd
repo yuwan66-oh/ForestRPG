@@ -157,6 +157,9 @@ func _input(event):
             KEY_ESCAPE,KEY_M,KEY_TAB:close()
             KEY_A,KEY_LEFT:set_area(index-1)
             KEY_D,KEY_RIGHT:set_area(index+1)
+            KEY_K:
+                close()
+                field.open_hunts()
             KEY_W,KEY_UP:
                 if mode!="journal":set_area(index-1)
                 else:set_row(row-1)
@@ -242,6 +245,7 @@ func region_detail():
     plot(area,MAP,cursor_id if mode=="journal" else "")
     var progress=Book.ratio(area)
     text(Atlas.NAMES[area],817,151,25,LIGHT,serif)
+    text(Journey.Guide.band(area),953,149,18,GOLD,num)
     text("探索度   %02d / %02d"%[progress.x,progress.y],1188,149,17,ACCENTS[index],ui,2)
     bar(Rect2(817,167,377,6),progress.x/float(progress.y),ACCENTS[index])
     var kinds={"Main":["box","shard","harvest"],"ForestTrail":["box","shard","echo"],"Windward":["box","shard","light"],"Tidevault":["box","shard","rune"],

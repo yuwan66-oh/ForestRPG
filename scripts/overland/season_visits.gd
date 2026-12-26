@@ -31,6 +31,7 @@ func interact(id:String)->bool:
         "stove":
             Journey.mark("snow_lodge")
             Journey.rest()
+            Journey.recall_roamers("Ridge")
             Score.cue("rest",-8.)
             field.talk(id,"雪松驿站  ·  炉边夜话",["手套搁在火边，冰珠一滴一滴落下来。听，远处有两口钟，在雪地里等着彼此的回声。","体力与魔力已恢复。去冰湖北面，登上东、西两座高台，用 G 让提灯和铜钟共鸣。"],.56,"lamp")
         "charts":

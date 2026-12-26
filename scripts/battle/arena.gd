@@ -418,6 +418,7 @@ func enemy_turn():
     var tint=Color("69efce") if rules.phase==1 else Color("bd8bff")
     if rules.owl:tint=Color("91deff") if rules.phase==1 else Color("ed8eff")
     if not rules.species.is_empty():tint=Color(rules.Guide.SPECIES[rules.species].tint)
+    if rules.sentinel:tint=Color(rules.Guide.WATCH[rules.region].tint)
     var start=boss.position+Vector3.UP*(1.6 if rules.warm else 2.98)
     var end=player.position+Vector3.UP
     fx.ring(boss.position+Vector3.UP*.08,tint,2.6,.64)

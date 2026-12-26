@@ -91,8 +91,17 @@ const SERVICES={
     "Ridge":[["碎星冰眼",7.52,5.83],["雪松驿站",-7.,18.72],["古钟塔",0.,-23.53,5.76],["星阶 · 云上",34.,-13.39]]
 }
 const LEGACY=["west","east","glen","camp"]
+const Guide=preload("res://scripts/seven/bestiary.gd")
 static func location(place:String,id:String)->Array:
     if not SITE.has(place):return []
+    if id=="forge" and place=="Main":return ["forge","星铁锻造工坊",Atlas.SMITH]
+    if id=="watch":return ["watch",Guide.WATCH[place].name,Guide.WATCH[place].at]
+    if id in ["patrol0","patrol1"]:
+        var route=Guide.ROUTES[place][int(id.right(1))]
+        return ["hunt",Guide.SPECIES[route[0]].name,Vector3(route[1],0,route[2])]
+    if id in ["ore_0","ore_1"]:
+        var at=Atlas.VEINS[place][int(id.right(1))]
+        return ["ore","星铁矿脉",Vector3(at.x,0.,at.y)]
     if id=="chimes":return ["bells",Atlas.BELLS[place][0],Atlas.BELLS[place][3]]
     if id in ["@0","@1","@2","@3"]:
         var s=SERVICES[place][int(id[1])]
