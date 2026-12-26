@@ -1,6 +1,6 @@
 extends Sprite3D
 ## Small paper actors with hand-keyed poses. Idle frames share one boot anchor.
-const NAMES={"elder":"村长 · 榛伯","baker":"面包师 · 麦穗","host":"旅店老板 · 榆娘","bard":"吟游诗人 · 洛笛","spirit":"萤孢灵"}
+const NAMES={"elder":"村长 · 榛伯","baker":"面包师 · 麦穗","host":"旅店老板 · 榆娘","bard":"吟游诗人 · 洛笛","spirit":"萤孢灵","seven_fisher":"老渔夫 · 苇叔","seven_trader":"旅商 · 艾露"}
 const TIMING=[[.49,.23,.31,.27,.36,.085],[.44,.21,.31,.35,.08,.46],[.42,.31,.08,.26,.35,.31],[.24,.21,.23,.08,.24,.34]]
 const PlayerScript=preload("res://scripts/player.gd")
 var actor:=""
@@ -20,7 +20,7 @@ func configure(kind:String):
     billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
     alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
     cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    times=TIMING[NAMES.keys().find(kind)] if kind!="spirit" else [.13,.135,.145,.125,.16,.17]
+    times=TIMING[NAMES.keys().find(kind)%TIMING.size()] if kind!="spirit" else [.13,.135,.145,.125,.16,.17]
     modulate=Color(1.11,1.09,1.08) if kind!="spirit" else Color(1.27,1.34,1.39)
     return self
 

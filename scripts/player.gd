@@ -295,7 +295,7 @@ func _physics_process(delta:float):
     var jumping=buffered>0 and grace>0 and not lock_jump
     if jumping:
         launches+=1
-        velocity.y=TAKEOFF
+        velocity.y=TAKEOFF*(sqrt(1.12) if Journey.kit.wears("boots") else 1.)
         grace=0.
         buffered=0.
         jump_age=0.

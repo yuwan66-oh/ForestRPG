@@ -145,6 +145,10 @@ func run():
         verify(f.pulse.remaining>8.4,"active star stairs")
         visit(current_scene)
     verify(shaders.has("res://scripts/overland/pulse.gdshader"),"pulse material")
+    verify(shaders.has("res://scripts/seven/shoal.gdshader"),"shoal water")
+    for path in [travel.LODGE,travel.WATCH,travel.BAKE]:
+        await load_at(path)
+        visit(current_scene)
     game.encounter="moth"
     await load_at(travel.ARENA)
     visit(current_scene)

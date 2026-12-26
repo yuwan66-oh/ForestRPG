@@ -4,6 +4,7 @@ const HERO=preload("res://assets/characters/hero/walk_S_01.png")
 const Book=preload("res://scripts/overland/survey.gd")
 const TABS=["随身行囊","旅途手记","声音与画质","返回标题"]
 const BOUNDS=Rect2(104,70,1072,579)
+const GEAR=Rect2(157,490,306,72)
 const CLOSE=Rect2(1067,91,73,38)
 var field
 var cursor:=0
@@ -91,6 +92,9 @@ func _input(e):
     if not visible or settings.visible or Travel.busy or returning:return
     if e is InputEventKey and e.pressed and not e.echo:
         match e.keycode:
+            KEY_B,KEY_J:
+                close()
+                field.open_desk("gear" if e.keycode==KEY_B else "book")
             KEY_M:open_journal()
             KEY_ESCAPE,KEY_TAB:close()
             KEY_LEFT,KEY_A:pick(posmod((0 if cursor>3 else cursor)-1,4))
@@ -114,6 +118,11 @@ func _input(e):
     if not (click or e is InputEventMouseMotion):return
     var over=CLOSE.has_point(e.position)
     if over and click:close()
+    if click and tab==0 and GEAR.has_point(e.position):
+        close()
+        field.open_desk("gear")
+        get_viewport().set_input_as_handled()
+        return
     if click and tab==1 and Rect2(141,165,492,410).has_point(e.position):
         open_journal()
         get_viewport().set_input_as_handled()
@@ -150,9 +159,10 @@ func profile():
         bar(Rect2(175,399+j*49,269,8),n/float(cap),c)
     rule(171,445,479,Color(RIM,.61))
     var has_wind=Journey.has("wind")
-    icon("wind" if has_wind else "lamp",200,524,28)
-    text("林风护符" if has_wind else "旧提灯",243,518,20,GOLD,serif)
-    text("受到的伤害减少 15%" if has_wind else "空着一个护符位",243,544,16,ASH)
+    cut_panel(GEAR,Color("182e35"),RIM,8.)
+    keycap("B",184,526,GOLD)
+    text("双槽装配   ·   提灯 %d 级"%Journey.kit.light,216,518,18,GOLD,serif)
+    text(("护符减伤 15%     " if has_wind else "")+"林币 %d"%Journey.kit.coins,216,544,15,ASH)
 
 func bag():
     profile()

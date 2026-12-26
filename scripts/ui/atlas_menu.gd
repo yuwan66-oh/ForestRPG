@@ -5,6 +5,7 @@ const SHEET=Rect2(47,30,1186,660)
 const MAP=Rect2(78,119,704,478)
 const GO=Rect2(816,542,380,49)
 const EXIT=Rect2(1140,55,62,43)
+const ALBUM=Rect2(645,613,171,46)
 const FAST=Rect2(1001,613,196,46)
 const TRIALS=Rect2(831,613,154,46)
 const SUB=Color("132934")
@@ -137,6 +138,9 @@ func _input(event):
     if not visible or launching or Travel.busy:return
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
+            KEY_J:
+                close()
+                field.open_desk("book")
             KEY_ESCAPE,KEY_M,KEY_TAB:close()
             KEY_A,KEY_LEFT:set_area(index-1)
             KEY_D,KEY_RIGHT:set_area(index+1)
@@ -159,6 +163,9 @@ func _input(event):
             var delta=-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1
             if mode!="journal":set_area(index+delta)
             else:set_row(row+delta)
+        elif ALBUM.has_point(p):
+            close()
+            field.open_desk("book")
         elif GO.has_point(p):choose()
         elif FAST.has_point(p):toggle()
         elif TRIALS.has_point(p):bells_page()
@@ -225,7 +232,11 @@ func _draw():
     var p=field.player.position
     text("所在   %s    X %+.1f    Z %+.1f    高度 %.1f m"%[Atlas.NAMES[field.place],p.x,p.z,p.y],79,636,16,LIGHT)
     text("世界探索  %d%%     灯芯  %d / 8     共鸣  +%d%%"%[Book.percent(),Book.shards(),floori(Book.shards()*.5)*4],79,662,15,TEAL)
-    text("← →   地区       ↑ ↓   选点       M   合起" if mode=="journal" else "← →   地区       E   确认       M   合起",470,650,16,ASH)
+    text("← →   切换地区",496,636,15,ASH)
+    text("↑ ↓   选点    M   合起",496,662,15,ASH)
+    cut_panel(ALBUM,BOOK,RIM,8.)
+    keycap("J",677,637,LIGHT)
+    text("风物图鉴",702,644,17,LIGHT)
     cut_panel(TRIALS,BOOK,GOLD if mode=="bells" else RIM,8.)
     keycap("C",862,637,LIGHT)
     text("返回手记" if mode=="bells" else "风铃连跳",887,644,17,LIGHT)

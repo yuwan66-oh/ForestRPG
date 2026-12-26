@@ -59,7 +59,19 @@ func sticker(label:String,at:Vector2,col=LIGHT):
     cut_panel(r,Color("081723c7"),Color(RIM,.62),5,.86)
     text(label,r.get_center().x,r.position.y+16,14,col,ui,1,1)
 
+func fishing_spot():
+    var spots=preload("res://scripts/seven/ledger.gd").SPOTS
+    if not area in spots:return
+    var p=project(spots[area][0])
+    draw_circle(p,10.,INK)
+    draw_circle(p,10.,TEAL,false,1.3,true)
+    draw_circle(p+Vector2(-2.,0.),4.,TEAL)
+    draw_circle(p+Vector2(-3.,-1.),1.,INK)
+    draw_colored_polygon(PackedVector2Array([p,p+Vector2(6.,-4.),p+Vector2(6.,4.)]),TEAL)
+    sticker("冰钓" if area=="Ridge" else "钓鱼",p+Vector2(35.,0),TEAL)
+
 func places():
+    fishing_spot()
     for link in Atlas.LINKS[area]:
         var q=project(Vector3(link[1],0,link[2]))
         var dir=-1 if link[1]<0 else 1

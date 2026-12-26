@@ -253,9 +253,10 @@ func interact(id):
             var food=row[3]
             var before=Journey.bag[food]
             Journey.add(food,2)
+            Journey.kit.award(24,2)
             Score.cue("find",-6.)
             var note="获得%s × %d。"%[Journey.NAMES[food],Journey.bag[food]-before] if before<9 else "行囊里已经装满了"+Journey.NAMES[food]+"。"
-            field.talk(id,row[1],[note+" 木箱底下印着一枚提灯纹章，手记里又多了一处足迹。"],.54,food)
+            field.talk(id,row[1],[note+" 箱底还有 24 枚林币和 2 点星辉。"],.54,food)
         "harvest":
             collect(id)
             var food=row[3]

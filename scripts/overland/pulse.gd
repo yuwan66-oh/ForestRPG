@@ -40,6 +40,7 @@ var displaced:=false
 var save_on_landing:=false
 
 func setup(field):
+    refresh()
     name="LanternWave"
     f=field
     place=f.place
@@ -152,8 +153,9 @@ func interact(id)->bool:
         if Journey.has(id):return true
         chest.open()
         Journey.add("dew",2)
+        Journey.kit.award(54,4)
         Score.cue("find",-5.)
-        f.talk(id,data[1],["沉底的木匣里，星露草还裹着一层薄薄的金纸。你把还能装下的星露草收进了行囊。"],.49,"dew")
+        f.talk(id,data[1],["沉底的木匣里，星露草还裹着一层薄薄的金纸。还找到 54 枚林币与 4 点星辉。"],.49,"dew")
     elif id=="sun_wall":
         f.talk(id,data[1],["古画里的守灯人并没有等来船。他把一盏灯折成三片，铺在东栈桥的尽头。从此连走路的人也能渡水。"],.5,"song")
     else:
@@ -167,7 +169,7 @@ func reaches(p:Vector3,reach:=0.)->bool:
 
 func bridge_near()->bool:
     for part in slabs:
-        if reaches(part[0].position,5.16):return true
+        if reaches(part[0].position,radius-2.24):return true
     return false
 
 func keep_bridge(on:bool):
@@ -213,6 +215,11 @@ func ring_bells():
             f.notify("主钟沉默    ·    先让冰湖北岸的东西双钟鸣响")
             continue
         strike(id)
+
+func refresh():
+    radius=9.4 if Journey.kit.wears("prism") else 7.4
+    interval=INTERVAL-(.8 if Journey.kit.wears("prism") else 0.)-(.6 if Journey.kit.light==4 else 0.)
+    cooldown=minf(interval,cooldown)
 
 func activate():
     if cooldown>0 or f.mode!="free" or actor.recovering or Travel.busy or not actor.is_physics_processing():return

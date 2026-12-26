@@ -90,6 +90,8 @@ func build_ground():
     Floors.pad(self,"Water",0,channel.x+(channel.y-channel.x)/2.,-.16,bounds.x*2.,channel.y-channel.x,"water",.15,false,true)
     for bridge in Map.DOCKS[place]:
         deck(bridge[0],bridge[1],place=="ForestTrail")
+    if place=="Main":pier(4.3,15.21)
+    if place=="ForestTrail":pier(-6.35,7.78)
     if place=="Windward":
         pier(31,-4.82)
         pier(31,-9.18)
@@ -403,6 +405,8 @@ func frontier():
             if abs(x)<2 or (place=="Main" and abs(x+26)<2):continue
             if x in [10,20,-24,24,30,-18,-16] and place!="Main":continue
             var z=channel.y+.42 if side>0 else channel.x-.42
+            if place=="Main" and side<0 and absf(x-4.3)<1.65:z-=1.97
+            if place=="ForestTrail" and side>0 and absf(x+6.35)<1.7:z+=1.76
             bank_plant(x,z)
             if place=="Tidevault":garden("caps",x,z,1.,.86,2,0,.49)
         # A low, irregular bank of pebbles and flowers blends into the outer tree belts.

@@ -31,6 +31,10 @@ var popup_icon:=""
 var age:=0.
 const PACK_LINK=Rect2(21,659,117,39)
 var pack
+var fishing
+var desk
+const HEARTH=Rect2(1105,659,153,39)
+const WATER=preload("res://scripts/seven/ledger.gd")
 var extras
 var wildlife
 var seasons
@@ -73,6 +77,14 @@ func _ready():
             patrol=load("res://scripts/patrol.gd").new()
             patrol.name="Patrol"
             actors.add_child(patrol)
+    elif place=="Harbor":
+        person("seven_trader",Vector3(-5.25,0,-3.26),2.21)
+        objects.seven_trader.label="交易与强化"
+        person("seven_fisher",Vector3(-1.08,0,8.57),2.23)
+    if place in WATER.SPOTS:
+        fishing=preload("res://scripts/ui/angling.gd").new()
+        fishing.name="Angling"
+        add_child(fishing)
     extras=Excursions.new()
     extras.init(self)
     if place in Atlas.SEASONS or place in ["SnowInn","Watchroom"]:
@@ -97,6 +109,16 @@ func _ready():
     pack=load("res://scripts/ui/pack.gd").new()
     pack.name="Pack"
     add_child(pack)
+
+func open_desk(id):
+    if not desk:
+        desk=load("res://scripts/ui/workbench.gd").new()
+        desk.name="Workbench"
+        add_child(desk)
+    desk.open(id)
+
+func can_cook():
+    return place in ["HearthInn","SnowInn","Bakehouse"] or (place=="ForestTrail" and player.position.distance_to(objects.camp.pos)<3.34)
 
 func open_atlas(waypoint=false):
     if not chart:
@@ -179,7 +201,7 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
     var p:Vector3=objects[id].pos
     var diff=p-player.position
     if diff.length()>.25:player.face(Vector2(diff.x,diff.z))
-    if id in ["elder","bard","baker"]:
+    if id in ["elder","bard","baker","seven_fisher","seven_trader"]:
         cam.frame_pair(diff)
     var center=player.position.lerp(p,.57)+Vector3(0,1.07,-.07)
     if id=="camp":
@@ -195,6 +217,31 @@ func interact(id):
         return
     var calm=Journey.has("cleared")
     match id:
+        "angling":
+            fishing.cast()
+            return
+        "seven_trader":
+            open_desk("buy")
+            return
+        "seven_fisher":
+            var kit=Journey.kit
+            var lines=[]
+            if kit.guild==0:
+                kit.guild=1
+                lines=["栈桥尽头有鱼影。按 E 抛竿，看到惊叹号再按一次，指针游进金格时按 E 收线。","我想给孙女写一封有水声的信。镇南河、荧光溪、这片湖和北边的冰眼，你肯帮我听听吗？","按 J 查看风物图鉴。每处都钓上一回再回来吧。鱼卖给市集的艾露，或者到炉边按 Q 烤着吃。"]
+            elif kit.guild==1 and kit.casts.size()==4:
+                kit.guild=2
+                kit.award(96,5)
+                Score.cue("seven_coins",-4.)
+                lines=["你这一趟带回来四种水声。写到最后一句，她肯定会问，水底还有什么？","完成「四水来信」，收到 96 枚林币与 5 点星辉。若能把十种风物都画进手记，再来见我。"]
+            elif kit.guild==2 and kit.catches.size()==10:
+                kit.guild=3
+                kit.award(168,9)
+                Score.cue("seven_catch",-4.)
+                lines=["星盘的指针也留住了。多年前我的船遇上风暴，就是它把我领回了家。","我把你的十幅小画都描进信里了。收下我的谢礼吧，168 枚林币，还有从鱼鳞上拣来的 9 点星辉。"]
+            else:
+                lines=[["","还有 %d 处水域要去。让浮漂先安静一会儿，水下才会热闹起来。"%(4-kit.casts.size()),"最难等的是星盘和龙鱼。每处水域的第六次收获，必有传说。","孙女回信了。她说想学你，背一盏灯去看另一边的湖。"][kit.guild]]
+            talk(id,Folk.NAMES[id],lines,.59,id)
         "door","leave":
             mode="travel"
             lock(true)
@@ -248,7 +295,7 @@ func interact(id):
             Score.cue("find",-5.)
             var find="找到「%s」× %d，夹层里还有一张旧歌残页。"%[Journey.NAMES[name_id],reward[1]]
             if name_id=="wind":find="找到「林风护符」，已自动装备。受到的伤害降低 15%。夹层里还有一张旧歌残页。"
-            talk(id,"旧木箱   ·   残页 %d / 3"%Journey.opened.size(),[find],.62,name_id)
+            talk(id,"旧木箱   ·   残页 %d / 3"%Journey.opened.size(),[find+"  林币 +18，星辉 +1。"],.62,name_id)
         "camp":
             Journey.rest()
             Journey.mark("camp")
@@ -363,6 +410,11 @@ func _input(e):
         if not player.can_act():return
         if cam.scenic and click:return
         if pressed and e.keycode==KEY_SPACE:return
+        if (pressed and e.keycode in [KEY_B,KEY_J]) or (can_cook() and ((pressed and e.keycode==KEY_Q) or (click and HEARTH.has_point(e.position)))):
+            var code=e.keycode if pressed else KEY_Q
+            open_desk({KEY_B:"gear",KEY_J:"book",KEY_Q:"cook"}[code])
+            get_viewport().set_input_as_handled()
+            return
         if pressed and e.keycode==KEY_C and bells:
             cam.scenic=false
             bells.toggle()
@@ -392,6 +444,7 @@ func point(obj)->Vector2:
 
 func hint_rect(id):
     var p=point(objects[id])
+    if id=="angling" and place=="Harbor":p.x+=96
     var w=80+objects[id].label.length()*17
     return Rect2(clampf(round(p.x-w*.5),12,1268-w),clampf(round(p.y-42),15,642),w,36)
 
@@ -418,7 +471,7 @@ func tips():
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(player.position)<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl"]) and obj.pos.distance_to(player.position)<11.4:
+        elif (id in Folk.NAMES or id in ["door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(player.position)<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
@@ -427,6 +480,7 @@ func tips():
             if quest:text("!",q.x,q.y+6,17,GOLD,num,1)
             elif id in ["door","leave","baked","shop_exit","keeper","lodge","passage"]:
                 knob(q,Color(c,.93),1 if id in ["door","baked","keeper","lodge"] else -1)
+            elif id=="angling":text("≈",q.x,q.y+6,19,TEAL,ui,1)
             elif id=="waypoint":text("R",q.x,q.y+6,15,TEAL,num,1)
             else:
                 for dx in [-6,0,6]:draw_circle(q+Vector2(dx,0),1.5,c)
@@ -459,6 +513,11 @@ func objective():
         if context!="":guide=context
     if bells and bells.near_start() and not bells.active:guide="C   风铃连跳    ·    "+bells.run[0]
     if bells and bells.active:guide="Shift   助跑      空格   跳跃      C   退出"
+    if can_cook() and not (bells and bells.active):
+        guide=""
+        cut_panel(HEARTH,Color("09151ad8"),Color("c9a768ab"),6.)
+        keycap("Q",1135,678,LIGHT,28)
+        text("炉边料理",1160,684,16,LIGHT)
     if guide!="":
         var gw=ui.get_string_size(guide,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+38
         var g=Rect2(1258-gw,659,gw,39)

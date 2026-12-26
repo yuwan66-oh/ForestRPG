@@ -8,6 +8,8 @@ const ITEMS=["bread","dew"]
 const HP=220
 const MP=60
 const REWARDS={"west":["dew",2],"east":["wind",1],"glen":["bread",2]}
+const Ledger=preload("res://scripts/seven/ledger.gd")
+var kit=Ledger.new()
 var hp:=HP
 var mp:=MP
 var bag={"bread":0,"dew":0}
@@ -54,6 +56,7 @@ func on_map():
     layer.add_child(overlay)
 
 func fresh(trial:=false,difficult:=false):
+    kit=Ledger.new()
     best_laps.clear()
     pin_place=""
     pin_id=""
@@ -108,6 +111,7 @@ func loot(id):
     if id in opened:return false
     var reward=REWARDS[id]
     opened.append(id)
+    kit.award(18,1)
     if reward[0]=="wind":mark("wind")
     else:add(reward[0],reward[1])
     return true
@@ -162,7 +166,7 @@ func snapshot(place:String,p:Vector3):
     if quick:return
     saved={"place":place,"x":p.x,"y":p.y,"z":p.z,"hp":hp,"mp":mp,"bag":bag.duplicate(),
            "flags":flags.duplicate(),"opened":opened.duplicate(),"medals":medals.duplicate(),"clock":clock,
-           "pin_place":pin_place,"pin_id":pin_id,"bells":best_laps.duplicate()}
+           "pin_place":pin_place,"pin_id":pin_id,"bells":best_laps.duplicate(),"kit":kit.snapshot()}
     save_profile()
 
 func begin_battle():
@@ -220,7 +224,7 @@ func save_profile():
 func write_trip(path:String) -> bool:
     # Write a complete snapshot before retiring the previous good slot.
     var config=ConfigFile.new()
-    config.set_value("adventure","version",1)
+    config.set_value("adventure","version",2)
     config.set_value("adventure","dawn",unlocked)
     config.set_value("adventure","best",best)
     config.set_value("adventure","camp",saved)
@@ -238,7 +242,7 @@ func restore_profile():
 
 func read_trip(path:String) -> bool:
     var config=ConfigFile.new()
-    if config.load(path)!=OK or config.get_value("adventure","version",0)!=1:return false
+    if config.load(path)!=OK or config.get_value("adventure","version",0) not in [1,2]:return false
     var data=config.get_value("adventure","camp",{})
     if not data is Dictionary:return false
     if not data.is_empty():
@@ -264,6 +268,7 @@ func read_trip(path:String) -> bool:
 func resume_trip():
     if saved.is_empty():return
     fresh()
+    kit.load_saved(saved.get("kit",{}))
     hp=clampi(int(saved.get("hp",HP)),1,HP)
     mp=clampi(int(saved.get("mp",MP)),0,MP)
     for id in ITEMS:bag[id]=clampi(int(saved.bag.get(id,0)),0,9)

@@ -29,7 +29,12 @@ func build_ground():
     Floors.soil(self,-bounds.x,-bounds.y,bounds.x,channel.x)
     Floors.soil(self,-bounds.x,channel.y,bounds.x,bounds.y)
     if snow:
-        frozen=Floors.soil(self,-bounds.x,channel.x,bounds.x,channel.y,"ice")
+        # Real ice-fishing opening. The outline on the lake is 1.85 m wide.
+        frozen=Floors.soil(self,-bounds.x,channel.x,bounds.x,4.01,"ice")
+        Floors.soil(self,-bounds.x,5.81,bounds.x,channel.y,"ice")
+        Floors.soil(self,-bounds.x,4.01,9.1,5.81,"ice")
+        Floors.soil(self,10.9,4.01,bounds.x,5.81,"ice")
+        Floors.pad(self,"IceFishing",10.,4.91,.025,1.8,1.8,"water",.15,false,true)
         frozen.name="FrozenLake"
     else:
         Floors.pad(self,"Water",0,13,-.16,84,14,"water",.15,false,true)
