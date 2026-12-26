@@ -91,9 +91,7 @@ func complete(g,r):
     prize=h.grant(940 if first else 490,{"prism":2})
     var coins=320 if first else 160
     if h.Stars.LUCK in h.nodes:coins=roundi(coins*1.25)
-    prize.coins=mini(coins,999999-g.kit.coins)
-    prize.stars=mini(16 if first else 8,99999-g.kit.stars)
-    g.kit.award(prize.coins,prize.stars)
+    prize.merge(g.kit.award(coins,16 if first else 8),true)
     if prize.levels>0:g.rest()
     g.mark("zenith")
     g.snapshot("Main",return_to)

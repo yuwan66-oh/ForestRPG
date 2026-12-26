@@ -69,8 +69,11 @@ func harvest(id:String):
     var area=field.place
     var value={"iron":2}
     Journey.Growth.drop(value,Journey.Growth.AREA[area])
-    Journey.hero.seams[area+id]=Journey.clock+REGROW
     var reward=Journey.hero.grant(0,value)
+    if reward.items.is_empty():
+        field.notify("素材已满    ·    F 查看配方")
+        return
+    Journey.hero.seams[area+id]=Journey.clock+REGROW
     refresh(id)
     field.notify("采得    "+Journey.hero.loot_line(reward.items)+"     ·     F 查看配方")
     Score.cue("eight_ore",-5.)

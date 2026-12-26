@@ -171,10 +171,11 @@ func interact(id)->bool:
     if id=="drowned":
         if Journey.has(id):return true
         chest.open()
-        Journey.add("dew",2)
-        Journey.kit.award(54,4)
+        var taken=Journey.add("dew",2)
+        var paid=Journey.kit.award(54,4)
+        var detail=["星露草已满。","收下一株星露草。",""][taken]
         Score.cue("find",-5.)
-        f.talk(id,data[1],["沉底的木匣里，星露草还裹着一层薄薄的金纸。还找到 54 枚林币与 4 点星辉。"],.49,"dew")
+        f.talk(id,data[1],["沉底的木匣里，星露草还裹着一层薄薄的金纸。"+detail+"还找到 %d 枚林币与 %d 点星辉。"%[paid.coins,paid.stars]],.49,"dew")
     elif id=="sun_wall":
         f.talk(id,data[1],["古画里的守灯人并没有等来船。他把一盏灯折成三片，铺在东栈桥的尽头。从此连走路的人也能渡水。"],.5,"song")
     else:

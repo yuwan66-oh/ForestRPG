@@ -229,10 +229,11 @@ func interact(id):
             field.talk(id,"麦香工坊",["炉里的余火还很暖。你把最后一片果皮放在炉边烤干，收进了行囊。体力和魔力已回满。"],.56,"bread")
         elif Journey.has("grain") and Journey.has("pome"):
             Journey.mark("baked")
-            Journey.add("bread",3)
+            var count=Journey.add("bread",3)
+            var gift=["行囊里的暖麦面包已满。","带上一份暖麦面包。","带上两份暖麦面包。","带上三份暖麦面包。"][count]
             Journey.rest()
             Score.cue("rest",-6.)
-            field.talk(id,"麦香工坊  ·  蜂蜜果包",["面团裹住切碎的果肉。向炉里轻轻一推，麦香就慢慢填满了整间屋子。","带上三份暖麦面包。今后每次击破敌方护盾时，果包的余温会为你恢复 12 HP。"],.59,"bread")
+            field.talk(id,"麦香工坊  ·  蜂蜜果包",["面团裹住切碎的果肉。向炉里轻轻一推，麦香就慢慢填满了整间屋子。",gift+"今后每次击破敌方护盾时，果包的余温会为你恢复 12 HP。"],.59,"bread")
         else:
             field.talk(id,"炉边的食谱",["把磨坊下的金穗麦和西边果园的落果各带一份回来，就能烤出暖暖的蜂蜜果包。","金穗麦  %s    ·    香苹果  %s。按 M 打开手记，寻找绿色采集标记。"%["已采集" if Journey.has("grain") else "待寻找","已采集" if Journey.has("pome") else "待寻找"]],.56,"bread")
         Journey.checkpoint()
@@ -253,10 +254,10 @@ func interact(id):
             var food=row[3]
             var before=Journey.bag[food]
             Journey.add(food,2)
-            Journey.kit.award(24,2)
+            var prize=Journey.kit.award(24,2)
             Score.cue("find",-6.)
             var note="获得%s × %d。"%[Journey.NAMES[food],Journey.bag[food]-before] if before<9 else "行囊里已经装满了"+Journey.NAMES[food]+"。"
-            field.talk(id,row[1],[note+" 箱底还有 24 枚林币和 2 点星辉。"],.54,food)
+            field.talk(id,row[1],[note+" 箱底还有 %d 枚林币和 %d 点星辉。"%[prize.coins,prize.stars]],.54,food)
         "harvest":
             collect(id)
             var food=row[3]

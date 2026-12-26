@@ -129,8 +129,10 @@ func rest():
     hp=HP
     mp=MP
 
-func add(item,n):
-    bag[item]=mini(9,bag.get(item,0)+n)
+func add(item,n)->int:
+    var count=bag.get(item,0)
+    bag[item]=mini(9,count+n)
+    return bag[item]-count
 
 func use(item):
     if bag.get(item,0)==0:return "背包里没有"+NAMES[item]
@@ -142,13 +144,13 @@ func use(item):
     Score.cue("rest",-7.)
     return "使用%s，恢复 %d %s"%[NAMES[item],n,"HP" if item=="bread" else "MP"]
 
-func loot(id):
+func loot(id,receipt:Dictionary={})->bool:
     if id in opened:return false
     var reward=REWARDS[id]
     opened.append(id)
-    kit.award(18,1)
+    receipt.merge(kit.award(18,1),true)
     if reward[0]=="wind":mark("wind")
-    else:add(reward[0],reward[1])
+    else:receipt.units=add(reward[0],reward[1])
     return true
 
 func goal(place):
@@ -204,9 +206,7 @@ func settle_growth(key:="",gold:=0,stars:=0):
     if award.is_empty():return
     if award.levels>0:rest()
     if key!="":
-        award.coins=clampi(gold,0,999999-kit.coins)
-        award.stars=clampi(stars,0,99999-kit.stars)
-        kit.award(award.coins,award.stars)
+        award.merge(kit.award(gold,stars),true)
         result=award
     elif award.gain>0 or not award.items.is_empty():gains.append(award)
 
@@ -263,33 +263,35 @@ func victory(rules):
     if rules.owl:
         relay.frost=true
         var first=not has("owl")
-        warm_reward="古钟重鸣  ·  已获得星钟徽章、155 枚林币和 12 星辉" if not has("owl") else "迎接晨光   ·   古钟再次为你而鸣"
         mark("owl")
         settle_growth("owl",155 if first else 90,12 if first else 4)
+        if not result.is_empty():
+            var chime="古钟重鸣    ·    获得星钟徽章" if first else "古钟再次为你而鸣"
+            warm_reward=chime+"    ·    林币 +%d    星辉 +%d"%[result.coins,result.stars]
         snapshot("Ridge",respawn)
     elif not rules.species.is_empty():
         var key=rules.species
         var gold=Guide.SPECIES[key].gold
         var first=not kit.defeated.has(key)
         kit.defeated[key]=mini(99999,kit.defeated.get(key,0)+1)
+        var stamp="巡游印记 +1" if kit.drops<99999 else "巡游印记已满"
         kit.drops=mini(99999,kit.drops+1)
         if sentinel:gold=Guide.COINS[Guide.GRADE[wild_region]]
         settle_growth(key,gold,5 if sentinel else (3 if first else 1))
         sleep_until[wild_region+"_"+("watch" if sentinel else key)]=clock+(65. if sentinel else 32.)
-        var tail="守望辉晶 +%d    ·    K 猎记"%result.get("items",{}).get("prism",0) if sentinel else "巡游印记 +1   ·   可交给镇上告示牌"
+        if not result.is_empty():result.pocket=stamp
+        var tail="守望辉晶 +%d    ·    K 猎记"%result.get("items",{}).get("prism",0) if sentinel else stamp+"   ·   可交给镇上告示牌"
         warm_reward="林币 +%d    星辉 +%d    "%[result.get("coins",0),result.get("stars",0)]+tail if not quick else "试炼旅程   ·   冒险存档将保留"
         snapshot(wild_region,respawn)
     elif rules.elite:
         mark("moth")
         settle_growth("moth",112,8)
-        add("dew",2)
-        warm_reward="获得月纱坠与星露草   ·   破防回魔，圣辉斩终击强化"
+        award_dew(2,"月纱坠    ·    破防回魔，圣辉斩终击强化")
         snapshot("Tidevault",respawn)
     elif rules.warm:
         mark("spirit")
         settle_growth("spirit",22,2)
-        add("dew",1)
-        warm_reward="星露草 +1   ·   萤火祝福  初始 BP +1"
+        award_dew(1,"萤火祝福    ·    初始 BP +1")
         snapshot("ForestTrail",respawn)
     else:
         mark("cleared")
@@ -301,6 +303,12 @@ func victory(rules):
         else:
             settle_growth("cleared",105,8)
             snapshot("Main",Vector3(.55,0,3.6))
+
+func award_dew(count:int,note:String):
+    var gained=add("dew",count)
+    var line="星露草 +%d"%gained if gained else "星露草已满"
+    if not result.is_empty():result.pocket=line
+    warm_reward=line+"    ·    "+note
 
 func close_battle(won:bool):
     if not won and not won_before:

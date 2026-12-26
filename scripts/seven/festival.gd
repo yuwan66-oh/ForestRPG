@@ -144,9 +144,9 @@ func pulse():
         f.notify(NAMES[i]+"    ·    莲灯亮了")
     if not Journey.has("regatta") and lifted(0) and lifted(1) and lifted(2):
         Journey.mark("regatta")
-        Journey.kit.award(72,4)
+        var prize=Journey.kit.award(72,4)
         Score.cue("seven_catch",-5.)
-        f.notify("归帆灯会    ·    72 林币与 4 星辉    ·    沿湖可观赏烟花")
+        f.notify("归帆灯会    ·    %d 林币与 %d 星辉    ·    沿湖可观赏烟花"%[prize.coins,prize.stars])
         next=.68
 
 func blend():

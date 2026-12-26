@@ -53,9 +53,22 @@ var drops:=0
 var guild:=0
 var defeated:={}
 
-func award(gold:int,points:int):
+# A receipt reflects the actual change, including capacity limits.
+func award(gold:int,points:int)->Dictionary:
+    var old_gold=coins
+    var old_points=stars
     coins=clampi(coins+gold,0,999999)
     stars=clampi(stars+points,0,99999)
+    return {"coins":coins-old_gold,"stars":stars-old_points}
+
+func exchange_stamps()->Dictionary:
+    # Exchange whole bundles only. The traveler keeps any stamps whose
+    # full value would not fit in the wallet.
+    var count=mini(floori(drops/3.),mini(floori((999999-coins)/45.),floori((99999-stars)/3.)))
+    var paid=award(count*45,count*3)
+    paid.stamps=count*3
+    drops-=paid.stamps
+    return paid
 
 func wears(id:String)->bool:
     return id in slots
@@ -87,8 +100,8 @@ func land_fish(place:String,accuracy:float)->Dictionary:
     lengths[id]=maxi(cm,lengths.get(id,0))
     casts[place]=mini(999998,casts.get(place,0)+1)
     var points=1+d[1]+int(first)
-    award(0,points)
-    return {"id":id,"cm":cm,"first":first,"record":record,"stars":points}
+    var paid=award(0,points)
+    return {"id":id,"cm":cm,"first":first,"record":record,"stars":paid.stars}
 
 func count_fish(edible=false):
     var total=0

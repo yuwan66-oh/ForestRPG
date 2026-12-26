@@ -305,14 +305,14 @@ func interact(id):
                 lines=["栈桥尽头有鱼影。按 E 抛竿，看到惊叹号再按一次，指针游进金格时按 E 收线。","我想给孙女写一封有水声的信。镇南河、荧光溪、这片湖和北边的冰眼，你肯帮我听听吗？","按 J 查看风物图鉴。每处都钓上一回再回来吧。鱼卖给市集的艾露，或者到炉边按 Q 烤着吃。"]
             elif kit.guild==1 and kit.casts.size()==4:
                 kit.guild=2
-                kit.award(96,5)
+                var letter=kit.award(96,5)
                 Score.cue("seven_coins",-4.)
-                lines=["你这一趟带回来四种水声。写到最后一句，她肯定会问，水底还有什么？","完成「四水来信」，收到 96 枚林币与 5 点星辉。若能把十种风物都画进手记，再来见我。"]
+                lines=["你这一趟带回来四种水声。写到最后一句，她肯定会问，水底还有什么？","完成「四水来信」，收到 %d 枚林币与 %d 点星辉。若能把十种风物都画进手记，再来见我。"%[letter.coins,letter.stars]]
             elif kit.guild==2 and kit.catches.size()==10:
                 kit.guild=3
-                kit.award(168,9)
+                var journal=kit.award(168,9)
                 Score.cue("seven_catch",-4.)
-                lines=["星盘的指针也留住了。多年前我的船遇上风暴，就是它把我领回了家。","我把你的十幅小画都描进信里了。收下我的谢礼吧，168 枚林币，还有从鱼鳞上拣来的 9 点星辉。"]
+                lines=["星盘的指针也留住了。多年前我的船遇上风暴，就是它把我领回了家。","我把你的十幅小画都描进信里了。收下我的谢礼吧，%d 枚林币，还有从鱼鳞上拣来的 %d 点星辉。"%[journal.coins,journal.stars]]
             else:
                 lines=[["","还有 %d 处水域要去。让浮漂先安静一会儿，水下才会热闹起来。"%(4-kit.casts.size()),"最难等的是星盘和龙鱼。每处水域的第六次收获，必有传说。","孙女回信了。她说想学你，背一盏灯去看另一边的湖。"][kit.guild]]
             talk(id,Folk.NAMES[id],lines,.59,id)
@@ -325,15 +325,15 @@ func interact(id):
         "notice":
             if Journey.kit.drops>=3 or (Journey.kit.defeated.size()>=4 and not Journey.has("warden")):
                 var lines=["告示背后藏着一张新纸。守夜人收集巡游印记，想弄清野兽为何越过了季节的边界。"]
-                var trade=floori(Journey.kit.drops/3.)
-                if trade:
-                    Journey.kit.drops-=trade*3
-                    Journey.kit.award(trade*45,trade*3)
-                    lines.append("上交 %d 枚巡游印记，领到 %d 枚林币和 %d 点星辉。"%( [trade*3,trade*45,trade*3] ))
+                var paid=Journey.kit.exchange_stamps()
+                if paid.stamps:
+                    lines.append("上交 %d 枚巡游印记，领到 %d 枚林币和 %d 点星辉。"%[paid.stamps,paid.coins,paid.stars])
+                if Journey.kit.drops>=3:
+                    lines.append("钱袋装不下下一份奖赏了。余下的巡游印记先留在你手里，等花掉一些林币或星辉再来吧。")
                 if Journey.kit.defeated.size()>=4 and not Journey.has("warden"):
                     Journey.mark("warden")
-                    Journey.kit.award(126,8)
-                    lines.append("四种足迹齐了。原来它们都在追着雪岭停摆的钟声。完成「季节来客」，额外获得 126 枚林币与 8 点星辉。")
+                    var prize=Journey.kit.award(126,8)
+                    lines.append("四种足迹齐了。原来它们都在追着雪岭停摆的钟声。完成「季节来客」，额外获得 %d 枚林币与 %d 点星辉。"%[prize.coins,prize.stars])
                 Score.cue("seven_coins",-5.)
                 talk(id,"守夜人的委托   ·   季节来客",lines)
             elif calm:
@@ -378,14 +378,17 @@ func interact(id):
             Score.cue("rest",-6.)
             talk(id,Folk.NAMES[id],["旅人回来了！你看炉膛，那把潮湿的木柴，今天也能烧得这样旺。" if calm else "坐到炉边来吧。我放了一片薄荷，热茶凉一点才好喝。走夜路的人，这里不收房钱。","在炉火旅店休整，体力和魔力已回满。南边两盏烛灯之间就是出口。"],.65,id)
         "west","east","glen":
-            if not Journey.loot(id):return
+            var receipt={}
+            if not Journey.loot(id,receipt):return
             objects[id].node.open()
             var reward=Journey.REWARDS[id]
             var name_id=reward[0]
             Score.cue("find",-5.)
-            var find="找到「%s」× %d，夹层里还有一张旧歌残页。"%[Journey.NAMES[name_id],reward[1]]
-            if name_id=="wind":find="找到「林风护符」，已自动装备。受到的伤害降低 15%。夹层里还有一张旧歌残页。"
-            talk(id,"旧木箱   ·   残页 %d / 3"%Journey.opened.size(),[find+"  林币 +18，星辉 +1。"],.62,name_id)
+            var find="找到「林风护符」，已自动装备。受到的伤害降低 15%。夹层里还有一张旧歌残页。"
+            if name_id!="wind":
+                find="找到「%s」× %d，夹层里还有一张旧歌残页。"%[Journey.NAMES[name_id],receipt.units]
+                if not receipt.units:find=Journey.NAMES[name_id]+"已满。收下夹层里的一张旧歌残页。"
+            talk(id,"旧木箱   ·   残页 %d / 3"%Journey.opened.size(),[find+"  林币 +%d，星辉 +%d。"%[receipt.coins,receipt.stars]],.62,name_id)
         "camp":
             Journey.rest()
             refresh_wildlife(false)

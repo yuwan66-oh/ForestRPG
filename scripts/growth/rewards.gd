@@ -73,9 +73,19 @@ static func victory(h):
     h.label(detail,723,414,18,CYAN if lit else h.MUTE,h.font,1)
     h.line(Vector2(303,436),Vector2(977,436),Color(EDGE,.7))
     for side in [-1,1]:h.diamond(Vector2(640+337*side,436),3,EDGE)
-    var extra="     ·     巡游印记 +1" if h.rules.species!="" else ""
+    var extra="     ·     "+a.pocket if a.has("pocket") else ""
     h.label("林币 +%d     ·     星辉 +%d"%[a.coins,a.stars]+extra,640,469,19,GILT,h.font,1)
     h.label(Journey.hero.loot_line(a.items),640,502,18,PEARL,h.font,1)
+
+func field_progress()->Dictionary:
+    # Combat can finish before the field had time to show a discovery.
+    # Display the authoritative level even then. Only animate the bar for
+    # the latest gain, never replay a lower rank over a newer character.
+    var current=Growth.meter(Journey.hero.xp)
+    if not receipt.is_empty() and receipt.end==Journey.hero.xp and current.lv<Growth.CAP:
+        var m=roll(receipt,age)
+        current.ratio=m.ratio if m.lv==current.lv else 0.
+    return current
 
 func step(field,dt):
     if Travel.busy or field.mode!="free" or field.cam.scenic or field.homecoming>=0:return
@@ -86,16 +96,17 @@ func step(field,dt):
         sounded=false
         age=0.
     age+=dt
-    if not sounded and receipt.levels>0 and roll(receipt,age).lv>receipt.before.rank:
+    if not sounded and receipt.levels>0 and receipt.end==Journey.hero.xp and roll(receipt,age).lv>receipt.before.rank:
         Score.cue("eight_rise",-6.)
         sounded=true
-    if age>(3.65 if receipt.levels>0 else 2.2):receipt={}
+    if age>(3.65 if receipt.levels>0 and receipt.end==Journey.hero.xp else 2.2):receipt={}
 
 func field_meter(f):
     if f.homecoming>=0 or f.show_chimes():return
     var active=not receipt.is_empty()
-    var m=roll(receipt,age) if active else Growth.meter(Journey.hero.xp)
-    var up=active and m.lv>receipt.before.rank
+    var m=field_progress()
+    var earlier=active and receipt.end<Journey.hero.xp
+    var up=active and not earlier and receipt.levels>0 and sounded
     var tall=up and age<3.48
     var h=175 if tall else (84 if active else 52)
     f.cut_panel(Rect2(22,21,271,h),Color("081720e6") if active else Color("09151acb"),GILT if up else Color("c9a768ab"),8.)
@@ -114,7 +125,9 @@ func field_meter(f):
             var y=124+26*int(i/3.)
             f.text(Growth.LABELS[i],x,y,15,f.ASH)
             f.text("+%d"%(receipt.after[key]-receipt.before[key]),x+37,y,16,CYAN,f.num)
-        f.text("经验 +%d    ·    体力与魔力已回满"%receipt.gain,40,179,15,PEARL)
+        var status="体力与魔力已回满" if Journey.hp==Journey.HP and Journey.mp==Journey.MP else "可按 T 点亮天赋"
+        f.text("经验 +%d    ·    "%receipt.gain+status,40,179,15,PEARL)
     else:
-        f.text("+%d EXP"%receipt.gain if receipt.gain>0 else "MAX",40,91,17,CYAN,f.num)
+        var detail="+%d EXP"%receipt.gain if receipt.gain>0 else "MAX"
+        f.text("探索 +%d EXP"%receipt.gain if earlier else detail,40,91,15 if earlier else 17,CYAN,f.ui if earlier else f.num)
         f.text(Journey.hero.loot_line(receipt.items) if receipt.items.size()==1 else "旅途收获",273,91,15,f.PAPER,f.ui,2)
