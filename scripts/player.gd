@@ -112,8 +112,9 @@ func _process(delta):
     var energy=1.0+.066*sin(clock*7.6)+.04*sin(clock*16.)
     lantern.position=p
     var cave=get_parent().name=="Tidevault"
-    lantern.omni_range=4.76 if cave else 2.45
-    lantern.light_energy=energy*(2.69 if cave else (.88 if get_parent().name=="ForestTrail" else .43))
+    var festival=get_parent().name=="Harbor" and Journey.has("starlit")
+    lantern.omni_range=4.76 if cave else (3.51 if festival else 2.45)
+    lantern.light_energy=energy*(2.69 if cave else (.98 if festival or get_parent().name=="ForestTrail" else .43))
     sheen.position=p
     sheen.scale=Vector3.ONE*energy
 

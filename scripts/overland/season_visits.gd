@@ -35,11 +35,11 @@ func interact(id:String)->bool:
             field.talk(id,"雪松驿站  ·  炉边夜话",["手套搁在火边，冰珠一滴一滴落下来。听，远处有两口钟，在雪地里等着彼此的回声。","体力与魔力已恢复。去冰湖北面，登上东、西两座高台，用 G 让提灯和铜钟共鸣。"],.56,"lamp")
         "charts":
             Journey.mark("chart_table")
-            field.talk(id,"守灯人的航海图",["纸上只有两道笔迹。深色的墨水画出西边的长桥，浅色的金粉在东面水上连成一串星。","从市集向西走，过长桥后往东走到尽头。面朝西，顺着六级岩台连跳，就能登上灯塔。"],.51,"song")
+            field.talk(id,"守灯人的航海图",["纸上只有两道笔迹。深色的墨水画出西边的长桥，浅色的金粉在东面水上连成一串星。","从市集向西走，过长桥后往东走到尽头。面朝西，顺着六级岩台连跳，就能登上灯塔。","还有行很小的字。登塔看过海，便能在琥珀湖畔按 N 入夜。三处码头的莲灯，等你用提灯唤醒。"],.51,"song")
         "cape":
             Journey.mark("cape")
             Score.cue("songbirds",-7.,.84)
-            field.notify("海岬古灯塔    ·    按 P 留影，按 V 结束观景")
+            field.notify("海岬古灯塔    ·    N 切换昼夜    ·    P 留影    ·    V 结束观景" if Journey.has("chart_table") else "海岬古灯塔    ·    按 P 留影，按 V 结束观景")
             field.cam.scenic=true
         _:return false
     Journey.checkpoint()

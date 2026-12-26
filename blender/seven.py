@@ -45,7 +45,7 @@ def pixel_sampler(path, module):
     for mat in doc['materials']:
         if mat['name'].startswith('Canopy'):
             mat.update(doubleSided=True,alphaMode='MASK',alphaCutoff=.5)
-        if module=='cutter' and mat['name'] in ('V7Cream','V7Sea','V7Red'):
+        if module in ('cutter','lotus') and mat['name'] in ('V7Cream','V7Sea','V7Red'):
             mat.update(doubleSided=True)
     raw=json.dumps(doc,separators=(',',':')).encode()
     raw+=b' '*(-len(raw)%4)
@@ -639,6 +639,37 @@ for j in range(48):
 pole('Night',0,0,-.14,.24,.32,n=12)
 pole('Amber',0,0,.09,.19,.24,.013,8)
 emit('escapement')
+
+# Lake festival. The translucent impression comes from lit folds, all surfaces opaque.
+for i in range(8):
+    a=i*pi/4
+    for r,h,u,v in [(.184,.024,.241,.159),(.241,.159,.281,.47),(.281,.47,.223,.571)]:
+        beam('Red',(cos(a)*r,sin(a)*r,h),(cos(a)*u,sin(a)*u,v),.016)
+for mat,z,h,r,r2 in [('Gold',.015,.056,.2,.2),('Amber',.066,.093,.192,.234),('Amber',.159,.31,.234,.277),
+                     ('Amber',.469,.098,.277,.216),('Red',.566,.042,.222,.23),('Amber',.608,.02,.213,.187)]:
+    pole(mat,0,0,z,h,r,r2,8)
+for side in [-1,1]:
+    beam('Gold',(side*.17,0,.03),(0,0,-.094),.024)
+pole('Amber',0,0,-.106,.119,.037,.042,6)
+emit('lantern')
+
+# Water lilies folded from red and cream paper around a small brazier.
+pole('Timber',0,0,-.079,.153,.419,.492,8)
+pole('Gold',0,0,.066,.037,.501,n=8)
+for j in range(2):
+    for i in range(8):
+        a=(i+j*.5)*pi/4
+        def fold(r,h,theta=0):
+            return (cos(a+theta)*r,sin(a+theta)*r,h)
+        points=[fold(.1,.09),fold(.504-j*.114,.188+j*.197,-.35),fold(.722-j*.24,.41+j*.24),
+                fold(.504-j*.114,.188+j*.197,.35),fold(.419-j*.111,.096+j*.206)]
+        fs=[(0,4,1),(4,2,1),(4,3,2),(4,0,3)]
+        geom('Cream' if j else 'Red',points,fs)
+        beam('Gold',points[1],points[2],.022)
+        beam('Gold',points[2],points[3],.022)
+pole('Gold',0,0,.091,.32,.14,.197,8)
+emit('lotus')
+
 if not args:
     for key in ['Rime','Autumn']:
         nodes=mats[key].node_tree

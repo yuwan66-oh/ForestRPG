@@ -39,6 +39,7 @@ var extras
 var wildlife
 var seasons
 var pulse
+var festival
 var bells
 var chart
 const MAP_LINK=Rect2(146,659,107,39)
@@ -98,6 +99,9 @@ func _ready():
         bells.setup(self)
         pulse=preload("res://scripts/overland/pulse.gd").new()
         pulse.setup(self)
+        if place=="Harbor":
+            festival=preload("res://scripts/seven/festival.gd").new()
+            festival.setup(self)
         for i in 2:
             var roamer=preload("res://scripts/seven/ranger.gd").new()
             roamer.setup(self,i)
@@ -415,6 +419,10 @@ func _input(e):
             homing=0.
             get_viewport().set_input_as_handled()
             return
+        if festival and ((pressed and e.keycode==KEY_N) or (click and festival.KEY_RECT.has_point(e.position) and not cam.scenic and festival.can_light())):
+            festival.toggle()
+            get_viewport().set_input_as_handled()
+            return
         if pulse and ((pressed and e.keycode==KEY_G) or (click and pulse.KEY_RECT.has_point(e.position) and not cam.scenic)):
             pulse.activate()
             get_viewport().set_input_as_handled()
@@ -536,6 +544,9 @@ func objective():
         if context!="":guide=context
     if bells and bells.near_start() and not bells.active:guide="C   风铃连跳    ·    "+bells.run[0]
     if bells and bells.active:guide="Shift   助跑      空格   跳跃      C   退出"
+    if festival and not bells.active:
+        festival.hud()
+        if festival.hint()!="":guide=festival.hint()
     if can_cook() and not (bells and bells.active):
         guide=""
         cut_panel(HEARTH,Color("09151ad8"),Color("c9a768ab"),6.)
@@ -546,7 +557,7 @@ func objective():
         var g=Rect2(1258-gw,659,gw,39)
         cut_panel(g,Color("09151ad8"),Color("c9a768ab"),6.)
         text(guide,g.get_center().x,684,16,LIGHT,ui,1)
-    var s=Journey.goal(place)
+    var s=festival.goal() if festival else Journey.goal(place)
     var width=clamp(ui.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+74,282,410)
     var x=1258-width
     cut_panel(Rect2(x,21,width,62),Color("09151acd"),Color("c9a768ab"),9.)

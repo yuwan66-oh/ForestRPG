@@ -255,6 +255,7 @@ func activate():
     sparks.show()
     Score.cue("seven_pulse",-6.)
     if bridge_near():awaken_stones()
+    if f.festival:f.festival.pulse()
     if place=="Windward":light_wind()
     elif place=="Ridge":ring_bells()
     for slot in artifacts:

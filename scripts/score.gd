@@ -40,7 +40,7 @@ func _ready():
     AudioServer.add_bus_effect(0,limiter)
     for n in 8: effects.append(voice("Foley"))
     for id in ["meadow","dusk","antlers","crown","brook","fireplace","six_meadowwind","six_nocturne","six_luna","six_eclipse","six_drops","six_wind",
-        "seven_amber","seven_polar","seven_hours","seven_strike"]:
+        "seven_amber","seven_polar","seven_hours","seven_strike","seven_lanterns"]:
         var stream=load(AUDIO+id+".ogg")
         stream.loop=true
         bank[id]=stream
@@ -143,6 +143,7 @@ func scene_music():
     apply_view(world)
     var name_id=String(world.name)
     var song=THEMES.get(name_id,"")
+    if song=="seven_amber" and Journey.has("starlit") and Journey.has("cape") and Journey.has("chart_table"):song="seven_lanterns"
     if song=="antlers" and Journey.encounter=="moth":song="six_luna"
     if song=="antlers" and Journey.encounter=="owl":song="seven_hours"
     retire(ambient)
