@@ -100,7 +100,9 @@ func field_meter(f):
     var h=175 if tall else (84 if active else 52)
     f.cut_panel(Rect2(22,21,271,h),Color("081720e6") if active else Color("09151acb"),GILT if up else Color("c9a768ab"),8.)
     f.text("Lv. %d"%m.lv,40,48,19,PEARL,f.num)
-    f.text("EXP   "+m.label,272,47,15,f.GOLD,f.num,2)
+    var points=Journey.hero.points()
+    f.text("T  "+str(points),124,47,15,GILT if points else f.ASH,f.num,1)
+    f.text("EXP   "+m.label,275,47,15,f.GOLD,f.num,2)
     f.bar(Rect2(40,57,232,5),m.ratio,GILT)
     if not active:return
     if tall:

@@ -2,7 +2,7 @@ extends Node3D
 
 const Rules = preload("res://scripts/battle/rules.gd")
 const StagMotion = preload("res://scripts/battle/stag_motion.gd")
-const HUES=[Color("ffdc85"),Color("ff6733"),Color("fff3aa"),Color("5bffc1"),Color("ffcb77"),Color("86deff"),Color("ffeab9"),Color("9dd9ff"),Color("66fbe7"),Color("ffb863")]
+const HUES=[Color("ffdc85"),Color("ff6733"),Color("fff3aa"),Color("5bffc1"),Color("ffcb77"),Color("86deff"),Color("ffeab9"),Color("9dd9ff"),Color("66fbe7"),Color("ffb863"),Color("ffad59"),Color("88efff")]
 var rules=Rules.new()
 var busy := false
 var awakening_count := 0
@@ -166,7 +166,7 @@ func sunrise(start:Vector3,end:Vector3):
         Score.cue("parry",-5. if final else -10.,.92+i*.106)
         cam.shake=.112 if final else .052
         blink(deer,Color(2.64,2.25,1.92))
-        var note="会心" if hit.critical else ("破防 ×2" if hit.double and i==0 else "")
+        var note="会心" if hit.critical else (("破防 ×2.5" if rules.Stars.CRACK in rules.nodes else "破防 ×2") if hit.double and i==0 else "")
         floating(str(hit.damage),boss,Color("ffe29a") if hit.double or final else Color.WHITE,final or hit.double,i,note)
         if hit.reveal:
             hud.flip(hit.slot)
@@ -256,6 +256,12 @@ func ordinary(which:int,start:Vector3,end:Vector3):
     cam.cast(true)
     if which in [rules.BREAD,rules.DEW,rules.FEAST]:
         Score.cue("rest",-5.,1.25)
+    elif which in [rules.METEOR,rules.AURORA]:
+        Score.cue("eight_summon",-6.,1.13 if which==rules.METEOR else 1.36)
+        hud.announce(rules.NAMES[which],.35)
+        for j in 3:
+            var hue=tint if which==rules.METEOR else HUES[[1,2,7][j]]
+            fx.ring(player.position+Vector3.UP*(.08+j*.36),hue,2.21-j*.45,.57+j*.12)
     elif which==rules.THUNDER:Score.cue("seven_glass",-6.,1.31)
     elif which==rules.GUARD:Score.cue("parry",-6.,.78)
     else:fx.sound(["select","flame","radiance","heal"][which])
@@ -284,12 +290,32 @@ func ordinary(which:int,start:Vector3,end:Vector3):
         var index=0
         while rules.pending>0:
             var flight=.34 if index==0 else .145
-            if which==rules.THUNDER:fx.bolt(start,end+Vector3.UP*2.,tint,flight,1.7)
+            var element=rules.element_at(which,index)
+            if which==rules.METEOR:
+                var offset=Vector3((-1. if index%2 else 1.)*(2.6+index*.31),4.3,.15)
+                fx.bolt(end+offset,end,tint,flight,.08)
+            elif which==rules.AURORA:
+                tint=HUES[element]
+                fx.bolt(start+Vector3.UP*.69,end,tint,flight,1.02+sin(index))
+                fx.bolt(start,end,tint,flight,-1.02-sin(index))
+            elif which==rules.THUNDER:fx.bolt(start,end+Vector3.UP*2.,tint,flight,1.7)
             else:fx.bolt(start,end,tint,flight,.32+which*.48)
             await wait(flight)
             var hit=rules.strike()
             fx.sound("impact")
-            if which==rules.THUNDER:
+            if which==rules.METEOR:
+                event="meteor"
+                fx.skill_impact(0,end,index)
+                fx.ring(boss.position+Vector3.UP*.12,tint,2.6,.32)
+                fx.meteor(end,index)
+                Score.cue("parry",-6.,.91+index*.095)
+            elif which==rules.AURORA:
+                event="starburst"
+                if element==7:fx.lightning(end,index)
+                else:fx.skill_impact(element,end,index)
+                fx.ring(boss.position+Vector3.UP*.21,tint,3.38,.5)
+                Score.cue("eight_node",-8.,1.+index*.14)
+            elif which==rules.THUNDER:
                 event="thunder"
                 fx.lightning(end,index)
                 Score.cue("seven_glass",-7.,.74+index*.103)
@@ -303,14 +329,14 @@ func ordinary(which:int,start:Vector3,end:Vector3):
                 note="对钟  −2"
                 Score.cue("seven_toll_n",-4.,1.37)
             elif hit.critical:note="会心" if not hit.double else "破防会心"
-            elif not hit.weak and not hit.double:note="未削盾"
+            elif not hit.weak and not hit.double:note="穿甲" if hit.chip>0 else "未削盾"
             floating(str(hit.damage),boss,Color("ffdb79") if hit.double or hit.critical else Color.WHITE,hit.double or hit.critical,index,note)
             hud.message="%s   ·   第 %d 段     累计伤害 %d"%[rules.NAMES[which],index+1,rules.action_damage]
-            if hit.double:hud.message+="     破防追击 ×2"
+            if hit.double:hud.message+="     破防追击 ×2.5" if rules.Stars.CRACK in rules.nodes else "     破防追击 ×2"
             if hit.reveal:
                 hud.flip(hit.slot)
                 fx.sound("reveal")
-                hud.message+="     弱点揭晓   "+rules.ELEMENTS[which]
+                hud.message+="     弱点揭晓   "+rules.ELEMENTS[hit.element]
             if hit.breaks: await fracture()
             index+=1
             await wait(.105 if rules.pending>0 else .4)
@@ -324,16 +350,28 @@ func finish_action():
         await motion.rise()
     if rules.phase_intro_pending and rules.shield>0:await awaken()
     await enemy_turn()
+    if rules.rekindled:
+        Score.cue("eight_rise",-4.)
+        hud.announce("不屈灯火",.88)
+        fx.bless(player.position,Color("a4ffb3"))
+        floating("+%d"%rules.hp,player,Color("b6ffc8"),true,1,"重燃")
+        await wait(.81)
+    if rules.seared:
+        fx.skill_impact(1,boss.position+Vector3.UP*1.65,0)
+        floating(str(rules.seared),boss,HUES[1],false,1,"灼烧")
+        Score.cue("eight_ore",-12.,.68)
+        await wait(.54)
     if rules.state=="victory":
         await settle(true)
         return
-    if rules.reflected and rules.phase_intro_pending:await awaken()
+    if (rules.reflected or rules.seared) and rules.phase_intro_pending and rules.shield>0:await awaken()
     if rules.state=="defeat":
         await settle(false)
         return
     cam.wide(.4)
     await wait(.41)
     rules.next_turn()
+    if rules.haste:floating("+1 BP",player,HUES[0],false,1,"疾速")
     hud.current_enemy=false
     hud.active=true
     busy=false

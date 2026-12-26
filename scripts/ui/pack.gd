@@ -4,6 +4,7 @@ const HERO=preload("res://assets/characters/hero/walk_S_01.png")
 const Book=preload("res://scripts/overland/survey.gd")
 const TABS=["随身行囊","旅途手记","声音与画质","返回标题"]
 const BOUNDS=Rect2(104,70,1072,579)
+const TALENT=Rect2(140,90,199,42)
 const GEAR=Rect2(157,490,306,72)
 const CLOSE=Rect2(1067,91,73,38)
 var field
@@ -95,6 +96,9 @@ func _input(e):
             KEY_B,KEY_J:
                 close()
                 field.open_desk("gear" if e.keycode==KEY_B else "book")
+            KEY_T:
+                close()
+                field.open_talents()
             KEY_M:open_journal()
             KEY_ESCAPE,KEY_TAB:close()
             KEY_LEFT,KEY_A:pick(posmod((0 if cursor>3 else cursor)-1,4))
@@ -118,6 +122,13 @@ func _input(e):
     if not (click or e is InputEventMouseMotion):return
     var over=CLOSE.has_point(e.position)
     if over and click:close()
+    if TALENT.has_point(e.position):
+        over=true
+        if click:
+            close()
+            field.open_talents()
+            get_viewport().set_input_as_handled()
+            return
     if click and tab==0 and GEAR.has_point(e.position):
         close()
         field.open_desk("gear")
@@ -212,8 +223,11 @@ func _draw():
     draw_rect(Rect2(0,0,1280,720),Color("07132091"))
     cut_panel(BOUNDS,INK,GOLD,19.,1.6)
     cut_panel(BOUNDS.grow(-7),Color.TRANSPARENT,Color(RIM,.6),15.,.9)
-    lantern(Vector2(160,112),.71)
-    text("提灯旅人",191,121,25,LIGHT,serif)
+    cut_panel(TALENT,BOOK,RIM,7)
+    keycap("T",164,111,GOLD)
+    text("天赋树",193,119,20,LIGHT,serif)
+    rhomb(Vector2(284,111),5,GOLD)
+    text(str(Journey.hero.points()),310,118,19,GOLD,num,1)
     for i in 4:
         var r=row(i)
         var hot=cursor==i

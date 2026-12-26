@@ -21,7 +21,8 @@ const RESULT_ACTIONS=[Rect2(381,424,247,54),Rect2(652,424,247,54)]
 const ITEM_BUTTON=Rect2(852,551,144,41)
 const ULT_BUTTON=Rect2(1006,551,247,41)
 const PACE=Rect2(583,20,114,36)
-const OPTIONS=[Rect2(791,198,439,49),Rect2(791,252,439,49),Rect2(791,306,439,49)]
+const OPTIONS=[Rect2(791,198,439,49),Rect2(791,252,439,49),Rect2(791,306,439,49),Rect2(791,360,439,49)]
+const STAR_ICONS=preload("res://assets/ui/eight/stars.png")
 const LAMP_BUTTON=Rect2(25,515,311,43)
 const PINS=preload("res://assets/ui/seven/pins.png")
 const Ledger=preload("res://scripts/seven/ledger.gd")
@@ -104,8 +105,12 @@ func open_lamp():
     selection=0
     cursor_sound.emit()
 
+func option(i):
+    if lamp_menu and rules.menu().size()>2:return Rect2(791,194+37*i,439,34)
+    return OPTIONS[i]
+
 func entry(i):
-    return rules.THUNDER+i if lamp_menu else [rules.BREAD,rules.DEW,rules.FEAST][i]
+    return rules.menu()[i] if lamp_menu else [rules.BREAD,rules.DEW,rules.FEAST][i]
 
 func open_bag():
     lamp_menu=false
@@ -153,13 +158,13 @@ func _gui_input(e):
         hand=true
         hover_tool=0
         if clicked:open_bag()
-    elif rules.level>=2 and LAMP_BUTTON.has_point(e.position):
+    elif not rules.menu().is_empty() and LAMP_BUTTON.has_point(e.position):
         hand=true
         hover_tool=3
         if clicked:open_lamp()
     elif inventory or lamp_menu:
-        for i in (2 if lamp_menu else 3):
-            if OPTIONS[i].has_point(e.position):
+        for i in (rules.menu().size() if lamp_menu else 3):
+            if option(i).has_point(e.position):
                 hand=true
                 select_item(i)
                 if clicked:choose.emit(entry(i))
@@ -196,9 +201,9 @@ func _unhandled_key_input(e):
         else: return
     elif k==KEY_F:switch_pace()
     elif k in [KEY_I,KEY_5]:open_bag()
-    elif k==KEY_L and rules.level>=2:open_lamp()
+    elif k==KEY_L and not rules.menu().is_empty():open_lamp()
     elif inventory or lamp_menu:
-        var n=2 if lamp_menu else 3
+        var n=rules.menu().size() if lamp_menu else 3
         if back or forward:select_item(posmod(selection+(-1 if back else 1),n))
         elif k in [KEY_ESCAPE,KEY_BACKSPACE]:
             if lamp_menu:open_lamp()
@@ -209,6 +214,8 @@ func _unhandled_key_input(e):
         elif confirm or k==KEY_E:choose.emit(entry(selection))
     elif k==KEY_7:choose.emit(rules.THUNDER)
     elif k==KEY_8:choose.emit(rules.GUARD)
+    elif k==KEY_9:choose.emit(rules.METEOR)
+    elif k==KEY_0:choose.emit(rules.AURORA)
     elif k==KEY_X:choose.emit(rules.FEAST)
     elif k in [KEY_Q,KEY_6]:choose.emit(rules.DAWN)
     elif k==KEY_E: boost_requested.emit()
@@ -426,10 +433,10 @@ func order_panel():
 
 func player_panel():
     plate(Rect2(24,566,312,133),INK,Color("a48756"),13)
-    label("提灯旅人",43,596,18,PAPER,display)
-    label("Lv.%d"%rules.rank,126,595,15,GOLD,number)
+    label("提灯旅人",40,596,17,PAPER,display)
+    label("Lv.%d"%rules.rank,116,595,14,GOLD,number)
     if rules.rank>1:bar(195,604,116,3,rules.tempo/100.,SEA if not rules.haste else GOLD)
-    label("BP",170,595,15,GOLD,number)
+    label("BP",174,595,15,GOLD,number)
     for j in 5:
         var c=GOLD if j<rules.bp else Color("465360")
         if j>=rules.bp and j<rules.bp+rules.boost: c=Color("ff9b39")
@@ -447,9 +454,9 @@ func player_panel():
 
 func commands():
     draw_rect(Rect2(342,550,916,148),Color("0a141edb"))
-    var info=["敲击  ·  回复 3 MP","火焰  ·  消耗 7 MP","光芒  ·  消耗 12 MP","治愈  ·  消耗 10 MP"][cursor]
+    var info="敲击  ·  回复 3 MP" if cursor==0 else "%s  ·  消耗 %d MP"%[rules.ELEMENTS[cursor],rules.cost(cursor)]
     if active and warn_time<=0 and lamp_menu:
-        label("提灯等级  %d    ·    数字 7 引雷，8 守灯"%rules.level,357,579,16,GOLD)
+        label("提灯等级  %d    ·    使用面板内数字键释放战技"%rules.level,357,579,16,GOLD)
     elif active and warn_time<=0 and inventory:
         label("道具占用一次行动，已预留的 BP 自动退回",357,579,16,GOLD)
     elif active and warn_time<=0:
@@ -459,7 +466,7 @@ func commands():
         else:
             var result=rules.forecast(cursor)
             forecast="%d 段 · 预计 %d 伤害"%[result.hits,result.total]
-            if rules.shield==0:forecast+="  (×2)"
+            if rules.shield==0:forecast+="  (×2.5)" if rules.Stars.CRACK in rules.nodes else "  (×2)"
             elif result.cracks:forecast+="  破防"
         info+="     "+forecast
         label(info,357,579,16,PAPER)
@@ -499,7 +506,7 @@ func commands():
         label(rules.NAMES[i],pos.x+53,pos.y+43,20,PAPER if allow else MUTE,display)
         label(str(i+1),pos.x+154,pos.y+23,15,MUTE,number)
         label(rules.ELEMENTS[i],pos.x+18,pos.y+75,15,c)
-        label(("+3 MP" if i==0 else "-%d MP"%rules.COST[i]),pos.x+158,pos.y+75,15,SEA if i==0 else MUTE,font,2)
+        label(("+3 MP" if i==0 else "-%d MP"%rules.cost(i)),pos.x+158,pos.y+75,15,SEA if i==0 else MUTE,font,2)
     var r=BOOST_RECT
     var b=rules.boost if active else rules.spent
     plate(r,Color("594024") if hover_boost or b>0 else Color("302b24"),GOLD,10)
@@ -513,12 +520,14 @@ func commands():
         draw_rect(Rect2(x,p.y+63,34,7),GOLD if j<b else Color("6b604e"))
 
 func provisions():
-    plate(Rect2(774,154,473,237 if inventory else 190),INK,GOLD,14)
-    label("提灯术" if lamp_menu else "随身补给",800,185,21,PAPER,display)
+    var count=rules.menu().size() if lamp_menu else 3
+    var bottom=225+37*count if lamp_menu and count>2 else 231+54*count
+    plate(Rect2(774,154,473,bottom-154),INK,GOLD,14)
+    label("战技与提灯术" if lamp_menu else "随身补给",800,185,21,PAPER,display)
     label("↑ ↓  选择      Esc  返回",1212,183,15,MUTE,font,2)
-    for j in (2 if lamp_menu else 3):
+    for j in (rules.menu().size() if lamp_menu else 3):
         var id=entry(j)
-        var r=OPTIONS[j]
+        var r=option(j)
         var y=r.get_center().y
         var n=0 if lamp_menu else (rules.meals if j==2 else rules.bag[rules.PROVISIONS[j]])
         var allow=rules.reason(id)==""
@@ -526,40 +535,52 @@ func provisions():
         var c=PAPER if allow else MUTE.darkened(.18)
         plate(r,Color("4e3a26") if chosen else Color("162631"),GOLD if chosen else Color("415258"),7)
         label(str(j+1),812,y+6,16,GOLD if chosen else MUTE,number,1)
-        if lamp_menu:skill_icon(id,Vector2(851,y),1.,SEA if j else Color("9dd9ff"))
+        if id in [rules.METEOR,rules.AURORA]:
+            var node_id=rules.Stars.METEOR if id==rules.METEOR else rules.Stars.AURORA
+            draw_texture_rect_region(STAR_ICONS,Rect2(835,y-16,32,32),Rect2(node_id*32,0,32,32))
+        elif lamp_menu:skill_icon(id,Vector2(851,y),.8,SEA if j else Color("9dd9ff"))
         elif j==2:draw_texture_rect_region(PINS,Rect2(829,y-22,44,44),Rect2(320,0,40,40))
         else:draw_texture_rect(FOOD[j],Rect2(830,y-21,42,42),false)
         label(rules.NAMES[id],890,y+7,19,c,display)
         if lamp_menu:
-            label("−%d MP"%rules.COST[id],1027,y+7,15,c,font,2)
-            label("减伤 68% 并反击" if j else "雷击 %d 段"%(2+rules.boost),1205,y+6,16,SEA if allow else c,font,2)
+            label("−%d MP"%rules.cost(id),1041,y+7,15,c,font,2)
+            var sub={7:"雷击",8:"守灯",10:"敲击",11:"火光雷"}[id]
+            label("减伤 68% 并反击" if id==rules.GUARD else "%s %d 段"%[sub,rules.count_hits(id,rules.boost)],1205,y+6,16,SEA if allow else c,font,2)
         else:
             label("× %d"%n,1030,y+7,18,c,number,2)
             label(["恢复 88 HP","恢复 24 MP","回满 HP  ·  增伤"][j],1204,y+6,16,(SEA if not j else Color("8bd6ff")) if allow else c,font,2)
     var issue=rules.reason(entry(selection))
     var note="进攻增伤 30%，持续两次进攻" if selection==2 else "确认使用后，敌人将行动"
     if lamp_menu:
-        if selection:
+        if entry(selection)==rules.GUARD:
             var response=rules.parry(rules.intent().damage)
             note="不消耗 BP    ·    承受 %d 点，反击 %d 点"%[response.damage,response.return_hit]
         else:
-            var n=rules.forecast(rules.THUNDER)
-            note="每点 BP 加一段    ·    预计 %d 伤害"%n.total
-    label(issue if issue else note,1009,328 if lamp_menu else 379,15,RED if issue else MUTE,font,1)
+            var n=rules.forecast(entry(selection))
+            note="预计 %d 段   ·   %d 直接伤害"%[n.hits,n.total]
+            if n.cracks:note+="   ·   破防"
+    label(issue if issue else note,1009,bottom-14,15,RED if issue else MUTE,font,1)
 
 func build_status():
-    if rules.level>=2:
+    if not rules.menu().is_empty():
         var lit=lamp_menu or hover_tool==3
         plate(LAMP_BUTTON,Color("354347") if lit else INK,SEA if lit else Color("658699"),9)
         skill_icon(7,Vector2(49,536),.82,Color("aae1ff"))
-        label("L   提灯术",73,544,18,PAPER)
-        label("7 引雷   8 守灯" if rules.level>=3 else "7 引雷",311,543,15,SEA,font,2)
+        label("L   战技",73,544,18,PAPER)
+        var numbers=[]
+        for action in rules.menu():
+            if action==rules.GUARD and rules.level<3:continue
+            numbers.append({7:"7 雷",8:"8 守",10:"9 陨",11:"0 星"}[action])
+        label("   ".join(numbers),311,543,15,SEA,font,2)
     var tags=[]
     for key in rules.kit:
         if key!="":tags.append(Ledger.GEAR[key][0])
     if rules.fed:tags.append("烤鱼 ×%d"%rules.fed)
+    if rules.burn>0:
+        plate(Rect2(28,128,127,32),INK,RED,6)
+        label("灼烧   %d 轮"%rules.burn,92,150,16,RED,font,1)
     if tags.size():
-        var y=490 if rules.level>=2 else 535
+        var y=490 if not rules.menu().is_empty() else 535
         plate(Rect2(25,y-17,311,35),Color("0b1923ea"),Color("736546"),6)
         label("  ·  ".join(tags),180,y+6,15,GOLD,font,1)
 
@@ -695,14 +716,14 @@ func _draw():
     if banner_alpha>0:
         var broken=banner=="BREAK"
         var side=broken and not rules.warm
-        var y=(345 if side else 436) if broken else 608
+        var y=(345 if side else 436) if broken else (608 if cinematic>=.5 else 430)
         var x=(264 if side else 916) if broken else 640
         var half=198 if side else 241
         var c=SEA if broken else GOLD
         plate(Rect2(x-half,y-47,half*2,103),Color(.015,.03,.065,.86*banner_alpha),Color(c,.82*banner_alpha),18)
         for s in [-1,1]: diamond(Vector2(x+s*(half-18),y+5),6,Color(c,banner_alpha))
         label(banner,x,y+9 if broken else y+15,48 if broken else 38,Color(c,banner_alpha),number if broken else display,1)
-        if broken:label("眩晕一回合    /    受到伤害 ×2",x,y+39,17,Color(PAPER,banner_alpha),font,1)
+        if broken:label("眩晕一回合    /    受到伤害 ×2.5" if rules.Stars.CRACK in rules.nodes else "眩晕一回合    /    受到伤害 ×2",x,y+39,17,Color(PAPER,banner_alpha),font,1)
     if outcome!="": results()
 
 

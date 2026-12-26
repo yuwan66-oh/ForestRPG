@@ -1,6 +1,7 @@
 extends RefCounted
 ## The ledger stores earned EXP, never redundant level / HP caps / point counters.
 ## A single transaction settles discoveries and combat before any autosave.
+const Stars=preload("res://scripts/growth/talents.gd")
 const CAP=20
 const ATTR=["hp","mp","power","magic","guard","speed"]
 const LABELS=["生命","魔力","物攻","法攻","防御","速度"]
@@ -13,6 +14,7 @@ const MATERIALS={
 const FAMILY={"acorn":"shell","bee":"honey","crab":"carapace","fox":"fur"}
 const AREA={"Main":"shell","ForestTrail":"core","Windward":"iron","Harbor":"carapace","Tidevault":"bell","Ridge":"fur"}
 const BOSS={"spirit":[94,"core"],"cleared":[350,"jade"],"moth":[450,"scale"],"owl":[560,"crown"]}
+var nodes:=[]
 var xp:=0
 var received:={}
 var stock:={}
@@ -38,15 +40,23 @@ static func meter(total:int)->Dictionary:
         "label":"MAX" if lv==CAP else "%d  /  %d"%[local,need]}
 
 func points()->int:
-    return rank-1
+    return rank-1-Stars.cost(nodes)
+
+func study(id:int)->bool:
+    if not Stars.ready_for(id,nodes) or Stars.fee(id)>points():return false
+    nodes.append(id)
+    return true
 
 func sheet()->Dictionary:
     var n=rank-1
-    return {"rank":n+1,"hp":220+16*n,"mp":60+3*n,"power":100+5*n,"magic":100+5*n,
-        "guard":10+3*n,"speed":10+2*n}
+    var attack=100+5*n
+    return {"rank":n+1,"hp":220+16*n+48*int(Stars.CLOAK in nodes),"mp":60+3*n,
+        "power":roundi(attack*1.12) if Stars.EDGE in nodes else attack,
+        "magic":roundi(attack*1.12) if Stars.FLAME in nodes else attack,
+        "guard":10+3*n+10*int(Stars.CLOAK in nodes),"speed":10+2*n,"nodes":nodes.duplicate()}
 
 func snapshot()->Dictionary:
-    return {"xp":xp,"wins":wins,"receipts":received.keys(),"stock":stock.duplicate()}
+    return {"xp":xp,"nodes":nodes.duplicate(),"wins":wins,"receipts":received.keys(),"stock":stock.duplicate()}
 
 static func number(src:Dictionary,key:String,cap:int)->int:
     return clampi(src[key],0,cap) if src.get(key) is int else 0
@@ -54,6 +64,7 @@ static func number(src:Dictionary,key:String,cap:int)->int:
 func restore(data:Dictionary):
     xp=number(data,"xp",threshold(CAP))
     wins=number(data,"wins",999999)
+    nodes=Stars.valid(data.get("nodes"),rank-1)
     received.clear()
     stock.clear()
     if data.get("receipts") is Array:
@@ -106,6 +117,7 @@ func hunt(key:String,area:String,items:Dictionary)->int:
 
 func grant(amount:int,items:Dictionary)->Dictionary:
     if amount<=0 and items.is_empty():return {}
+    if Stars.LUCK in nodes:amount=roundi(amount*1.2)
     var old=sheet()
     var start=xp
     xp=clampi(xp+maxi(0,amount),0,threshold(CAP))

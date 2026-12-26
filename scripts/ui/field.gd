@@ -31,6 +31,7 @@ var popup_icon:=""
 var age:=0.
 const PACK_LINK=Rect2(21,659,117,39)
 var pack
+var talents
 var fishing
 var desk
 const HEARTH=Rect2(1105,659,153,39)
@@ -119,6 +120,13 @@ func _ready():
     pack=load("res://scripts/ui/pack.gd").new()
     pack.name="Pack"
     add_child(pack)
+
+func open_talents():
+    if not talents:
+        talents=load("res://scripts/growth/constellation.gd").new()
+        talents.name="Talents"
+        add_child(talents)
+    talents.open()
 
 func open_desk(id):
     if not desk:
@@ -440,6 +448,10 @@ func _input(e):
         if not player.can_act():return
         if cam.scenic and click:return
         if pressed and e.keycode==KEY_SPACE:return
+        if (pressed and e.keycode==KEY_T) or (click and not cam.scenic and not show_chimes() and Rect2(22,21,271,52).has_point(e.position)):
+            get_viewport().set_input_as_handled()
+            open_talents()
+            return
         if (pressed and e.keycode in [KEY_B,KEY_J]) or (can_cook() and ((pressed and e.keycode==KEY_Q) or (click and HEARTH.has_point(e.position)))):
             var code=e.keycode if pressed else KEY_Q
             open_desk({KEY_B:"gear",KEY_J:"book",KEY_Q:"cook"}[code])

@@ -1,6 +1,9 @@
 extends RefCounted
 ## Turn rules have no rendering or input dependencies. Each accepted action
 ## owns its hits, a possible interruption, and exactly one enemy response.
+const Stars=preload("res://scripts/growth/talents.gd")
+const METEOR=10
+const AURORA=11
 const STAG_HP := 1560
 const SHIELD := 4
 const MAX_HP := 220
@@ -13,7 +16,7 @@ var tempo:=0
 var haste:=false
 const MAX_BP := 5
 const MAX_BOOST := 3
-const NAMES := ["普通攻击","提灯烈焰","圣辉祷言","森息治愈","暖麦面包","星露草","晨曦提灯 · 圣辉斩","引雷","守灯","炭火烤鱼"]
+const NAMES := ["普通攻击","提灯烈焰","圣辉祷言","森息治愈","暖麦面包","星露草","晨曦提灯 · 圣辉斩","引雷","守灯","炭火烤鱼","星陨连击","极光星爆"]
 const BREAD=4
 const DEW=5
 const DAWN=6
@@ -22,9 +25,9 @@ const GUARD=8
 const FEAST=9
 const DAWN_HITS=[50,50,50,50,50,86]
 const PROVISIONS=["bread","dew"]
-const ELEMENTS := ["敲击","火焰","光芒","治愈","","","","雷击","反击","料理"]
-const COST := [0,7,12,10,0,0,0,11,6,0]
-const POWER := [34,58,77,86,0,0,0,42,0,0]
+const ELEMENTS := ["敲击","火焰","光芒","治愈","","","","雷击","反击","料理","敲击","极光"]
+const COST := [0,7,12,10,0,0,0,11,6,0,14,18]
+const POWER := [34,58,77,86,0,0,0,42,0,0,35,61]
 const FIRST := ["枝角突袭","荆棘鞭笞","落叶风刃"]
 const HITS := [26,32,28]
 const WARM_HP := 264
@@ -72,6 +75,14 @@ var stage_step := 0
 var charging := false
 var stunned := false
 var breaks := 0
+var nodes:=[]
+var dice=RandomNumberGenerator.new()
+var echo_ready:=false
+var burn:=0
+var seared:=0
+var ember_used:=false
+var rekindled:=false
+var action_size:=0
 var skill := -1
 var pending := 0
 var spent := 0
@@ -91,6 +102,9 @@ func configure(trip:Dictionary):
     moon=trip.get("moon",false)
     resonant=clampi(int(trip.get("pairs",0)),0,4)
     attributes=trip.get("attributes",{}).duplicate(true)
+    nodes=attributes.get("nodes",[])
+    dice.seed=trip.get("roll_seed",0)
+    echo_ready=Stars.ECHO in nodes and dice.randf()<.35
     rank=attributes.get("rank",1)
     max_hp=attributes.get("hp",MAX_HP)
     max_mp=attributes.get("mp",MAX_MP)
@@ -150,8 +164,34 @@ func refund() -> void:
         bp+=boost
         boost=0
 
+func menu()->Array:
+    var list=[THUNDER,GUARD] if level>=2 else []
+    if Stars.METEOR in nodes:list.append(METEOR)
+    if Stars.AURORA in nodes:list.append(AURORA)
+    return list
+
+func cost(which:int)->int:
+    return maxi(0,COST[which]-(2 if Stars.LEAN in nodes else 0))
+
+func count_hits(which:int,charge:int)->int:
+    match which:
+        DAWN:return 6
+        THUNDER:return 2+charge
+        METEOR:return 4+charge
+        AURORA:return 3+charge
+        0:return 1+charge+int(echo_ready)
+        1,2:return 1+charge
+    return 1
+
+func element_at(which:int,step:int)->int:
+    if which==METEOR:return 0
+    if which==AURORA:return [1,2,7][step] if step<3 else 2
+    return 2 if which==DAWN else which
+
 func reason(which:int) -> String:
     if which < 0 or which >= NAMES.size(): return "无效指令"
+    if which==METEOR and Stars.METEOR not in nodes:return "在晨曦剑杖系点亮星陨连击"
+    if which==AURORA and Stars.AURORA not in nodes:return "在提灯秘术系点亮极光星爆"
     if which==DAWN:return "" if bp+boost==MAX_BP else "圣辉斩需要 5 BP，每回合回复 1 点"
     if which in [BREAD,DEW]:
         if bag[PROVISIONS[which-BREAD]]<=0:return "没有剩余的"+NAMES[which]
@@ -165,7 +205,7 @@ func reason(which:int) -> String:
     if which==FEAST:
         if not meals:return "没有烤鱼，去炉边按 Q 烹饪"
         if fed>0 and hp==max_hp:return "体力已满，烤鱼的效果还在"
-    if mp<COST[which]: return "MP 不足，普通攻击可回复 3 MP"
+    if mp<cost(which): return "MP 不足，普通攻击可回复 3 MP"
     if which==3 and hp==max_hp: return "体力已满"
     return ""
 
@@ -179,7 +219,8 @@ func begin(which:int) -> bool:
     guarding=which==GUARD
     reflected=0
     regrew=0
-    pending=1 if which==3 else 1+spent+int(which==THUNDER)
+    action_size=count_hits(which,spent)
+    pending=action_size
     if which==FEAST:meals-=1
     action_damage=0
     action_healing=0
@@ -190,7 +231,7 @@ func begin(which:int) -> bool:
     if which in [BREAD,DEW]:
         bag[PROVISIONS[which-BREAD]]-=1
         return true
-    mp-=COST[which]
+    mp-=cost(which)
     if which==0: mp=mini(max_mp,mp+3)
     return true
 
@@ -204,8 +245,11 @@ func hit_power(which:int,step:int,serial:int)->int:
     var base=DAWN_HITS[step] if which==DAWN else POWER[which]
     if moon and which==DAWN and step==5:base+=60
     var k=1.3 if fed>0 else 1.
-    k*=attributes.get("power" if which in [0,DAWN] else "magic",100)*.01
-    if which==1 and "cinder" in kit:k*=1.3
+    var element=element_at(which,step)
+    k*=attributes.get("power" if which in [0,DAWN,METEOR] else "magic",100)*.01
+    if element==1 and "cinder" in kit:k*=1.3
+    if element in [1,2,7] and which!=DAWN and Stars.PRISM in nodes:k*=1.16
+    if step>=1 and Stars.COMBO in nodes:k*=1.15
     if serial%3==0 and "amber" in kit:k*=1.45
     return roundi(adjusted_power(base)*k)
 
@@ -218,14 +262,28 @@ func chime()->int:
 func on_pitch(element:int)->bool:
     return owl and charging and chime()==element
 
+# The forecast and the resolution share the per-hit shield calculation.
+func segment(which:int,i:int,serial:int,ward:int,can_chime:bool)->Dictionary:
+    var element=element_at(which,i)
+    var weak=element in weaknesses
+    var matched=can_chime and on_pitch(element)
+    var chip=1+int(matched) if weak else int(which==METEOR and i==0)
+    var cracks=ward>0 and chip>=ward
+    var power=hit_power(which,i,serial)
+    if ward==0:power=roundi(power*(2.5 if Stars.CRACK in nodes else 2.))
+    if cracks and Stars.BRIGHT in nodes:power=roundi(power*1.6)
+    return {"chip":chip,"damage":power,"element":element,"matched":matched,"weak":weak}
+
 func forecast(which:int)->Dictionary:
-    var n=6 if which==DAWN else 1+boost+int(which==THUNDER)
+    var n=count_hits(which,boost)
     var armor_left=shield
     var total=0
+    var chime_open=true
     for i in n:
-        total+=hit_power(which,i,bites+i+1)*(1 if armor_left>0 else 2)
-        var element=2 if which==DAWN else which
-        if element in weaknesses:armor_left=maxi(0,armor_left-1-int(i==0 and on_pitch(element)))
+        var slice=segment(which,i,bites+i+1,armor_left,chime_open)
+        total+=slice.damage
+        armor_left=maxi(0,armor_left-slice.chip)
+        if slice.matched:chime_open=false
         if total>=stag_hp:
             n=i+1
             break
@@ -233,6 +291,7 @@ func forecast(which:int)->Dictionary:
 
 func check_health():
     if stag_hp<=0:
+        burn=0
         state="victory"
         pending=0
         phase_intro_pending=false
@@ -261,8 +320,13 @@ func strike() -> Dictionary:
         hp+=action_healing
         hit.heal=action_healing
     else:
-        var element=2 if skill==DAWN else skill
-        hit.echo=on_pitch(element)
+        var step=action_size-pending-1
+        var slice=segment(skill,step,bites+1,shield,true)
+        var element=slice.element
+        hit.element=element
+        hit.chip=slice.chip
+        if element==1 and Stars.SOLAR in nodes:burn=2
+        hit.echo=slice.matched
         if hit.echo:
             quiet=true
             charging=false
@@ -277,14 +341,15 @@ func strike() -> Dictionary:
         # (including the rest of the same combo) exploit the open shield.
         hit.double=shield==0
         bites+=1
-        var power=hit_power(skill,DAWN_HITS.size()-pending-1,bites)
+        var power=slice.damage
         hit.critical=(skill==DAWN and pending==0) or ("amber" in kit and bites%3==0)
-        hit.damage=mini(stag_hp,power*(2 if hit.double else 1))
+        hit.damage=mini(stag_hp,power)
         stag_hp-=hit.damage
         action_damage+=hit.damage
-        if shield>0 and hit.weak:
-            shield=maxi(0,shield-1-int(hit.echo))
+        if shield>0 and hit.chip>0:
+            shield=maxi(0,shield-hit.chip)
             if shield==0:
+                if Stars.BRIGHT in nodes:bp=mini(MAX_BP,bp+1)
                 if owl:
                     beats=0
                     quiet=false
@@ -355,6 +420,8 @@ func restore_shield() -> bool:
 func respond() -> Dictionary:
     if state!="response": return {}
     var attack = intent()
+    seared=0
+    rekindled=false
     if owl and not stunned:
         if attack.kind in ["mute","burst"]:
             quiet=false
@@ -369,6 +436,10 @@ func respond() -> Dictionary:
         charging=attack.kind=="charge"
         if phase==2: stage_step+=1
         hp=maxi(0,hp-attack.damage)
+        if hp==0 and Stars.EMBER in nodes and not ember_used:
+            hp=ceili(max_hp*.25)
+            ember_used=true
+            rekindled=true
         if hp>0:
             if "moss" in kit:
                 regrew=mini(8,max_hp-hp)
@@ -379,12 +450,18 @@ func respond() -> Dictionary:
     guarding=false
     completed_turns+=1
     state="defeat" if hp==0 else "recover"
-    if reflected:check_health()
+    if hp>0 and burn>0 and stag_hp>0:
+        burn-=1
+        seared=mini(stag_hp,roundi(attributes.get("magic",100)*.22))
+        stag_hp-=seared
+    if reflected or seared:check_health()
     return attack
 
 func next_turn() -> bool:
     if state!="recover": return false
     turn+=1
+    echo_ready=Stars.ECHO in nodes and dice.randf()<.35
+    if Stars.SPRING in nodes:mp=mini(max_mp,mp+5)
     bp=mini(MAX_BP,bp+1)
     tempo=mini(100,tempo+maxi(0,attributes.get("speed",10)-10))
     haste=tempo>=100 and bp<MAX_BP

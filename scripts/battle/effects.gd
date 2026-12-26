@@ -291,3 +291,13 @@ func ward(at:Vector3):
         t.tween_property(k,"scale",Vector3.ONE*(.8+i*.24),.37).set_delay(i*.062)
         t.tween_property(k,"transparency",.98,.69).set_delay(.92)
         t.chain().tween_callback(k.queue_free)
+
+func meteor(center:Vector3,index:int):
+    for i in 3:
+        var at=center+Vector3((i-1)*.36,.35,.34)
+        var ray=jewel(crystal,at,Color("ffb859") if i!=1 else Color("ffedbb"),1.85)
+        ray.rotation.z=(.81 if index%2 else -.81)+.18*(i-1)
+        ray.scale=Vector3(.094,2.35 if i==1 else 1.68,.09)
+        var t=ray.create_tween()
+        t.tween_property(ray,"scale",Vector3.ONE*.001,.25)
+        t.tween_callback(ray.queue_free)

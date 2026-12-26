@@ -281,7 +281,8 @@ func _physics_process(delta:float):
         if direction.dot(washback)>.72:direction=Vector2.ZERO
         else:protection=0.
     running=Input.is_action_pressed("sprint") and not direction.is_zero_approx()
-    var pace=RUN if running else speed
+    var breeze=Journey.Growth.Stars.BREEZE in Journey.hero.nodes
+    var pace=RUN*(1.12 if breeze else 1.) if running else speed
     var horizontal=direction*pace
     if ground_kind=="ice" and is_on_floor():
         # Retain momentum when the stick is released. Turning or braking
@@ -296,7 +297,7 @@ func _physics_process(delta:float):
     var jumping=buffered>0 and grace>0 and not lock_jump
     if jumping:
         launches+=1
-        velocity.y=TAKEOFF*(sqrt(1.12) if Journey.kit.wears("boots") else 1.)
+        velocity.y=TAKEOFF*(sqrt(1.12) if Journey.kit.wears("boots") else 1.)*(sqrt(1.08) if breeze else 1.)
         grace=0.
         buffered=0.
         jump_age=0.

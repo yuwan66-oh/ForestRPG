@@ -46,6 +46,7 @@ def mirror():
     QA.mkdir(parents=True, exist_ok=True)
     if QA.resolve() != QA or QA == ROOT:
         raise RuntimeError('Use a separate test directory')
+    changed_assets = False
     files = [ROOT/'project.godot', ROOT/'main.tscn', ROOT/'checks/.gdignore']
     files.extend((ROOT/'checks').glob('*.gd'))
     for folder in ['assets', 'scripts', 'scenes']:
@@ -61,9 +62,12 @@ def mirror():
             # re-marking the same embedded GLB texture for concurrent import.
             if target.read_bytes().rstrip() == src.read_bytes().rstrip():
                 continue
+        if src.relative_to(ROOT).parts[0] == 'assets':
+            changed_assets = True
         shutil.copy2(src, target)
     for name in ('journey', 'stag', 'arena', 'seven', 'eight'):
         (QA/'checks'/name).mkdir(parents=True, exist_ok=True)
+    return changed_assets
 
 
 def env():
@@ -154,8 +158,8 @@ def main():
     dest = RESULTS/args.label
     dest.mkdir(exist_ok=True, parents=True)
     protect()
-    mirror()
-    if args.prepare or args.assets or not (QA/'.godot/uid_cache.bin').exists():
+    changed_assets = mirror()
+    if args.prepare or args.assets or changed_assets or not (QA/'.godot/uid_cache.bin').exists():
         invoke('import', ['--headless', '--import'], dest, False)
     if args.assets:
         accept_imports()

@@ -236,11 +236,13 @@ func ring_bells():
         strike(id)
 
 func refresh():
-    radius=9.4 if Journey.kit.wears("prism") else 7.4
-    interval=INTERVAL-(.8 if Journey.kit.wears("prism") else 0.)-(.6 if Journey.kit.light==4 else 0.)
+    var talent=Journey.Growth.Stars.RADIUS in Journey.hero.nodes
+    radius=(9.4 if Journey.kit.wears("prism") else 7.4)+(2. if talent else 0.)
+    interval=INTERVAL-(.8 if Journey.kit.wears("prism") else 0.)-(.6 if Journey.kit.light==4 else 0.)-(.6 if talent else 0.)
     cooldown=minf(interval,cooldown)
 
 func activate():
+    refresh()
     if cooldown>0 or f.mode!="free" or actor.recovering or Travel.busy or not actor.is_physics_processing():return
     cooldown=interval
     age=0.

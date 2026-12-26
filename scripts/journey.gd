@@ -106,6 +106,10 @@ func title():
     if has("cleared"):return "古树的朋友"
     return "提灯旅人"
 
+func clamp_vitals():
+    hp=clampi(hp,1,HP)
+    mp=clampi(mp,0,MP)
+
 func rest():
     hp=HP
     mp=MP
@@ -171,7 +175,11 @@ func settle_growth(key:="",gold:=0,stars:=0):
     var items={}
     var book=load("res://scripts/overland/survey.gd")
     var amount=hero.discover(book,flags,opened,best_laps,kit,items)
-    if key!="":amount+=hero.hunt(key,wild_region,items)
+    if key!="":
+        amount+=hero.hunt(key,wild_region,items)
+        if Growth.Stars.LUCK in hero.nodes:gold=roundi(gold*1.25)
+        if Growth.Stars.FIND in hero.nodes and randf()<.40:
+            Growth.drop(items,Growth.FAMILY[key] if key in Growth.FAMILY else Growth.BOSS[key][1])
     var award=hero.grant(amount,items)
     if award.is_empty():return
     if award.levels>0:rest()
@@ -206,7 +214,7 @@ func begin_battle():
     result={}
     if not retrying or battle_start.is_empty():
         var book=load("res://scripts/overland/survey.gd")
-        battle_start={"attributes":hero.sheet(),"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+        battle_start={"attributes":hero.sheet(),"roll_seed":randi(),"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         won_before=false
