@@ -1,0 +1,170 @@
+"""Isolated Godot integration tests. python checks/seven.py smoke --suite --display title"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT.parent / 'ForestRPG-7-work'
+QA = WORK / ('clean' if os.getenv('SEVEN_CLEAN') == '1' else 'live')
+RESULTS = ROOT / 'checks/seven'
+GODOT = Path(os.getenv('GODOT_CONSOLE', r'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'))
+SUITE = 'title frontier routes through battle_rules advanced_rules matte'.split()
+BAD = re.compile(r'ERROR:|SCRIPT ERROR|WARNING:|FAILED|leaked at exit|FATAL:')
+NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+
+
+def digest(file):
+    with file.open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def protect():
+    WORK.mkdir(parents=True, exist_ok=True)
+    baseline = WORK / 'originals.json'
+    raw = {p.relative_to(ROOT).as_posix(): digest(p)
+           for p in (ROOT/'assets/raw').rglob('*') if p.is_file()}
+    if not baseline.exists():
+        baseline.write_text(json.dumps(raw, indent=2), 'utf8')
+    if raw != json.loads(baseline.read_text('utf8')):
+        raise RuntimeError('Original artwork changed. Check assets/raw')
+    print('Protected originals', len(raw), flush=True)
+
+
+def mirror():
+    QA.mkdir(parents=True, exist_ok=True)
+    if QA.resolve() != QA or QA == ROOT:
+        raise RuntimeError('Use a separate test directory')
+    files = [ROOT/'project.godot', ROOT/'main.tscn', ROOT/'checks/.gdignore']
+    files.extend((ROOT/'checks').glob('*.gd'))
+    for folder in ['assets', 'scripts', 'scenes']:
+        files.extend(p for p in (ROOT/folder).rglob('*') if p.is_file())
+    for src in files:
+        target = QA/src.relative_to(ROOT)
+        target.parent.mkdir(exist_ok=True, parents=True)
+        if target.exists() and (target.stat().st_size, target.stat().st_mtime_ns) == (
+                src.stat().st_size, src.stat().st_mtime_ns):
+            continue
+        shutil.copy2(src, target)
+    for name in ('journey', 'stag', 'arena', 'seven'):
+        (QA/'checks'/name).mkdir(parents=True, exist_ok=True)
+
+
+def env():
+    home = WORK/'userdata'
+    home.mkdir(parents=True, exist_ok=True)
+    return dict(os.environ, APPDATA=str(home), LOCALAPPDATA=str(home))
+
+
+def invoke(name, args, dest, require=True, cwd=QA, timeout=450):
+    start = time.monotonic()
+    log = dest / (name+'.log')
+    print('>', name, flush=True)
+    with log.open('wb') as handle:
+        result = subprocess.run([str(GODOT), '--path', str(cwd), *args],
+                                env=env(), cwd=cwd, stdout=handle, stderr=subprocess.STDOUT,
+                                timeout=timeout, creationflags=NO_WINDOW)
+    text = log.read_text('utf8', errors='replace').replace('\r', '')
+    bad = BAD.search(text)
+    passed = re.search(r' PASS\b|tests=[1-9]\d* failures=0\b', text)
+    print(name, round(time.monotonic()-start, 2), 's',
+          text.strip().splitlines()[-1][:130] if text.strip() else result.returncode, flush=True)
+    if result.returncode or bad or (require and not passed):
+        print(text[max(0, bad.start()-160):bad.start()+1300] if bad else text[-1300:])
+        raise RuntimeError(name+' failed, see '+str(log))
+    return text
+
+
+def accept_imports():
+    """Collect only generated v7 sidecars, extracted GLB textures and new script UIDs."""
+    for folder in ['assets', 'scripts']:
+        for src in (QA/folder).rglob('*'):
+            if not src.is_file():
+                continue
+            target = ROOT/src.relative_to(QA)
+            if src.suffix == '.uid' and target.with_suffix('').exists() and not target.exists():
+                shutil.copy2(src, target)
+            if folder != 'assets' or 'raw' in src.parts:
+                continue
+            if not (src.name.startswith('seven_') or 'seven' in src.parts):
+                continue
+            if src.suffix == '.png' and not target.exists() and folder == 'assets' and 'models' in src.parts:
+                shutil.copy2(src, target)
+            if src.suffix != '.import' or not target.with_suffix('').exists():
+                continue
+            pairs = {'.png': {'compress/mode':'0', 'mipmaps/generate':'false',
+                              'detect_3d/compress_to':'0'},
+                     '.glb': {'import_script/path':'"res://scripts/cottage_import.gd"',
+                              'meshes/generate_lods':'false'},
+                     '.ogg': {'loop':'true'}}.get(src.with_suffix('').suffix, {})
+            current = src.read_text('utf8')
+            for key, value in pairs.items():
+                current, count = re.subn('^'+re.escape(key)+'=.*$', key+'='+value, current, flags=re.M)
+                if count != 1:
+                    raise ValueError((src, key))
+            if not target.exists() or target.read_text('utf8') != current:
+                target.write_text(current, 'utf8', newline='\n')
+
+
+def scan():
+    total = 0
+    for f in (ROOT/'assets').rglob('*.png.import'):
+        cfg = f.read_text('utf8')
+        if 'compress/mode=0' not in cfg or 'mipmaps/generate=false' not in cfg:
+            raise RuntimeError(str(f))
+        total += 1
+    print('Lossless textures without mipmaps', total)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('label')
+    parser.add_argument('--prepare', action='store_true')
+    parser.add_argument('--assets', action='store_true', help='Collect new import files from test project')
+    parser.add_argument('--suite', action='store_true')
+    parser.add_argument('--headless', nargs='*', default=[])
+    parser.add_argument('--display', nargs='*', default=[])
+    parser.add_argument('--real-time', action='store_true')
+    parser.add_argument('--opts', nargs='*', default=[])
+    args = parser.parse_args()
+    if not re.fullmatch(r'[\w-]+', args.label):
+        parser.error('Use a short test label')
+    dest = RESULTS/args.label
+    dest.mkdir(exist_ok=True, parents=True)
+    protect()
+    mirror()
+    if args.prepare or args.assets or not (QA/'.godot/uid_cache.bin').exists():
+        invoke('import', ['--headless', '--import'], dest, False)
+    if args.assets:
+        accept_imports()
+        mirror()
+        invoke('locked', ['--headless', '--import'], dest, False)
+        accept_imports()
+    checks = list(dict.fromkeys((SUITE if args.suite else []) + args.headless))
+    for displayed, cases in [(False, checks), (True, args.display)]:
+        for test in cases:
+            options = [] if displayed else ['--headless']
+            if not args.real_time:
+                options += ['--fixed-fps', '60']
+            options += ['--script', 'res://checks/'+test+'.gd']
+            if args.opts:
+                options += ['--'] + args.opts
+            label = test + ('_render' if displayed else '')
+            begin = time.time()
+            try:
+                invoke(label, options, dest)
+            finally:
+                for path in (QA/'checks').rglob('*'):
+                    if path.is_file() and path.suffix in ('.png', '.json', '.csv') and path.stat().st_mtime >= begin-.1:
+                        shutil.copy2(path, dest/path.name)
+    scan()
+    print('SUITE PASS', args.label, flush=True)
+
+
+if __name__ == '__main__':
+    main()
