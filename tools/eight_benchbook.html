@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>六境帧率手记 · 提灯旅人</title>
+<style>
+:root{--bg:#0a141a;--card:#101f26;--panel:#142932;--line:#2a3d43;--paper:#fcf4da;--grey:#adbec3;--gold:#f0c37d;--foam:#78d6c0;--rust:#ff9085}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 70% 20%,#1528305c,transparent 80%),var(--bg);
+font:15px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--gold);text-underline-offset:4px}
+button,select{font:inherit;color:inherit;cursor:pointer;outline-offset:3px}
+button{background:none;border:0;padding:0}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+img{image-rendering:pixelated;display:block}
+.wrap{max-width:1376px;width:94%;margin:auto}
+header{border-bottom:1px solid #cba06142}
+nav,header .wrap,.row,.head,.filters,.summary,footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header .wrap{height:68px}
+.brand{display:flex;align-items:center;gap:13px;white-space:nowrap}
+.brand img{height:56px;width:56px;margin-left:-8px}
+.brand b,.serif,h1,h2,h3{font-family:"Noto Serif SC","Songti SC",SimSun,serif}
+.brand b{font-size:20px;letter-spacing:.1em}
+.brand span{color:var(--gold);border-left:1px solid #5a5446;padding-left:14px}
+nav a{font-size:14px;text-decoration:none;color:var(--grey)}nav a:hover{color:var(--gold)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,2.3vw,36px);letter-spacing:.07em}
+h2{font-size:23px;letter-spacing:.045em;line-height:1.3}
+.head{align-items:end;margin-top:23px;margin-bottom:20px}
+.eyebrow{font-size:12px;color:var(--gold);letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px}
+.sub{font-size:13px;color:var(--grey);margin-top:4px}
+label{color:var(--grey);font-size:13px}
+select{background:#132830;border:1px solid #8f7953;color:var(--paper);padding:8px 11px;font-size:15px;border-radius:4px;margin-left:9px;max-width:100%}
+.summary{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;border-block:1px solid #425257;margin-bottom:18px;gap:0;background:#14283077}
+.summary>div{padding:12px 20px;display:flex;align-items:baseline;gap:10px}
+.summary>div+div{border-left:1px solid var(--line)}
+.summary small{font-size:14px;color:var(--grey);white-space:nowrap}
+.summary b{font:bold 26px Cambria,Georgia,serif;white-space:nowrap}
+.summary em{font-size:12px;color:var(--grey);font-style:normal}
+.warm, .high b{color:var(--gold)}.cool,.normal b{color:var(--foam)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(470px,.91fr);gap:clamp(18px,2.2vw,35px);align-items:start}
+#scene{width:100%;background:#142830;aspect-ratio:16/9;object-fit:contain}
+#original{display:block;border:1px solid #987948;outline-offset:2px;position:relative;box-shadow:0 9px 44px #0111178c}
+#original:before,#original:after{position:absolute;content:"";width:9px;height:9px;border-color:var(--gold);border-style:solid}
+#original:before{left:-2px;top:-2px;border-width:2px 0 0 2px}
+#original:after{right:-2px;bottom:-2px;border-width:0 2px 2px 0}
+.filters{gap:12px;margin-bottom:13px;min-height:37px}
+#switch{display:flex;font-size:13px;border:1px solid #536063;border-radius:4px;flex-shrink:0;isolation:isolate}
+#switch button{min-width:60px;padding:6px 10px;color:var(--grey);border-radius:2px}
+#switch button[aria-pressed=true]{background:var(--gold);color:#171e20;font-weight:bold}
+#switch #mode1[aria-pressed=true]{background:var(--foam)}
+.info{margin-top:11px}
+#quality,#state{font-weight:bold}.ok{color:var(--foam)}.fail{color:var(--rust)}
+#speed{display:flex;gap:10px;align-items:baseline}#fps{font:700 31px Cambria,Georgia,serif}
+.unit{font-size:13px;color:var(--grey)}
+#raw,.source{font-size:13px}
+#raw:hover{text-decoration:underline;text-underline-offset:4px}
+dl,.tap{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 8px;padding:11px 0;border-block:1px solid var(--line)}
+dl>div,.tap>div{padding-left:18px;border-left:1px solid var(--line)}
+dl>div:first-child,.tap>div:first-child{padding-left:0;border:0}
+dt{color:var(--grey);font-size:13px}dd{margin:0;font-size:18px;padding-top:3px}
+.tap{grid-template-columns:repeat(6,1fr)}.tap strong{display:block;font-size:18px;font-weight:500}
+.tap span{color:var(--grey);font-size:13px}
+aside{min-width:0}
+aside .filters{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:0}
+aside .filters h2{font-size:19px}
+.sort{font-size:13px;color:var(--gold);padding:4px 6px;display:flex;gap:6px;align-items:center}
+.sort::after{content:"⇅";font-size:17px}
+.legend,.place{width:100%;text-align:left;display:grid;grid-template-columns:minmax(166px,1.6fr) 1fr 60px 60px;align-items:center;gap:9px}
+.legend{padding:10px 16px 9px 12px;font-size:12px;color:var(--grey);border-bottom:1px solid var(--line)}
+.legend b{text-align:right;font-weight:400}
+#places{overflow:auto;scrollbar-gutter:stable;max-height:clamp(440px,62vh,751px);scrollbar-color:#6f817d #192b30;scrollbar-width:thin;overscroll-behavior:contain}
+.place{padding:11px 10px 11px 12px;min-height:48px;border-bottom:1px solid var(--line);font-size:14px}
+.place:hover{background:#243e44}
+.place[aria-current=true]{background:#273d3e;box-shadow:inset 3px 0 var(--gold);color:var(--paper)}
+.place:focus-visible{outline-offset:-3px}
+.site{display:flex;gap:8px;align-items:center;line-height:1.45}
+.site i{font:12px Consolas,monospace;color:#9dafb5;flex-shrink:0}
+.place[aria-current=true] .site i{color:var(--gold)}
+.bars{display:grid;gap:4px}
+.bars b{display:block;background:#233a40}
+.bars i{display:block;height:5px}
+.num{font:15px Consolas,monospace;text-align:right;white-space:nowrap}
+.num.fail{text-decoration:underline dotted var(--rust);text-underline-offset:4px}
+#method{border-top:1px solid #4a5858;line-height:1.8;padding-top:16px;margin-top:22px;color:var(--grey);font-size:14px}
+footer{padding:22px 0;color:var(--grey);font-size:13px}footer a{text-decoration:none}
+@media(min-width:921px) and (max-height:800px){
+header .wrap{height:51px}.brand img{height:45px;width:45px}.brand b{font-size:18px}.head{align-items:center;margin:10px 0}
+.eyebrow{display:none}h1{font-size:25px;line-height:1.35}.sub{margin-top:2px}
+.summary{margin-bottom:12px}.summary>div{padding-block:8px}.filters{margin-bottom:8px}.info{margin-top:5px}
+dl,.tap{margin-top:4px;margin-bottom:6px;padding-block:7px}#places{max-height:calc(100vh - 281px)}}
+@media(max-width:1110px){.summary>div{padding:11px 9px;gap:7px}.summary b{font-size:23px}.summary small{font-size:13px}
+main{grid-template-columns:minmax(0,1fr) minmax(412px,.96fr)}.place{font-size:13px}
+.legend,.place{grid-template-columns:minmax(155px,1.6fr) 1fr 50px 50px;gap:6px}
+.num{font-size:14px}h2{font-size:20px}dl>div,.tap>div{padding-left:10px}.summary em{display:none}}
+@media(max-width:920px){.wrap{width:92%;max-width:766px}main{display:block}aside{margin-top:24px}.brand span{display:none}
+.head{align-items:flex-start}.summary>div{display:block}.summary b{display:block;margin-top:4px;font-size:24px}
+.legend,.place{grid-template-columns:minmax(160px,1.3fr) 1fr 58px 58px}.site{font-size:14px}.filters{margin-bottom:10px}
+#places{max-height:375px}h2{font-size:21px}.sort{padding-inline:0}}
+@media(max-width:680px){header .wrap{height:56px}.brand img{width:44px;height:44px;margin-left:-6px}.brand{gap:6px}.brand b{font-size:17px}
+nav a:first-child{display:none}nav{gap:12px}nav a{font-size:12px}.head{display:block;margin-block:14px 16px}
+label{display:block;margin-top:10px}select{font-size:14px;padding:6px 4px;margin-left:4px;max-width:78%}
+.summary>div{padding:9px 6px}.summary small{font-size:12px}.summary b{font-size:21px}
+.summary{grid-template-columns:repeat(4,1fr)}.summary>div:first-child{padding-left:2px}
+.filters{gap:5px}#switch button{min-width:46px;padding:5px 6px}
+h2{font-size:clamp(16px,4.3vw,20px);letter-spacing:0}.sub,.unit,#raw,.source{font-size:12px}
+.num{font-size:13px}.legend,.place{grid-template-columns:1fr 48px 48px;gap:5px;padding-inline:6px}
+.site{font-size:13px}.bars,.legend>span:nth-child(2){display:none}
+dl>div,.tap>div{padding-left:6px}dd,.tap strong{font-size:16px}dt,.tap span{font-size:11px}#speed{gap:6px}#fps{font-size:25px}
+#state{font-size:13px}.row{gap:6px}footer{flex-wrap:wrap;gap:9px}#method{font-size:13px}.eyebrow{font-size:11px}}
+@media(max-width:370px){nav a:nth-child(2){display:none}.summary small{font-size:11px}.summary b{font-size:19px}.site i{display:none}
+.tap>div{padding-left:4px}.tap span{font-size:10px}.tap strong{font-size:15px}.filters h2{font-size:16px}#raw{font-size:11px}}
+</style>
+<header><div class="wrap">
+ <div class="brand"><img src="../../assets/characters/hero/walk_S_01.png" alt=""><b>提灯旅人</b><span>第八章　星穹与炉火</span></div>
+ <nav><a href="planner.html" id="planner">配装试算</a><a href="showcase.html" id="gallery">离线展映</a><a href="../../PLAY.md">游玩指南 ↗</a></nav>
+</div></header>
+<div class="wrap">
+<div class="head">
+ <div><div class="eyebrow">旅途记录　 /　 08</div><h1>六境帧率手记</h1><p id="device" class="sub"></p></div>
+ <label for="series">测量轮次<select id="series"></select></label>
+</div>
+<div class="summary">
+ <div class="high"><small>精细均值</small><b id="high"></b><em>FPS</em></div>
+ <div class="normal"><small>标准均值</small><b id="normal"></b><em>FPS</em></div>
+ <div><small id="lowestLabel">最低站点</small><b id="lowest"></b><em>FPS</em></div>
+ <div><small>达标样本</small><b id="total"></b></div>
+</div>
+<main>
+ <article aria-live="polite">
+  <div class="filters"><h2 id="where"></h2><div id="switch"><button id="mode0">精细</button><button id="mode1">标准</button></div></div>
+  <a id="original" target="_blank" rel="noopener"><img id="scene" width="1280" style="height:auto" alt=""></a>
+  <div class="row info">
+   <div id="speed"><b id="quality"></b><strong id="fps"></strong><span class="unit">FPS</span><span id="state"></span></div>
+   <button id="raw" class="warm">查看原图 ↗</button>
+  </div>
+  <div id="detail"></div>
+  <p class="sub" id="notice"></p>
+ </article>
+ <aside>
+  <div class="filters"><h2>各站平均帧率</h2><button id="sort" class="sort"></button></div>
+  <div class="legend"><span>选地点看画面　↑ ↓</span><span>FPS</span><b class="warm">精细</b><b class="cool">标准</b></div>
+  <div id="places"></div>
+  <div class="row sub"><span id="count"></span><span>红色下划线表示未达标</span></div>
+ </aside>
+</main>
+<p id="method"></p>
+<footer><span>实机数据仅代表本机和所选轮次。</span><a id="json" href="#">打开本轮原始数据 ↗</a></footer>
+</div>
+<script>
+'use strict';
+const library=@@DATA@@;
+const $=id=>document.getElementById(id), set=(id,str)=>{$(id).textContent=str};
+const labels=['精细','标准'], colors=['warm','cool'];
+let current, selected, mode=0, sort=false;
+const pairMin=r=>Math.min(...r.samples.map(a=>a.fps));
+const faultMin=r=>Math.min(...r.samples.map(a=>a.ok?Infinity:a.fps));
+function pick(i) {
+ mode=i;
+ const hit=selected.samples[mode];
+ set('where',selected.title);
+ set('quality',labels[i]);
+ $('quality').className=colors[i];
+ set('fps',hit.fps.toFixed(2));
+ set('state',hit.ok?'通过':'未达标');
+ $('state').className=hit.ok?'ok':'fail';
+ $('scene').src=hit.picture;
+ $('original').href=hit.picture;
+ $('scene').alt=selected.title+'，'+labels[i]+'画质实机图';
+ for(let k=0;k<2;k++)$('mode'+k).setAttribute('aria-pressed',String(i===k));
+ for(const item of $('places').children)item.setAttribute('aria-current',String(item.dataset.site===selected.site));
+ if(current.still){
+   $('detail').innerHTML='<div class="seconds tap">'+hit.seconds.map((v,j)=>'<div><span>第 '+(j+1)+' 秒</span><strong>'+v+'</strong></div>').join('')+'</div>';
+   set('notice','每秒读取一次独立版帧率。上图取自预热阶段。');
+ }else{
+   const items=[['P95 毫秒',hit.p95.toFixed(3),'p95'],['P99 毫秒',hit.p99.toFixed(3),'p99'],['最长毫秒',hit.max_ms.toFixed(3),'longest'],['超过 50 ms',hit.over50+' 帧','slow']];
+   $('detail').innerHTML='<dl>'+items.map(([title,val,id])=>'<div><dt>'+title+'</dt><dd id="'+id+'">'+val+'</dd></div>').join('')+'</dl>';
+   set('notice','本次采样 '+(hit.ms/1000).toFixed(3)+' 秒，共 '+hit.frames+' 帧。上图取自测量结束后。');
+ }
+}
+function list(follow) {
+ const root=$('places');
+ root.replaceChildren();
+ const all=current.points.slice();
+ const max=Math.max(...all.flatMap(v=>v.samples.map(s=>s.fps)));
+ if(sort)all.sort((a,b)=>pairMin(a)-pairMin(b));
+ set('sort',sort?'恢复行程顺序':'较慢站点优先');
+ for(const v of all) {
+  const b=document.createElement('button');
+  b.className='place';
+  b.dataset.site=v.site;
+  b.setAttribute('aria-current',String(v===selected));
+  const bars=v.samples.map((a,j)=>'<b><i style="background:var(--'+(j?'foam':'gold')+');width:'+(a.fps*100/max)+'%"></i></b>').join('');
+  const ordinal=current.points.indexOf(v)+1;
+  const nums=v.samples.map((a,j)=>'<span class="num '+(a.ok?colors[j]:'fail')+'">'+a.fps.toFixed(2)+'</span>').join('');
+  b.innerHTML='<span class="site"><i>'+String(ordinal).padStart(2,'0')+'</i>'+v.title+'</span><span class="bars">'+bars+'</span>'+nums;
+  b.onclick=()=>{
+   selected=v;
+   pick(mode);
+   if(matchMedia('(max-width: 920px)').matches)document.querySelector('article').scrollIntoView({block:'start'});
+  };
+  root.append(b);
+ }
+ root.scrollTop=0;
+ if(follow){
+    const active=root.querySelector('[aria-current=true]');
+    const at=Array.from(root.children).indexOf(active);
+    const start=root.children[Math.max(0,at-Math.floor(root.clientHeight/(2*active.offsetHeight)))];
+    root.scrollTop=start.offsetTop-root.firstElementChild.offsetTop;
+ }
+}
+function show(i) {
+ current=library[i];
+ sort=false;
+ const points=current.points;
+ const samples=points.flatMap(x=>x.samples);
+ const fault=points.find(x=>x.samples.some(y=>!y.ok));
+ selected=fault?points.reduce((a,b)=>faultMin(a)<=faultMin(b)?a:b):points.find(x=>x.site==='foundry')||points[0];
+ set('high',current.averages[0].toFixed(2));
+ set('normal',current.averages[1].toFixed(2));
+ set('lowestLabel',current.still?'最低一秒':'最低站点');
+ set('lowest',current.still?Math.min(...samples.flatMap(x=>x.seconds)):Math.min(...points.map(pairMin)).toFixed(2));
+ set('total',current.passed+' / '+samples.length);
+ $('total').className=current.passed===samples.length?'ok':'fail';
+ set('device',current.device+'　·　Forward+　·　1280 × 720');
+ $('json').href=current.file;
+ set('count',points.length+' 站　·　'+samples.length+' 组');
+ set('method',current.still?'独立版以 1280 × 720 窗口启动，关闭垂直同步。每处独立运行两次，两种画质的先后次序交替。载入场景后停留超过 9 秒，仅取最后连续 6 个整秒，每秒均需至少 50 帧。古鸮与深渊的取样在首轮选择指令时完成。':'工程版在移动、跳跃或施法时用真实时钟计时。每站预热 96 帧，再连续测量 4 秒，切换场景和保存截图的时间单独计算。通过要求为整站平均至少 50 FPS、P95 帧时间不超过 26 毫秒、超过 50 毫秒的帧最多 2 帧。P95 表示有 95% 的帧耗时不高于该值。');
+ list(true);
+ const showLow=fault&&!selected.samples[1].ok&&(selected.samples[0].ok||selected.samples[1].fps<selected.samples[0].fps);
+ pick(showLow?1:0);
+}
+library.forEach((b,i)=>$('series').add(new Option(b.caption,String(i))));
+if(!library.some(x=>x.still)) { $('planner').hidden=true; $('gallery').hidden=true; }
+$('series').addEventListener('change',e=>show(Number(e.target.value)));
+$('sort').onclick=()=>{sort=!sort;list(false)};
+$('places').addEventListener('keydown',event=>{
+ if(event.ctrlKey||event.altKey||event.metaKey||!event.key.startsWith('Arrow'))return;
+ const row=event.target.closest('.place');
+ if(!row)return;
+ event.preventDefault();
+ if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+   pick(event.key==='ArrowLeft'?0:1);
+   return;
+ }
+ const next=event.key==='ArrowDown'?row.nextElementSibling:row.previousElementSibling;
+ if(!next)return;
+ selected=current.points.find(x=>x.site===next.dataset.site);
+ pick(mode);
+ next.focus();
+});
+$('mode0').onclick=()=>pick(0);
+$('mode1').onclick=()=>pick(1);
+$('raw').onclick=()=>$('original').click();
+show(0);
+</script>
+</html>
