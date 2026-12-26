@@ -151,8 +151,13 @@ def main():
     parser.add_argument('--headless', nargs='*', default=[])
     parser.add_argument('--display', nargs='*', default=[])
     parser.add_argument('--real-time', action='store_true')
+    parser.add_argument('--disable-vsync', action='store_true',
+                        help='pass the Godot flag for a real-time windowed benchmark only')
     parser.add_argument('--opts', nargs='*', default=[])
     args = parser.parse_args()
+    if args.disable_vsync and (not args.real_time or not args.display or
+                               any(t not in ('seven_perf', 'eight_perf') for t in args.display)):
+        parser.error('--disable-vsync requires --real-time --display seven_perf or eight_perf')
     if not re.fullmatch(r'[\w-]+', args.label):
         parser.error('Use a short test label')
     dest = RESULTS/args.label
@@ -173,6 +178,8 @@ def main():
     for displayed, cases in [(False, checks), (True, args.display)]:
         for test in cases:
             options = [] if displayed else ['--headless']
+            if args.disable_vsync and displayed:
+                options.append('--disable-vsync')
             if not args.real_time:
                 options += ['--fixed-fps', '60']
             options += ['--script', 'res://checks/'+test+'.gd']

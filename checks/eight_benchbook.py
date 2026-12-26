@@ -97,8 +97,12 @@ def write(records,output):
 def series(d,labels=()):
     if d is not None:
         latest=next(reversed(d['performance_runs']))
-        initial=route(latest,'工程 · 26 站')
+        initial=route(latest,'工程 · 默认同步')
         records=[initial,native(d['retail'],d['device'])]
+        for label,run in d['performance_runs'].items():
+            if label!=latest:
+                caption='工程 · 默认同步' if run['vsync'] else '工程 · 关闭垂直同步'
+                records.append(route(label,caption))
         for i,group in enumerate(d['diagnostics'],1):
             run=route(group['folder'],f'过程记录 {i} · 26 站')
             assert sum(not x['ok'] for row in run['points'] for x in row['samples'])==len(group['exceptions'])
