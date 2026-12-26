@@ -96,6 +96,9 @@ func _input(e):
             KEY_B,KEY_J:
                 close()
                 field.open_desk("gear" if e.keycode==KEY_B else "book")
+            KEY_F:
+                close()
+                field.open_forge()
             KEY_T:
                 close()
                 field.open_talents()
@@ -242,6 +245,6 @@ func _draw():
     var seconds=int(Journey.clock)
     text("%02d : %02d : %02d"%[seconds/3600,seconds/60%60,seconds%60],157,624,17,ASH,num)
     text(Journey.MAPS[field.place],290,624,16,GOLD)
-    var hint="←  →  切页      ↑  ↓  选择      E  确认      Tab  收起"
+    var hint="F  装备与锻造     ← →  切页     ↑ ↓  选择     E  确认     Tab  收起"
     if cursor==3:hint="试炼将结束，保留冒险记录" if Journey.quick else "保存当前位置并返回标题"
     text(feedback if feedback else hint,1123,625,16,TEAL if feedback else ASH,ui,2)

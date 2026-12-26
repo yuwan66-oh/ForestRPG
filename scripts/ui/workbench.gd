@@ -5,6 +5,7 @@ const Ledger=preload("res://scripts/seven/ledger.gd")
 const ART=preload("res://assets/ui/seven/specimens.png")
 const PINS=preload("res://assets/ui/seven/pins.png")
 const LABEL={"gear":"双槽装配","book":"风物图鉴","sell":"出售","buy":"饰品","supply":"补给","light":"强化","cook":"炉边料理"}
+const CRAFT=Rect2(485,64,183,42)
 const EXIT=Rect2(1118,62,69,42)
 const OK=Rect2(735,548,380,49)
 const MEAL=Rect2(796,610,332,42)
@@ -128,6 +129,9 @@ func _input(e):
     if e is InputEventKey and e.pressed and not e.echo:
         match e.keycode:
             KEY_ESCAPE,KEY_TAB:close()
+            KEY_F:
+                close()
+                field.open_forge()
             KEY_B,KEY_J:
                 var next="gear" if e.keycode==KEY_B else "book"
                 if page==next:close()
@@ -147,7 +151,10 @@ func _input(e):
         elif e.button_index==MOUSE_BUTTON_WHEEL_UP:pick(row-1)
         elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN:pick(row+1)
         elif e.button_index==MOUSE_BUTTON_LEFT:
-            if OK.has_point(p):activate(e.shift_pressed)
+            if CRAFT.has_point(p):
+                close()
+                field.open_forge()
+            elif OK.has_point(p):activate(e.shift_pressed)
             elif page in ["gear","cook"] and MEAL.has_point(p):eat()
             else:
                 for i in tabs.size():
@@ -293,6 +300,9 @@ func _draw():
     lantern(Vector2(131,88),.76)
     var label="琥珀集市   ·   艾露" if scope=="buy" else ("炉边小憩" if scope=="cook" else "旅途手记   ·   "+LABEL[page])
     text(label,166,98,28,LIGHT,serif)
+    cut_panel(CRAFT,BOOK,RIM,7.)
+    keycap("F",510,85,GOLD)
+    text("锻造工坊" if scope=="buy" else "装备与锻造",542,92,17,GOLD)
     pin(9,710,86,.88)
     text("%d  林币"%kit.coins,738,93,17,GOLD)
     pin(10,916,86,.88)

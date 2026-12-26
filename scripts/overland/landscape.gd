@@ -196,9 +196,14 @@ func garden(id:String,x:float,z:float,w:float,d:float,count:int,y:=0.,s:=1.):
         var a=Vector3(x+rng.randf_range(-w,w)*.5,y,z+rng.randf_range(-d,d)*.5)
         var chunk=Vector2i(floori(a.x/12.),floori(a.z/12.))
         var k=key+str(chunk)
-        if not undergrowth.has(k):undergrowth[k]=[key,[]]
         var fac=s*rng.randf_range(.76,1.24)
-        undergrowth[k][1].append(Transform3D(Basis(Vector3.UP,rng.randf_range(-PI,PI)).scaled(Vector3.ONE*fac),a))
+        var yaw=rng.randf_range(-PI,PI)
+        # Keep the same random stream for the rest of the landscape.
+        var deposits=Map.VEINS.get(place,[])
+        var ground=Vector2(a.x,a.z)
+        if deposits.size()==2 and minf(ground.distance_to(deposits[0]),ground.distance_to(deposits[1]))<1.6:continue
+        if not undergrowth.has(k):undergrowth[k]=[key,[]]
+        undergrowth[k][1].append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*fac),a))
 
 func furnish():
     var registry={}

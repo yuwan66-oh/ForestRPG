@@ -8,6 +8,8 @@ var last_surface := ""
 var terrain:Image
 var lantern:OmniLight3D
 var sheen:MeshInstance3D
+var staff_tier:=0
+const Smith=preload("res://scripts/growth/smith.gd")
 var clock:=0.
 const COYOTE=0.10
 const BUFFER=0.12
@@ -113,10 +115,21 @@ func _process(delta):
     lantern.position=p
     var cave=get_parent().name=="Tidevault"
     var festival=get_parent().name=="Harbor" and Journey.has("starlit")
-    lantern.omni_range=4.76 if cave else (3.51 if festival else 2.45)
-    lantern.light_energy=energy*(2.69 if cave else (.98 if festival or get_parent().name=="ForestTrail" else .43))
+    var tier=Journey.hero.forge.worn[0]
+    if staff_tier!=tier:
+        staff_tier=tier
+        lantern.light_color=Color(Smith.COLORS[tier-1])
+        tune_wick(sheen,tier)
+    lantern.omni_range=(4.76 if cave else (3.51 if festival else 2.45))+.39*(tier-1)
+    lantern.light_energy=energy*(2.69 if cave else (.98 if festival or get_parent().name=="ForestTrail" else .43))*(1.+.12*(tier-1))
     sheen.position=p
-    sheen.scale=Vector3.ONE*energy
+    sheen.scale=Vector3.ONE*energy*(1.+.12*(tier-1))
+    if tier==5:sheen.material_override.set_shader_parameter("swing",clock if Score.motion else 0.)
+
+static func tune_wick(lamp:MeshInstance3D,tier:int):
+    var colors=[Vector3(1.21,.63,.07),Vector3(1.4,.81,.18),Vector3(1.83,.54,.11),Vector3(.26,1.04,1.73),Vector3(1.72,1.14,.26)]
+    lamp.material_override.set_shader_parameter("light_color",colors[tier-1])
+    lamp.material_override.set_shader_parameter("aureole",1. if tier==5 else 0.)
 
 func surface(at:Vector3)->String:
     if not ground_kind.is_empty() and position.distance_squared_to(at)<.01:return ground_kind

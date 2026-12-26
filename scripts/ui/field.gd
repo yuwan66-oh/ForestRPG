@@ -32,6 +32,8 @@ var age:=0.
 const PACK_LINK=Rect2(21,659,117,39)
 var pack
 var talents
+var foundry
+var wardrobe
 var fishing
 var desk
 const HEARTH=Rect2(1105,659,153,39)
@@ -95,6 +97,8 @@ func _ready():
         seasons=preload("res://scripts/overland/season_visits.gd").new()
         seasons.setup(self)
     if place in Atlas.OUTDOORS:
+        foundry=preload("res://scripts/growth/foundry.gd").new()
+        foundry.setup(self)
         wildlife=preload("res://scripts/overland/wildlife.gd").new()
         wildlife.spawn(self)
         bells=preload("res://scripts/overland/bells.gd").new()
@@ -120,6 +124,13 @@ func _ready():
     pack=load("res://scripts/ui/pack.gd").new()
     pack.name="Pack"
     add_child(pack)
+
+func open_forge():
+    if not wardrobe:
+        wardrobe=load("res://scripts/growth/equipment.gd").new()
+        wardrobe.name="Equipment"
+        add_child(wardrobe)
+    wardrobe.open()
 
 func open_talents():
     if not talents:
@@ -174,6 +185,7 @@ func identify():
         return
     var best=INF
     for id in objects:
+        if foundry and not foundry.available(id):continue
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
         if extras.kinds.has(id) and absf(obj.pos.y-player.position.y)>.38:continue
@@ -228,6 +240,12 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
 
 func interact(id):
     if mode!="free" or Travel.busy or not objects.has(id):return
+    if id=="forge":
+        open_forge()
+        return
+    if foundry and id in foundry.veins:
+        foundry.harvest(id)
+        return
     if pulse and pulse.interact(id):return
     if seasons and seasons.interact(id):return
     if extras.handles(id):
@@ -448,6 +466,10 @@ func _input(e):
         if not player.can_act():return
         if cam.scenic and click:return
         if pressed and e.keycode==KEY_SPACE:return
+        if pressed and e.keycode==KEY_F:
+            get_viewport().set_input_as_handled()
+            open_forge()
+            return
         if (pressed and e.keycode==KEY_T) or (click and not cam.scenic and not show_chimes() and Rect2(22,21,271,52).has_point(e.position)):
             get_viewport().set_input_as_handled()
             open_talents()
@@ -502,6 +524,7 @@ func tips():
         text(msg,r.get_center().x,r.position.y+22,15,TEAL,ui,1)
         rhomb(r.get_center()+Vector2(0,20),4,TEAL)
     for id in objects:
+        if foundry and not foundry.available(id):continue
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
         var p=point(obj)
@@ -516,7 +539,7 @@ func tips():
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(player.position)<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(player.position)<11.4:
+        elif (id in Folk.NAMES or id in ["forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(player.position)<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
@@ -525,6 +548,8 @@ func tips():
             if quest:text("!",q.x,q.y+6,17,GOLD,num,1)
             elif id in ["door","leave","baked","shop_exit","keeper","lodge","passage"]:
                 knob(q,Color(c,.93),1 if id in ["door","baked","keeper","lodge"] else -1)
+            elif id=="forge":text("F",q.x,q.y+6,15,GOLD,num,1)
+            elif id.begins_with("ore_"):rhomb(q,5,TEAL)
             elif id=="angling":text("≈",q.x,q.y+6,19,TEAL,ui,1)
             elif id=="waypoint":text("R",q.x,q.y+6,15,TEAL,num,1)
             else:

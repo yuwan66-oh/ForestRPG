@@ -11,6 +11,8 @@ var hitstop_count := 0
 var contact_count := 0
 var motion
 var dawn
+var wick
+var lamp_age:=0.
 var ultimate_count:=0
 var flash_tween:Tween
 @onready var hud = $Overlay/HUD
@@ -29,6 +31,16 @@ func _ready():
     $Overlay.add_child(dawn)
     $Overlay.move_child(dawn,0)
     rules.configure(Journey.begin_battle())
+    if rules.staff>1:
+        wick=MeshInstance3D.new()
+        wick.mesh=QuadMesh.new()
+        wick.mesh.size=Vector2.ONE*(1.41 if rules.staff==5 else 1.)
+        wick.material_override=ShaderMaterial.new()
+        wick.material_override.shader=preload("res://scripts/wick.gdshader")
+        preload("res://scripts/player.gd").tune_wick(wick,rules.staff)
+        wick.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        wick.position=Vector3(-.77,1.25,.07)
+        player.add_child(wick)
     if not rules.warm:
         if rules.owl:motion=preload("res://scripts/battle/owl.gd").new()
         elif rules.elite:motion=load("res://scripts/battle/moth.gd").new()
@@ -44,7 +56,12 @@ func _ready():
     hud.cursor_sound.connect(func():fx.sound("select"))
     hud.active=true
 
-func _process(_dt):
+func _process(dt):
+    if wick:
+        lamp_age+=dt
+        wick.position=hero.position+Vector3(-.77,1.25,.07)
+        wick.visible=rules.hp>0 and hero.visible
+        wick.material_override.set_shader_parameter("swing",lamp_age if Score.motion else 0.)
     if Journey.relay.active and hud.outcome=="" and not travel.busy and not busy:
         Journey.relay.start()
 
@@ -468,7 +485,7 @@ func enemy_turn():
     floating("-%d"%skill.damage,player,Color("ff9d8f"),strong)
     hud.message="%s   ·   旅人受到 %d 伤害"%[skill.name,skill.damage]
     if rules.regrew:
-        hud.message+="   ·   常青叶 +%d"%rules.regrew
+        hud.message+="   ·   回复 +%d"%rules.regrew
         fx.bless(player.position,HUES[3],true)
     if melee:
         contact_count+=1

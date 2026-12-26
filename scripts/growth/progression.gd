@@ -1,6 +1,7 @@
 extends RefCounted
 ## The ledger stores earned EXP, never redundant level / HP caps / point counters.
 ## A single transaction settles discoveries and combat before any autosave.
+const Smith=preload("res://scripts/growth/smith.gd")
 const Stars=preload("res://scripts/growth/talents.gd")
 const CAP=20
 const ATTR=["hp","mp","power","magic","guard","speed"]
@@ -14,10 +15,12 @@ const MATERIALS={
 const FAMILY={"acorn":"shell","bee":"honey","crab":"carapace","fox":"fur"}
 const AREA={"Main":"shell","ForestTrail":"core","Windward":"iron","Harbor":"carapace","Tidevault":"bell","Ridge":"fur"}
 const BOSS={"spirit":[94,"core"],"cleared":[350,"jade"],"moth":[450,"scale"],"owl":[560,"crown"]}
+var forge=Smith.new()
 var nodes:=[]
 var xp:=0
 var received:={}
 var stock:={}
+var seams:={}
 var wins:=0
 var rank:int:
     get:return level_at(xp)
@@ -47,16 +50,19 @@ func study(id:int)->bool:
     nodes.append(id)
     return true
 
-func sheet()->Dictionary:
+func sheet(slot:=-1,tier:=1)->Dictionary:
     var n=rank-1
-    var attack=100+5*n
-    return {"rank":n+1,"hp":220+16*n+48*int(Stars.CLOAK in nodes),"mp":60+3*n,
-        "power":roundi(attack*1.12) if Stars.EDGE in nodes else attack,
-        "magic":roundi(attack*1.12) if Stars.FLAME in nodes else attack,
-        "guard":10+3*n+10*int(Stars.CLOAK in nodes),"speed":10+2*n,"nodes":nodes.duplicate()}
+    var bonus=forge.bonus(slot,tier)
+    var power=100+5*n+bonus[2]
+    var magic=100+5*n+bonus[3]
+    return {"rank":n+1,"hp":220+16*n+48*int(Stars.CLOAK in nodes)+bonus[0],"mp":60+3*n+bonus[1],
+        "power":roundi(power*1.12) if Stars.EDGE in nodes else power,
+        "magic":roundi(magic*1.12) if Stars.FLAME in nodes else magic,
+        "guard":10+3*n+10*int(Stars.CLOAK in nodes)+bonus[4],"speed":10+2*n+bonus[5],
+        "nodes":nodes.duplicate(),"staff":tier if slot==0 else forge.worn[0],"coat":tier if slot==1 else forge.worn[1]}
 
 func snapshot()->Dictionary:
-    return {"xp":xp,"nodes":nodes.duplicate(),"wins":wins,"receipts":received.keys(),"stock":stock.duplicate()}
+    return {"xp":xp,"nodes":nodes.duplicate(),"forge":forge.snapshot(),"wins":wins,"receipts":received.keys(),"stock":stock.duplicate(),"seams":seams.duplicate()}
 
 static func number(src:Dictionary,key:String,cap:int)->int:
     return clampi(src[key],0,cap) if src.get(key) is int else 0
@@ -65,6 +71,14 @@ func restore(data:Dictionary):
     xp=number(data,"xp",threshold(CAP))
     wins=number(data,"wins",999999)
     nodes=Stars.valid(data.get("nodes"),rank-1)
+    forge.restore(data.get("forge"))
+    seams.clear()
+    if data.get("seams") is Dictionary:
+        for place in REGION:
+            for index in 2:
+                var id=place+"ore_"+str(index)
+                var stamp=data.seams.get(id)
+                if (stamp is int or stamp is float) and is_finite(stamp) and stamp>0:seams[id]=stamp
     received.clear()
     stock.clear()
     if data.get("receipts") is Array:

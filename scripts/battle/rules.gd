@@ -11,6 +11,8 @@ const MAX_MP := 60
 var max_hp:=MAX_HP
 var max_mp:=MAX_MP
 var attributes:={}
+var staff:=1
+var coat:=1
 var rank:=1
 var tempo:=0
 var haste:=false
@@ -106,6 +108,8 @@ func configure(trip:Dictionary):
     dice.seed=trip.get("roll_seed",0)
     echo_ready=Stars.ECHO in nodes and dice.randf()<.35
     rank=attributes.get("rank",1)
+    staff=attributes.get("staff",1)
+    coat=attributes.get("coat",1)
     max_hp=attributes.get("hp",MAX_HP)
     max_mp=attributes.get("mp",MAX_MP)
     hp=clampi(trip.get("hp",max_hp),1,max_hp)
@@ -247,6 +251,8 @@ func hit_power(which:int,step:int,serial:int)->int:
     var k=1.3 if fed>0 else 1.
     var element=element_at(which,step)
     k*=attributes.get("power" if which in [0,DAWN,METEOR] else "magic",100)*.01
+    if staff>=3 and element in [1,2]:k*=1.12
+    if staff>=4 and element==7:k*=1.18
     if element==1 and "cinder" in kit:k*=1.3
     if element in [1,2,7] and which!=DAWN and Stars.PRISM in nodes:k*=1.16
     if step>=1 and Stars.COMBO in nodes:k*=1.15
@@ -271,6 +277,7 @@ func segment(which:int,i:int,serial:int,ward:int,can_chime:bool)->Dictionary:
     var cracks=ward>0 and chip>=ward
     var power=hit_power(which,i,serial)
     if ward==0:power=roundi(power*(2.5 if Stars.CRACK in nodes else 2.))
+    if ward==0 and staff>=4:power=roundi(power*1.12)
     if cracks and Stars.BRIGHT in nodes:power=roundi(power*1.6)
     return {"chip":chip,"damage":power,"element":element,"matched":matched,"weak":weak}
 
@@ -372,6 +379,7 @@ func strike() -> Dictionary:
 func intent() -> Dictionary:
     var skill=next_attack()
     skill.damage=roundi(skill.damage*100./(90+attributes.get("guard",10)))
+    if coat>=3 and not skill.get("melee",false):skill.damage=roundi(skill.damage*(.88 if coat==5 else .92))
     if protected_by_wind:
         skill.damage=roundi(skill.damage*.85)
     if "shell" in kit:skill.damage=roundi(skill.damage*.88)
@@ -441,8 +449,9 @@ func respond() -> Dictionary:
             ember_used=true
             rekindled=true
         if hp>0:
-            if "moss" in kit:
-                regrew=mini(8,max_hp-hp)
+            if "moss" in kit or coat>=4:
+                var healing=8*int("moss" in kit)+[0,0,0,0,12,20][coat]
+                regrew=mini(healing,max_hp-hp)
                 hp+=regrew
             if guarding:
                 reflected=attack.get("return_hit",0)
