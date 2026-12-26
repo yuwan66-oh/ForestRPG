@@ -17,7 +17,9 @@ func module(kind:String)->PackedScene:
     return modules[kind]
 
 func expand():
-    frontier=preload("res://scripts/overland/landscape.gd").new()
+    if name=="Harbor" or name=="Ridge":
+        frontier=preload("res://scripts/overland/expanse.gd").new()
+    else:frontier=preload("res://scripts/overland/landscape.gd").new()
     add_child(frontier)
 
 func place(kind: String, x: float, z: float, yaw := 0.0, factor := 1.0) -> Node3D:

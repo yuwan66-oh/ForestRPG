@@ -50,33 +50,6 @@ def sample(key, colours, mode='dot'):
     tile.save(OUT/('VII'+key+'.png'))
 
 
-for row in [
-    ('Timber', '392336 553342 663b39 78493d 945b43', 'wood'),
-    ('Pine', '5d3939 8c5043 aa6246 c28354 dea258', 'wood'),
-    ('Dock', '6c4140 9b5444 b96e4d c9885f dd9f71', 'wood'),
-    ('Brick', '743837 a1473e b64037 ce6042 e1664a', 'brick'),
-    ('Stucco', 'bb947f ceb592 e6cba7 ecdab8 f6dcb5', 'brick'),
-    ('Wall', '493946 795553 876966 957567 b79b86', 'brick'),
-    ('Roof', '1e2434 273747 275b65 377879 6b9b8d', 'tile'),
-    ('Red', '962e32 b83a37 d64b33 dd6237 f08245'),
-    ('Cream', 'dab781 efce92 f2dca9 f4e3bf ffe7b5'),
-    ('Sea', '195056 216366 287c7c 409482 6abe99'),
-    ('Ink', '181a2c 1a2034 23263b 2c314c 374062'),
-    ('Gold', 'ac5830 cf7934 e6a049 ffc75a ffdf89'),
-    ('Amber', 'ff873b ffb652 ffd968 ffe997 fff5be'),
-    ('Frost', 'afd4e8 dce6ef e6ecfc f1fafa f5faff'),
-    ('Schist', '2a304f 384563 464c72 54688a 68799b', 'brick'),
-    ('Slate', '252742 2f3557 3c4364 4d5682 61618c', 'tile'),
-    ('Ice', '4779b0 5499c5 69c7de 91def5 b0f7ff'),
-    ('Crystal', '53d9f8 72f3ff 99ffff caffff e1ffff'),
-    ('Night', '161730 1b2149 202859 27346d 354789'),
-    ('Cherry', '7a223c 9e2346 b33344 dd5042 f06348'),
-    ('Leaf', '314442 386052 587253 909238 989c41'),
-    ('Spruce', '183c56 254b61 355976 387589 54858c'),
-]:
-    sample(*row)
-
-
 def leaves(snow):
     # Five forks per spray; transparency is binary, including at the tips.
     tile = Image.new('RGBA', (64, 64))
@@ -112,16 +85,7 @@ def leaves(snow):
     tile.save(OUT/('VIIRime.png' if snow else 'VIIAutumn.png'))
 
 
-def ground(cold):
-    # North is up on both the game terrain and the illustrated journal.
-    width = 2048
-    bank = (-3, 11) if cold else (6, 20)
-    base, road, rim, petals = map(palette, (
-        ('abc1de b9cce5 c3d6eb d6e6f3 e5edf5', '727f9e 8c99af 9faec5 b5c0cf c2cfde',
-         'd9eafd b6d6ee a5cae2 7192b2', 'e4fbff 94b2e0 6b94c2')
-        if cold else
-        ('a5693a b9833a b39537 b7a348 b68945', '8e4d37 af6a41 c38652 dcae6c e6bd80',
-         'e8b66f f3cd85 e8b06b cc8e56', 'bd3f27 ffda75 fcf1b2 e08a29')))
+def roads(cold):
     paths = [
         [(0, 36), (0, 26), (-1, 19), (-3, 13), (0, 10)],
         [(-7, 19), (1, 20), (13, 22), (24, 19), (31, 13)],
@@ -138,6 +102,20 @@ def ground(cold):
         [(-18, 20), (-18, 25), (-8, 26), (2, 25), (14, 26), (27, 26), (36, 25)],
         [(-18, 25), (-30, 24), (-34, 28)], [(26, 20), (33, 22), (35, 26)],
     ]
+    return paths
+
+
+def ground(cold):
+    # North is up on both the game terrain and the illustrated journal.
+    width = 2048
+    bank = (-3, 11) if cold else (6, 20)
+    base, road, rim, petals = map(palette, (
+        ('abc1de b9cce5 c3d6eb d6e6f3 e5edf5', '727f9e 8c99af 9faec5 b5c0cf c2cfde',
+         'd9eafd b6d6ee a5cae2 7192b2', 'e4fbff 94b2e0 6b94c2')
+        if cold else
+        ('a5693a b9833a b39537 b7a348 b68945', '8e4d37 af6a41 c38652 dcae6c e6bd80',
+         'e8b66f f3cd85 e8b06b cc8e56', 'bd3f27 ffda75 fcf1b2 e08a29')))
+    paths = roads(cold)
     im = Image.new('RGB', (width, width), base[2])
     d = ImageDraw.Draw(im)
 
@@ -208,6 +186,32 @@ def ground(cold):
     im.save(OUT/('VIIRidge.png' if cold else 'VIIHarbor.png'))
 
 
-for winter in (False, True):
-    leaves(winter)
-    ground(winter)
+if __name__ == '__main__':
+    for row in [
+        ('Timber', '392336 553342 663b39 78493d 945b43', 'wood'),
+        ('Pine', '5d3939 8c5043 aa6246 c28354 dea258', 'wood'),
+        ('Dock', '6c4140 9b5444 b96e4d c9885f dd9f71', 'wood'),
+        ('Brick', '743837 a1473e b64037 ce6042 e1664a', 'brick'),
+        ('Stucco', 'bb947f ceb592 e6cba7 ecdab8 f6dcb5', 'brick'),
+        ('Wall', '493946 795553 876966 957567 b79b86', 'brick'),
+        ('Roof', '1e2434 273747 275b65 377879 6b9b8d', 'tile'),
+        ('Red', '962e32 b83a37 d64b33 dd6237 f08245'),
+        ('Cream', 'dab781 efce92 f2dca9 f4e3bf ffe7b5'),
+        ('Sea', '195056 216366 287c7c 409482 6abe99'),
+        ('Ink', '181a2c 1a2034 23263b 2c314c 374062'),
+        ('Gold', 'ac5830 cf7934 e6a049 ffc75a ffdf89'),
+        ('Amber', 'ff873b ffb652 ffd968 ffe997 fff5be'),
+        ('Frost', 'afd4e8 dce6ef e6ecfc f1fafa f5faff'),
+        ('Schist', '2a304f 384563 464c72 54688a 68799b', 'brick'),
+        ('Slate', '252742 2f3557 3c4364 4d5682 61618c', 'tile'),
+        ('Ice', '4779b0 5499c5 69c7de 91def5 b0f7ff'),
+        ('Crystal', '53d9f8 72f3ff 99ffff caffff e1ffff'),
+        ('Night', '161730 1b2149 202859 27346d 354789'),
+        ('Cherry', '7a223c 9e2346 b33344 dd5042 f06348'),
+        ('Leaf', '314442 386052 587253 909238 989c41'),
+        ('Spruce', '183c56 254b61 355976 387589 54858c'),
+    ]:
+        sample(*row)
+    for winter in (False, True):
+        leaves(winter)
+        ground(winter)

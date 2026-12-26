@@ -72,7 +72,7 @@ func run():
         visit(n)
         n.free()
         counts.models+=1
-    for path in [travel.TITLE,travel.TOWN,travel.INN,travel.BAKE,travel.TRAIL,travel.HIGH,travel.CAVE,travel.ARENA]:
+    for path in [travel.TITLE,travel.TOWN,travel.INN,travel.BAKE,travel.TRAIL,travel.HIGH,travel.CAVE,travel.HARBOR,travel.RIDGE,travel.WATCH,travel.LODGE,travel.ARENA]:
         await load_at(path)
         visit(current_scene)
         print(path,"  ",counts.standard," total matte surfaces")
@@ -138,7 +138,7 @@ func run():
     game.encounter="moth"
     await load_at(travel.ARENA)
     visit(current_scene)
-    verify(counts.models>=81 and counts.multimesh>=1000 and counts.particles>=25 and counts.lights>500,"model coverage")
+    verify(counts.models>=117 and counts.multimesh>=1000 and counts.particles>=25 and counts.lights>500,"model coverage")
     verify(counts.standard>=22000 and counts.billboards>=300 and shaders.size()>=7,"scene and shader coverage")
     verify(shaders.has("res://scripts/battle/stag.gdshader"),"inspected stag shader")
     var log=FileAccess.open("res://checks/journey/materials.json",FileAccess.WRITE)

@@ -111,6 +111,17 @@ func loot(id):
     return true
 
 func goal(place):
+    if place=="Harbor":
+        if not has("chart_table"):return "到市集西北方的守灯人小屋读海图"
+        if not has("cape"):return "过西桥，向东登上海岬灯塔"
+        return "在栈桥钓鱼，或到市集交易"
+    if place=="Ridge":
+        if has("owl"):return "古钟重鸣  ·  雪岭已苏醒"
+        var count=int(has("toll_w"))+int(has("toll_e"))+int(has("toll_n"))
+        if count==3:return "登上钟塔，挑战霜冠古鸮"
+        return "用 G 唤醒东西双钟与主钟    %d / 3"%count
+    if place=="Watchroom":return "翻阅航海图，或从南门离开"
+    if place=="SnowInn":return "在炉边休整，或从南门离开"
     if place=="Windward":
         var n=int(has("light_nw"))+int(has("light_e"))+int(has("light_s"))
         if has("orrery"):return "北辰星针已点亮  ·  自由探索"

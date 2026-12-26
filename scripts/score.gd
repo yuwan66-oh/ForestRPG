@@ -4,6 +4,7 @@ extends Node
 const OPTIONS="user://lantern_options.cfg"
 const AUDIO="res://assets/audio/journey/"
 const THEMES={"Main":"meadow","Title":"meadow","HearthInn":"meadow","Bakehouse":"meadow",
+    "Harbor":"seven_amber","Watchroom":"seven_amber","Ridge":"seven_polar","SnowInn":"seven_polar",
     "ForestTrail":"dusk","Windward":"six_meadowwind","Tidevault":"six_nocturne","BossArena":"antlers"}
 var music:=8
 var sounds:=8
@@ -16,6 +17,7 @@ var current:AudioStreamPlayer
 var theme:=""
 var battle:AudioStreamSynchronized
 var lunar:AudioStreamSynchronized
+var tower:AudioStreamSynchronized
 var weather:AudioStreamPlayer
 var rise:=0.0
 var blend:Tween
@@ -37,7 +39,8 @@ func _ready():
     limiter.ceiling_db=-1.2
     AudioServer.add_bus_effect(0,limiter)
     for n in 8: effects.append(voice("Foley"))
-    for id in ["meadow","dusk","antlers","crown","brook","fireplace","six_meadowwind","six_nocturne","six_luna","six_eclipse","six_drops","six_wind"]:
+    for id in ["meadow","dusk","antlers","crown","brook","fireplace","six_meadowwind","six_nocturne","six_luna","six_eclipse","six_drops","six_wind",
+        "seven_amber","seven_polar","seven_hours","seven_strike"]:
         var stream=load(AUDIO+id+".ogg")
         stream.loop=true
         bank[id]=stream
@@ -49,6 +52,10 @@ func _ready():
     lunar.stream_count=2
     lunar.set_sync_stream(0,bank.six_luna)
     lunar.set_sync_stream(1,bank.six_eclipse)
+    tower=AudioStreamSynchronized.new()
+    tower.stream_count=2
+    tower.set_sync_stream(0,bank.seven_hours)
+    tower.set_sync_stream(1,bank.seven_strike)
     set_rise(0)
     load_options()
     get_tree().scene_changed.connect(scene_music)
@@ -137,24 +144,25 @@ func scene_music():
     var name_id=String(world.name)
     var song=THEMES.get(name_id,"")
     if song=="antlers" and Journey.encounter=="moth":song="six_luna"
+    if song=="antlers" and Journey.encounter=="owl":song="seven_hours"
     retire(ambient)
     retire(weather)
     weather=null
     ambient=null
     near_water=0.
-    if name_id in ["Windward","Tidevault","ForestTrail","Main"]:
+    if name_id in ["Windward","Tidevault","ForestTrail","Main","Harbor","Ridge"]:
         weather=voice("Foley")
         weather.stream=bank.six_drops if name_id in ["Tidevault","ForestTrail"] else bank.six_wind
         weather.volume_db=-80
         if audible:weather.play()
-        var target=.262 if name_id in ["Windward","Tidevault"] else .103
+        var target=.262 if name_id in ["Windward","Tidevault","Ridge","Harbor"] else .103
         weather.create_tween().tween_property(weather,"volume_linear",target,.85)
-    if name_id in ["Title","Main","ForestTrail","HearthInn","Windward","Tidevault","Bakehouse"]:
+    if name_id in ["Title","Main","ForestTrail","HearthInn","Windward","Tidevault","Bakehouse","Harbor","SnowInn","Watchroom"]:
         ambient=voice("Foley")
-        ambient.stream=bank.fireplace if name_id in ["HearthInn","Bakehouse"] else bank.brook
+        ambient.stream=bank.fireplace if name_id in ["HearthInn","Bakehouse","SnowInn","Watchroom"] else bank.brook
         ambient.volume_db=-80
         if audible:ambient.play()
-    if song in ["antlers","six_luna"]:
+    if song in ["antlers","six_luna","seven_hours"]:
         if blend and blend.is_valid():blend.kill()
         set_rise(1. if Journey.hard else 0.)
     play_theme(song)
@@ -166,7 +174,11 @@ func play_theme(song):
     theme=song
     if theme!="":
         current=voice("Score")
-        current.stream=battle if theme=="antlers" else (lunar if theme=="six_luna" else bank[theme])
+        match theme:
+            "antlers":current.stream=battle
+            "six_luna":current.stream=lunar
+            "seven_hours":current.stream=tower
+            _:current.stream=bank[theme]
         current.volume_db=-80
         if audible:current.play()
         current.create_tween().tween_property(current,"volume_linear",.86,.84).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -184,9 +196,10 @@ func _process(delta):
         var p=world.get_node("Player").position
         if world.name=="ForestTrail":
             target=.49*smoothstep(12.,2.,abs(p.z-6))
-        elif world.name in [&"HearthInn",&"Bakehouse"]:
+        elif world.name in [&"HearthInn",&"Bakehouse",&"SnowInn",&"Watchroom"]:
             target=.45
         elif world.name=="Tidevault":target=.4*smoothstep(14.,2.,abs(p.z))
+        elif world.name=="Harbor":target=.48*smoothstep(17.,4.,abs(p.z-13.))
         elif world.name=="Windward":target=.46*smoothstep(13.,2.,abs(p.z+7))
         else:target=maxf(.34*smoothstep(9.,1.,p.length()),.45*smoothstep(10.,2.,abs(p.z-17.)))
     near_water=lerpf(near_water,target,1-exp(-delta*4))
@@ -198,6 +211,8 @@ func set_rise(x:float):
     battle.set_sync_stream_volume(1,linear_to_db(maxf(.0001,x)))
     lunar.set_sync_stream_volume(0,-1.35*x)
     lunar.set_sync_stream_volume(1,linear_to_db(maxf(.0001,x)))
+    tower.set_sync_stream_volume(0,-1.6*x)
+    tower.set_sync_stream_volume(1,linear_to_db(maxf(.0001,x)))
 
 func awaken(on:=true):
     if blend and blend.is_valid():blend.kill()

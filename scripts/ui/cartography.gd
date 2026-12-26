@@ -5,9 +5,11 @@ const Atlas=preload("res://scripts/overland/atlas.gd")
 const MAPS={"Main":preload("res://assets/ui/frontier/Main.png"),
     "ForestTrail":preload("res://assets/ui/frontier/ForestTrail.png"),
     "Windward":preload("res://assets/ui/frontier/Windward.png"),
-    "Tidevault":preload("res://assets/ui/frontier/Tidevault.png")}
-const SCALE={"Main":3.31,"ForestTrail":3.76,"Windward":3.04,"Tidevault":3.38}
-const DOT={"box":Color("ffc15e"),"harvest":Color("a2ef99"),"shard":Color("fff3a8"),"rune":Color("8bf5ff"),"light":Color("ff9861"),"elite":Color("e5a7ff"),"camp":Color("ffab62"),"echo":Color("a3d3ff"),"craft":Color("ffc47b"),"scope":Color("ffc37c"),"way":Color("66f2dd")}
+    "Tidevault":preload("res://assets/ui/frontier/Tidevault.png"),
+    "Harbor":preload("res://assets/ui/seven/Harbor.png"),"Ridge":preload("res://assets/ui/seven/Ridge.png")}
+const SCALE={"Main":3.31,"ForestTrail":3.76,"Windward":3.04,"Tidevault":3.38,"Harbor":3.17,"Ridge":3.04}
+const DOT={"box":Color("ffc15e"),"harvest":Color("a2ef99"),"shard":Color("fff3a8"),"rune":Color("8bf5ff"),"light":Color("ff9861"),"elite":Color("e5a7ff"),"camp":Color("ffab62"),"echo":Color("a3d3ff"),"craft":Color("ffc47b"),"scope":Color("ffc37c"),"way":Color("66f2dd"),
+    "room":Color("fab377"),"vista":Color("ffd482"),"bell":Color("92f3ff"),"mural":Color("c396ff"),"veil":Color("ffb658"),"owl":Color("ffabe2")}
 var field
 var inside:Rect2
 var area=""
@@ -23,7 +25,7 @@ func pin(p:Vector2,kind:String,cleared:bool,r=10.):
         line([p+Vector2(-.51,0)*r,p+Vector2(-.16,.38)*r,p+Vector2(.53,-.46)*r],c,2.)
         return
     match kind:
-        "box":
+        "box","veil":
             var rect=Rect2(p.x-r*.66,p.y-r*.44,r*1.32,r*.91)
             draw_rect(rect,c,false,1.55)
             stroke(p+Vector2(-r*.6,-1),p+Vector2(r*.6,-1),c,1.25)
@@ -44,7 +46,7 @@ func pin(p:Vector2,kind:String,cleared:bool,r=10.):
         "shard":
             rhomb(p,r*.72,c)
             rhomb(p,r*.36,INK)
-        "elite":
+        "elite","owl":
             for s in [-1,1]:
                 draw_colored_polygon(PackedVector2Array([p,p+Vector2(s*.76*r,-r*.59),p+Vector2(s*.5*r,r*.46)]),c)
             rhomb(p+Vector2(0,3),3,c)
@@ -62,7 +64,15 @@ func places():
         var q=project(Vector3(link[1],0,link[2]))
         var dir=-1 if link[1]<0 else 1
         var label=Atlas.NAMES[link[3]]
-        sticker(("‹ "+label) if dir<0 else (label+" ›"),q+Vector2(42*dir,0))
+        if link.size()>6:sticker(("↑ " if link[2]<0 else "↓ ")+label,q+Vector2(48,0))
+        else:sticker(("‹ "+label) if dir<0 else (label+" ›"),q+Vector2(42*dir,0))
+    if area=="Harbor":
+        sticker("市集",project(Vector3(0,0,-10.6)))
+        sticker("守灯屋",project(Vector3(-19.,0,-18.61)))
+        sticker("灯塔",project(Vector3(10.,0,24.5)))
+    if area=="Ridge":
+        sticker("驿站",project(Vector3(-12.8,0,15.7)))
+        sticker("古钟塔",project(Vector3(-6.7,0,-26.68)))
     if area=="Main":
         sticker("↑ 荧光林道",project(Vector3(0,0,-13.6)))
         sticker("旅店",project(Vector3(-11.,0,-9.5)),PAPER)
@@ -100,6 +110,8 @@ func plot(region:String,r:Rect2,selected="",compact=false):
         var pos=field.player.position
         if field.place=="HearthInn":pos=Vector3(-9,0,-5)
         if field.place=="Bakehouse":pos=Vector3(8,0,-6)
+        if field.place=="Watchroom":pos=Vector3(-19,0,-14)
+        if field.place=="SnowInn":pos=Vector3(-7,0,15.7)
         var you=project(pos)
         draw_circle(you,rad+1,Color("312517"))
         draw_circle(you,rad+1,LIGHT,false,1.44,true)

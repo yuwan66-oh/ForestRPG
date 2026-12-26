@@ -22,6 +22,10 @@ var outline: MeshInstance3D
 
 func target() -> Vector3:
     var point=Vector3(clampf(player.position.x,low.x,high.x),(.98 if room else 1.25)+altitude,clampf(player.position.z-1.0,low.y,high.y))
+    if village.name=="Ridge":
+        # Raise the focus (never the pitch) so the clock finial fits in scenic view.
+        var belfry=smoothstep(17.,23.,-player.position.z)*(1.-smoothstep(2.,7.,absf(player.position.x)))
+        point.y+=smoothstep(2.7,5.7,altitude)*belfry*(.76+1.14*vista/11.)
     if village.name=="Windward":
         # Pan ahead at the overlook. The same fixed pitch frames the valley.
         point.z-=smoothstep(23.,31.,-player.position.z)*smoothstep(2.,5.5,altitude)*(.87+.337*vista)
@@ -48,7 +52,7 @@ func index_trees():
         if not meshes.is_empty():foliage.append([tree,meshes[0]])
 
 func reveal_landmark(delta):
-    var explore=village.name in [&"Windward",&"Tidevault",&"ForestTrail",&"Main"]
+    var explore=village.name in [&"Windward",&"Tidevault",&"ForestTrail",&"Main",&"Ridge",&"Harbor"]
     var tight=inspect_at==null and not player.airborne and player.last_ground<.22
     var at_border=minf(player.limits.x-absf(player.position.x),player.limits.y-absf(player.position.z))<4.1
     if not explore and inspect_at==null and not clearing and cover==0.:return

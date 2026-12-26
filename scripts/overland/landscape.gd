@@ -65,6 +65,25 @@ func _ready():
     cam.high=bounds-Vector2(1.75,3.55)
     if not Engine.is_editor_hint():
         cam.snap()
+    build_ground()
+    for row in Map.LEDGES[place]:platform(row)
+    for link in Map.LINKS[place]:gate(link)
+    var sign=Map.STATIONS[place]
+    var post=prop("sign",sign.x,sign.z)
+    world.obstacle(post,Vector3(.32,2.89,0),Vector3(0,1.445,0),true)
+    silhouette(post,Vector3(0,1.48,0),Vector3(1.64,3.05,.49))
+    illum(sign+Vector3(0,2.25,.19),"77ffd5",1.7,3.35)
+    decorate()
+    furnish()
+    for tree in world.trees:
+        for mesh in tree.find_children("*","MeshInstance3D",true,false):
+            mesh.visibility_range_end=64.
+            mesh.visibility_range_end_margin=3.
+    if not Engine.is_editor_hint():
+        view()
+        _process(0.)
+
+func build_ground():
     prop(Map.GROUND[place],0,0)
     Floors.soil(self,-bounds.x,-bounds.y,bounds.x,channel.x)
     Floors.soil(self,-bounds.x,channel.y,bounds.x,bounds.y)
@@ -80,13 +99,8 @@ func _ready():
     if place=="Tidevault":
         pier(24,3.29)
         pier(24,-3.29)
-    for row in Map.LEDGES[place]:platform(row)
-    for link in Map.LINKS[place]:gate(link)
-    var sign=Map.STATIONS[place]
-    var post=prop("sign",sign.x,sign.z)
-    world.obstacle(post,Vector3(.32,2.89,0),Vector3(0,1.445,0),true)
-    silhouette(post,Vector3(0,1.48,0),Vector3(1.64,3.05,.49))
-    illum(sign+Vector3(0,2.25,.19),"77ffd5",1.7,3.35)
+
+func decorate():
     match place:
         "Main":village()
         "ForestTrail":trail()
@@ -94,14 +108,6 @@ func _ready():
         "Tidevault":grotto()
     frontier()
     river()
-    furnish()
-    for tree in world.trees:
-        for mesh in tree.find_children("*","MeshInstance3D",true,false):
-            mesh.visibility_range_end=64.
-            mesh.visibility_range_end_margin=3.
-    if not Engine.is_editor_hint():
-        view()
-        _process(0.)
 
 func deck(x:float,z:float,old:=false):
     if not old:
@@ -145,10 +151,16 @@ func gate(row):
     area.set_meta("route",row)
     var shape=CollisionShape3D.new()
     shape.shape=BoxShape3D.new()
-    shape.shape.size=Vector3(1.74,4.12,4.6)
+    shape.shape.size=Vector3(4.6,4.12,1.74) if row.size()>6 else Vector3(1.74,4.12,4.6)
     area.add_child(shape)
     world.add_child(area)
     if not Engine.is_editor_hint():area.body_entered.connect(Travel.cross.bind(area))
+    if row.size()>6:
+        var toward=signf(row[2])
+        for side in [-1.,1.]:
+            lightpost(row[1]+2.51*side,row[2]-toward*1.51,0.,.87)
+        prop("sign",row[1]-2.54,row[2]-toward*3.19,0.,24.,.84)
+        return
     var sign_dir=signf(row[1])
     var px=row[1]-sign_dir*.34
     if place in ["Tidevault","ForestTrail"] and row[3]!="Main":
@@ -177,7 +189,7 @@ func windmill(x,z,h,s=.85):
     illum(Vector3(x,h+1.56*s,z+2.15*s),"ff9145",1.69,3.75)
 
 func garden(id:String,x:float,z:float,w:float,d:float,count:int,y:=0.,s:=1.):
-    var key="six_"+id if id not in ["wildflowers","shrub","caps","boulder"] else id
+    var key=id if id.begins_with("seven_") or id in ["wildflowers","shrub","caps","boulder"] else "six_"+id
     for i in count:
         var a=Vector3(x+rng.randf_range(-w,w)*.5,y,z+rng.randf_range(-d,d)*.5)
         var chunk=Vector2i(floori(a.x/12.),floori(a.z/12.))
@@ -371,6 +383,7 @@ func frontier():
             var z=(bounds.y+rng.randf_range(2.39,4.79))*side
             var x=i+rng.randf_range(-.53,.53)
             if side<0 and place=="Windward":continue
+            if place=="Main" and side>0 and absf(x)<3.2:continue
             if place=="Tidevault":crag(x,z+3.75*side,rng.randf_range(.86,1.73),true)
             elif place=="Windward":
                 crag(x,z+side*4.35,rng.randf_range(.65,1.29),true)
@@ -394,7 +407,8 @@ func frontier():
             if place=="Tidevault":garden("caps",x,z,1.,.86,2,0,.49)
         # A low, irregular bank of pebbles and flowers blends into the outer tree belts.
         for x in range(-int(bounds.x),int(bounds.x)+1,3):
-            if place=="Windward" and side==-1 and abs(x-9)<5:continue
+            if place=="Windward" and side==-1 and (abs(x-9)<5 or abs(x+12)<3):continue
+            if place=="Main" and side==1 and abs(x)<3:continue
             bank_plant(x,side*(bounds.y-.08))
         for z in range(-int(bounds.y),int(bounds.y)+1,3):
             if z>=channel.x and z<=channel.y:continue

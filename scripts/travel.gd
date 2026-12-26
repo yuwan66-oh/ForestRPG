@@ -9,8 +9,13 @@ const Atlas=preload("res://scripts/overland/atlas.gd")
 const HIGH="res://scenes/windward.tscn"
 const CAVE="res://scenes/tidevault.tscn"
 const BAKE="res://scenes/bakehouse.tscn"
+const HARBOR="res://scenes/harbor.tscn"
+const RIDGE="res://scenes/ridge.tscn"
+const WATCH="res://scenes/watchroom.tscn"
+const LODGE="res://scenes/snow_inn.tscn"
 const GATES = {"NorthExit": TRAIL, "SouthExit": TOWN, "AltarGate": ARENA}
-const TITLES = {TOWN: "森荫镇", TRAIL: "荧光林道", ARENA: "古树遗迹", TITLE:"",INN:"炉火旅店",HIGH:"微风高地",CAVE:"苍苔秘谷",BAKE:"麦香工坊"}
+const TITLES = {TOWN: "森荫镇", TRAIL: "荧光林道", ARENA: "古树遗迹", TITLE:"",INN:"炉火旅店",HIGH:"微风高地",CAVE:"苍苔秘谷",BAKE:"麦香工坊",
+    HARBOR:"琥珀湖畔",RIDGE:"霜星雪岭",WATCH:"守灯人的小屋",LODGE:"雪松驿站"}
 var busy := false
 var shade := ColorRect.new()
 var title := Label.new()
@@ -52,7 +57,7 @@ func cross(body, gate):
     if gate.has_meta("route"):
         var row=gate.get_meta("route")
         body.set_physics_process(false)
-        await change(Atlas.PATH[row[3]],true,Vector3(row[4],0,row[5]),Vector2(-signf(row[4]),0))
+        await change(Atlas.PATH[row[3]],true,Vector3(row[4],0,row[5]),Vector2(0,-signf(row[5])) if row.size()>6 else Vector2(-signf(row[4]),0))
         return
     if not GATES.has(String(gate.name)): return
     body.set_physics_process(false)

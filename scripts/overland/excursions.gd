@@ -40,6 +40,7 @@ func init(ui):
         if id in Book.LEGACY:continue
         var desc=local[id]
         var kind=desc[0]
+        if kind in Book.SPECIAL:continue
         var p:Vector3=desc[2]
         kinds[id]=kind
         var item

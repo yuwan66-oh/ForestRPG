@@ -83,7 +83,9 @@ func _ready():
         var atlas=preload("res://scripts/overland/atlas.gd")
         if key in atlas.OUTDOORS:
             var id=atlas.GROUND[key]
-            floor_texture=load("res://assets/models/six_%s_Frontier%s.png"%[id,id.capitalize()])
+            if key in atlas.SEASONS:
+                floor_texture=load("res://assets/models/seven_%s_VII%s.png"%[id,id.capitalize()])
+            else:floor_texture=load("res://assets/models/six_%s_Frontier%s.png"%[id,id.capitalize()])
     if floor_texture: terrain=floor_texture.get_image()
 
 static func shadow(parent:Node3D,width=1.05):
@@ -118,6 +120,7 @@ func _process(delta):
 func surface(at:Vector3)->String:
     if not ground_kind.is_empty() and position.distance_squared_to(at)<.01:return ground_kind
     if not terrain:return "timber"
+    if get_parent().name=="Ridge":return "grass"
     var trail=get_parent().name=="ForestTrail"
     if trail and at.z>=2.6 and at.z<=9.4 and abs(at.x)<1.54:return "timber"
     if not trail and at.length()<4.31:return "slate"
@@ -244,8 +247,8 @@ func touch_down():
     landings+=1
     stride=0.
     last_landing=surface(position)
-    Score.cue("land_"+last_landing,-6.,.985 if landings%2 else 1.036)
-    var hues={"grass":"b8cf72","timber":"efc488","earth":"ce9965","slate":"c5cac4"}
+    Score.cue("land_"+("slate" if last_landing=="ice" else last_landing),-6.,1.36 if last_landing=="ice" else (.985 if landings%2 else 1.036))
+    var hues={"grass":"b8cf72","timber":"efc488","earth":"ce9965","slate":"c5cac4","ice":"c6faff"}
     dust.mesh.material.albedo_color=Color(hues[last_landing])
     dust.restart()
 
@@ -278,8 +281,14 @@ func _physics_process(delta:float):
         else:protection=0.
     running=Input.is_action_pressed("sprint") and not direction.is_zero_approx()
     var pace=RUN if running else speed
-    velocity.x=direction.x*pace
-    velocity.z=direction.y*pace
+    var horizontal=direction*pace
+    if ground_kind=="ice" and is_on_floor():
+        # Retain momentum when the stick is released. Turning or braking
+        # actively has more grip than coasting. Dry banks stop the glide.
+        var carry=Vector2(velocity.x,velocity.z)
+        horizontal=carry.move_toward(horizontal,delta*(9.6 if direction.is_zero_approx() else 15.2))
+    velocity.x=horizontal.x
+    velocity.z=horizontal.y
     if is_on_floor():
         grace=COYOTE
         hang=0.
@@ -314,7 +323,8 @@ func _physics_process(delta:float):
         if stride>=.705:
             stride-=.705
             last_surface=surface(position)
-            Score.cue(last_surface+str(steps%3),-9.5 if last_surface!="grass" else -8.,.976 if steps%2==0 else 1.026)
+            if last_surface=="ice":Score.cue("slate"+str(steps%3),-13.,1.39)
+            else:Score.cue(last_surface+str(steps%3),-9.5 if last_surface!="grass" else -8.,.976 if steps%2==0 else 1.026)
             steps+=1
     sprite.speed_scale=1.37 if running else 1.
     if not direction.is_zero_approx():face(direction,true)

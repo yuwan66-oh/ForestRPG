@@ -8,7 +8,7 @@ const EXIT=Rect2(1140,55,62,43)
 const FAST=Rect2(1001,613,196,46)
 const TRIALS=Rect2(831,613,154,46)
 const SUB=Color("132934")
-const ACCENTS=[Color("9fdaa5"),Color("88e3d7"),Color("ffd185"),Color("bdb1ff")]
+const ACCENTS=[Color("9fdaa5"),Color("88e3d7"),Color("ffd185"),Color("bdb1ff"),Color("ffb16a"),Color("93dfff")]
 var index=0
 var row=0
 var mode="journal"
@@ -51,15 +51,15 @@ func known(place:String):
     return Journey.has("visit_"+place) or Atlas.home(field.place)==place
 func here()->bool:return Atlas.home(field.place)==area
 func next_visit():
-    for i in range(1,4):
-        var test=(index+i)%4
+    for i in range(1,Atlas.OUTDOORS.size()):
+        var test=(index+i)%Atlas.OUTDOORS.size()
         var dest=Atlas.OUTDOORS[test]
         if known(dest) and dest!=Atlas.home(field.place):
             set_area(test)
             return
 
 func set_area(i):
-    index=posmod(i,4)
+    index=posmod(i,Atlas.OUTDOORS.size())
     area=Atlas.OUTDOORS[index]
     sequence=Book.SITE[area].keys()
     row=0
@@ -129,7 +129,7 @@ func choose():
     field.notify("已标记  ·  "+title if Journey.pin_id!="" else "已取消标记")
 
 func tab(i):
-    return Rect2(328+196*i,55,185,42)
+    return Rect2(264+145*i,55,139,42)
 func entry(i):
     return Rect2(817,239+43*i,378,39)
 
@@ -163,7 +163,7 @@ func _input(event):
         elif FAST.has_point(p):toggle()
         elif TRIALS.has_point(p):bells_page()
         else:
-            for i in 4:
+            for i in Atlas.OUTDOORS.size():
                 if tab(i).has_point(p):set_area(i);break
             if mode=="journal":
                 for i in 5:
@@ -194,14 +194,14 @@ func _draw():
     cut_panel(SHEET.grow(-7),Color.TRANSPARENT,Color(RIM,.74),16.,.99)
     lantern(Vector2(100,76),.7)
     text({"journal":"旅途手记","travel":"路标传送","bells":"风铃连跳"}[mode],129,86,27,LIGHT,serif)
-    for i in 4:
+    for i in Atlas.OUTDOORS.size():
         var rect=tab(i)
         var place=Atlas.OUTDOORS[i]
         var active=i==index
         cut_panel(rect,Color("443828") if active else BOOK,GOLD if active else Color("394e50"),8)
-        rhomb(rect.position+Vector2(19,21),4.,ACCENTS[i],not known(place))
-        text(Atlas.NAMES[place],rect.position.x+32,82,18,PAPER if active else ASH,serif)
-        text(("%d%%"%Book.percent(place)) if known(place) else "未至",rect.end.x-13,82,16,ACCENTS[i] if known(place) else FAINT,ui,2)
+        rhomb(rect.position+Vector2(13,21),3.5,ACCENTS[i],not known(place))
+        text(Atlas.NAMES[place],rect.position.x+24,82,16,PAPER if active else ASH,serif)
+        text(("%d%%"%Book.percent(place)) if known(place) else "未至",rect.end.x-8,82,14,ACCENTS[i] if known(place) else FAINT,ui,2)
     keycap("Esc",1173,75,ASH,46)
     rule(76,1202,108,Color(RIM,.7))
     plot(area,MAP,cursor_id if mode=="journal" else "")
@@ -209,7 +209,8 @@ func _draw():
     text(Atlas.NAMES[area],817,151,25,LIGHT,serif)
     text("探索度   %02d / %02d"%[progress.x,progress.y],1188,149,17,ACCENTS[index],ui,2)
     bar(Rect2(817,167,377,6),progress.x/float(progress.y),ACCENTS[index])
-    var kinds={"Main":["box","shard","harvest"],"ForestTrail":["box","shard","echo"],"Windward":["box","shard","light"],"Tidevault":["box","shard","rune"]}[area]
+    var kinds={"Main":["box","shard","harvest"],"ForestTrail":["box","shard","echo"],"Windward":["box","shard","light"],"Tidevault":["box","shard","rune"],
+        "Harbor":["box","echo","vista"],"Ridge":["box","bell","owl"]}[area]
     for i in kinds.size():
         var kind=kinds[i]
         var ids=Book.by_type(kind,area)
@@ -257,14 +258,15 @@ func trial():
     text("金铃  %.2f 秒"%(course[4]/60.),1187,308,18,GOLD,ui,2)
     rule(817,1194,329,Color(RIM,.54))
     text("到风铃木架旁按 C，起跳时开始计时。",819,366,17,PAPER)
-    text("朝北逐个落上标记平台，中途可按 C 退出。",819,398,17,PAPER)
+    text(("朝西" if area=="Harbor" else "朝北")+"逐个落上标记平台，中途可按 C 退出。",819,398,17,PAPER)
     text("起点    X %+.1f    Z %+.1f"%[start_pos.x,start_pos.z],819,438,16,GOLD)
-    text("完成四地连跳，冲刺时留下逐风星屑。",819,482,16,ASH)
+    text("任选四地完赛，让星屑跟随你的脚步。",819,473,16,ASH)
     for i in Atlas.OUTDOORS.size():
         var key=Atlas.OUTDOORS[i]
         var tag=Journey.best_laps.get(key,0)
-        rhomb(Vector2(829+94*i,510),6,GOLD if tag and tag<=Atlas.BELLS[key][4] else ASH,not tag)
-        text(Atlas.NAMES[key],843+94*i,516,15,LIGHT if tag else ASH,ui)
+        var offset=Vector2((i%3)*121,floori(i/3.)*24)
+        rhomb(Vector2(829,494)+offset,5,GOLD if tag and tag<=Atlas.BELLS[key][4] else ASH,not tag)
+        text(Atlas.NAMES[key],843+offset.x,500+offset.y,15,LIGHT if tag else ASH,ui)
     cut_panel(GO,Color("473828"),GOLD,8.)
     keycap("E",857,566,LIGHT)
     text("取消追踪" if Journey.pin_id=="chimes" and area==Journey.pin_place else "追踪起点",1013,574,19,PAPER,serif,1)
@@ -290,6 +292,8 @@ func journal():
     var h="地面" if q.y==0 else "高 %.1f m"%q.y
     text("第 %02d 项   ·   %s     X %+.1f   Z %+.1f"%[row+1,h,q.x,q.z],819,482,16,GOLD)
     var clues={"box":"听见木匣声后，靠近按 E 开启。","light":"从小径助跑连跳，靠近灯盏按 E。","shard":"每两枚灯芯使攻击增强 4%。","camp":"按 E 休整，在篝火旁按 R 传送。","rune":"踏上圆形符文，唤回水下的石桥。","elite":"踏亮三道潮印，寻找月下守望者。","craft":"收集金穗麦与香苹果，送至镇上的炉边。","echo":"靠近星点按 E，可再次回味此处的记忆。","scope":"点亮三盏古灯，登上六重石阶。","harvest":"寻找摇曳的金色灯芯，靠近后按 E。"}
+    clues.merge({"room":"按 E 推门，进屋后查看海图或在炉边休整。","vista":"从东面向西跳上灯塔，按 E 看海。","bell":"登上高台用 G 敲钟。先敲两侧，再敲主钟。","owl":"在钟塔的星盘前与古鸮决斗。","mural":"用 G 照出画中的记忆。","veil":"向水面施放 G，循星光寻找隐匣。"})
+    if cursor_id=="box_peak":clues.box="在高台南面按 G，借星光步上浮阶。"
     text(clues[d[0]],819,516,16,ASH)
     cut_panel(GO,Color("453622"),GOLD,8.)
     keycap("E",857,566,LIGHT)

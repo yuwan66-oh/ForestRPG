@@ -33,6 +33,7 @@ const PACK_LINK=Rect2(21,659,117,39)
 var pack
 var extras
 var wildlife
+var seasons
 var bells
 var chart
 const MAP_LINK=Rect2(146,659,107,39)
@@ -73,6 +74,9 @@ func _ready():
             actors.add_child(patrol)
     extras=Excursions.new()
     extras.init(self)
+    if place in Atlas.SEASONS or place in ["SnowInn","Watchroom"]:
+        seasons=preload("res://scripts/overland/season_visits.gd").new()
+        seasons.setup(self)
     if place in Atlas.OUTDOORS:
         wildlife=preload("res://scripts/overland/wildlife.gd").new()
         wildlife.spawn(self)
@@ -181,6 +185,7 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
 
 func interact(id):
     if mode!="free" or Travel.busy or not objects.has(id):return
+    if seasons and seasons.interact(id):return
     if extras.handles(id):
         extras.interact(id)
         return
@@ -405,7 +410,7 @@ func tips():
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(player.position)<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["door","camp","leave","notice","baked","shop_exit","bake","waypoint"]) and obj.pos.distance_to(player.position)<11.4:
+        elif (id in Folk.NAMES or id in ["door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts"]) and obj.pos.distance_to(player.position)<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
@@ -430,11 +435,13 @@ func objective():
     if place in Atlas.OUTDOORS and not Travel.busy and ttl<=0 and Travel.title.modulate.a<.01:
         for link in Atlas.LINKS[place]:
             if player.position.distance_to(Vector3(link[1],0,link[2]))<6.5:
-                guide=("西行  ·  " if link[1]<0 else "东行  ·  ")+Atlas.NAMES[link[3]]
+                guide=Atlas.heading(link)+"  ·  "+Atlas.NAMES[link[3]]
         if extras.near_station():guide="R   路标传送"
         elif guide.is_empty() and not player.airborne:
             var w=Atlas.WATER[place]
-            if minf(absf(w.x-player.position.z),absf(w.y-player.position.z))<2.2 and absf(player.position.x)>5:
+            if player.ground_kind=="ice":
+                guide="冰面滑行    ·    反向按键可制动"
+            elif minf(absf(w.x-player.position.z),absf(w.y-player.position.z))<2.2 and absf(player.position.x)>5:
                 guide="Shift   助跑      空格   跳跃"
         if orientation and age<10. and guide=="" and not Journey.has("oath"):
             guide="WASD  移动     Shift  跑     空格  跳跃     V  观景     P  拍照"
@@ -483,20 +490,11 @@ func tracking():
     var d=["bells",Atlas.BELLS[region][0],Atlas.BELLS[region][3]] if id=="chimes" else Survey.SITE[region][id]
     var at:Vector3=d[2]
     var msg=d[1]
-    if place=="Bakehouse" or place=="HearthInn":
+    if place not in Atlas.OUTDOORS:
         at=Vector3(0,0,4.6)
         msg="前往南门"
     elif place!=region:
-        var leg=region
-        match place:
-            "Main":
-                if region=="Tidevault":leg="Windward"
-            "ForestTrail":
-                if region=="Windward":leg="Tidevault"
-            "Windward":
-                if region=="ForestTrail":leg="Main"
-            "Tidevault":
-                if region=="Main":leg="ForestTrail"
+        var leg=Atlas.next_leg(place,region)
         msg="经由 "+Atlas.NAMES[leg]
         if place=="Main" and leg=="ForestTrail":at=Vector3(0,0,-13.6)
         elif place=="ForestTrail" and leg=="Main":at=Vector3(0,0,19.8)

@@ -49,9 +49,35 @@ const SITE={
         "shard_vault":["shard","断层之眼",Vector3(28.48,2.8,-19.55)],
         "mem_tide":["echo","空舟",Vector3(-13.26,0,-6.19),"岩壁画着一条小船。船上那盏灯，和我手里的一模一样。"],
         "vapor":["harvest","月下露草",Vector3(13.63,0,-7.18),"dew"]
+    },
+    "Harbor":{
+        "chart_table":["room","守灯人的海图",Vector3(-19.,0,-10.93)],
+        "cape":["vista","海岬古灯塔",Vector3(18.47,5.77,25.65)],
+        "box_quay":["box","盐商的木箱",Vector3(-29.,2.75,-21.39),"bread"],
+        "box_coral":["box","晚霞坡的礼物",Vector3(31.3,2.81,-20.31),"dew"],
+        "mem_anchor":["echo","失去风的船",Vector3(-33.42,2.79,26.),"风停时，父亲从不收起船帆。他说若有一只海鸥飞得累了，正好能在帆上歇一歇。"],
+        "mem_oars":["echo","渡口的名字",Vector3(-12.9,0,28.14),"八枚小小的手印，从桨柄一直排到桨尖。镇上的孩子都曾在这里学过划船。"],
+        "saltgrass":["harvest","盐风草",Vector3(12.47,0,-16.42),"dew"],
+        "net":["harvest","渔夫的午饭",Vector3(-35.51,0,-3.54),"bread"],
+        "sun_wall":["mural","旧港潮汐画",Vector3(-4.1,0,23.24)],
+        "drowned":["veil","星桥的宝匣",Vector3(30.4,0,21.82)]
+    },
+    "Ridge":{
+        "snow_lodge":["room","雪松驿站",Vector3(-7.,0,18.72)],
+        "toll_w":["bell","西钟 · 岁暮",Vector3(-22.,2.69,-15.85)],
+        "toll_e":["bell","东钟 · 初雪",Vector3(22.,2.74,-15.85)],
+        "toll_n":["bell","主钟 · 星辰",Vector3(0.,5.76,-23.9)],
+        "owl":["owl","霜冠古鸮",Vector3(0.,5.76,-23.53)],
+        "box_frost":["box","霜花石匣",Vector3(-30.81,2.81,28.26),"dew"],
+        "box_peak":["box","白云之上",Vector3(34.,3.31,-25.59),"bread"],
+        "mem_ice":["echo","雪地的回信",Vector3(25.,2.71,25.92),"信纸上没有字。拿到灯前一照，才读出一行诗。雪落在孤单的木屋，烟却向着远方升起。"],
+        "rime":["harvest","雪绒花",Vector3(-12.17,0,-18.07),"dew"],
+        "winter_wall":["mural","星钟壁画",Vector3(10.07,0,-24.61)]
     }
 }
-const LEGEND={"box":"宝箱","shard":"灯芯碎片","light":"风灯","rune":"潮印","scope":"观星台","elite":"秘守","harvest":"采集","echo":"拾忆","craft":"烘焙","camp":"营地"}
+const LEGEND={"box":"宝箱","shard":"灯芯碎片","light":"风灯","rune":"潮印","scope":"观星台","elite":"秘守","harvest":"采集","echo":"拾忆","craft":"烘焙","camp":"营地",
+    "room":"小屋","vista":"观景","mural":"壁画","veil":"隐匣","bell":"古钟","owl":"守卫"}
+const SPECIAL=["room","vista","mural","veil","bell","owl"]
 const FIRE=["light_nw","light_e","light_s"]
 const TIDE=["rune_w","rune_e","rune_n"]
 const LEGACY=["west","east","glen","camp"]

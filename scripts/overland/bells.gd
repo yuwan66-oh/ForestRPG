@@ -42,7 +42,7 @@ func setup(ui):
     circle.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(circle)
     seek(origin)
-    if Journey.best_laps.size()==4:unlock()
+    if Journey.best_laps.size()>=4:unlock()
 
 func unlock():
     if not stars.is_empty():return
@@ -90,7 +90,7 @@ func success():
     var result="新纪录" if old==0 or ticks<old else "完成"
     if result=="新纪录":Journey.best_laps[zone]=ticks
     finish("%s   %.2f 秒   ·   %s"%[result,ticks/60.,"金铃" if ticks<=run[4] else "银铃"])
-    if Journey.best_laps.size()==4 and not Journey.has("windrunner"):
+    if Journey.best_laps.size()>=4 and not Journey.has("windrunner"):
         Journey.mark("windrunner")
         unlock()
         field.notify("四地风铃齐鸣    ·    获得奔跑特效「逐风星屑」")

@@ -12,6 +12,8 @@ const SITES={
         [19.,1.97,16.3,2.18,1],[-7.31,10.,-9.21,9.86,1],[24.,10.1,26.27,10.24,1]],
     "Windward":[[-30.72,5.74,-32.96,3.95],[-14.3,11.39,-12.1,13.1],[16.36,5.31,17.91,3.5],
         [26.3,2.76,28.53,.69],[-20.,-2.89,-22.,-2.19,1],[4.6,-11.24,2.11,-11.06,1]],
+    "Harbor":[[-14,1.3,-12.67,-.43],[1.83,-18.4,3.95,-17.61],[18.25,-.4,16.,-1.38],[-8.12,23.8,-9.94,22.49]],
+    "Ridge":[[-13.38,14.91,-15.8,16.3],[6.1,23.9,8.37,21.8],[-8.5,-6.19,-9.46,-8.7]],
     "Tidevault":[[-20.21,5.19,-17.9,5.49,1],[3.28,5.82,5.29,5.19,1],[14.46,-5.12,16.85,-5.16,1],[-7.31,-5.49,-9.31,-5.62,1]]
 }
 var wildlife=[]
@@ -44,7 +46,7 @@ func spawn(ui):
         pool.position=a+Vector3.UP*.018
         wildlife.append({"actor":s,"pool":pool,"origin":a,"to":b,"time":-1.,"idle":rand.randf()*6.,"type":id,"away":false})
     var extent=field.world.frontier.bounds
-    for i in 25:
+    for i in (0 if zone=="Ridge" else (6 if zone=="Harbor" else 25)):
         var s=animal("butterfly",rand.randf_range(.015,.023))
         var p=Vector3(rand.randf_range(-extent.x+.4,extent.x-.4),rand.randf_range(.84,1.97),rand.randf_range(-extent.y,extent.y))
         if i<3:p=Vector3(1.5+i,.92+i*.39,4.2+i*1.32)
@@ -58,7 +60,7 @@ func spawn(ui):
     mat.metallic_specular=0.
     mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
     mat.emission_enabled=true
-    mat.emission=Color("88eaff" if zone=="Tidevault" else "ffd87f")
+    mat.emission=Color("88eaff" if zone in ["Tidevault","Ridge"] else "ffd87f")
     mat.emission_energy_multiplier=3.6
     shape.material=mat
     motes=MultiMesh.new()

@@ -7,22 +7,27 @@ from scipy.ndimage import gaussian_filter
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'blender'))
 from paint_frontier import LANDS,col,tone
+from paint_seven import roads
+LANDS.update(Harbor=(6,20,roads(False)),Ridge=(-3,11,roads(True)))
 OUT=ROOT/'assets/ui/frontier'
 OUT.mkdir(exist_ok=True)
 config=(ROOT/'scripts/overland/atlas.gd').read_text('utf8')
 ledges=ast.literal_eval(config.split('const LEDGES=')[1].split('const SIZE=')[0])
 docks=ast.literal_eval(config.split('const DOCKS=')[1].split('# Node name')[0])
-types={'step':(3,2.6),'cliff':(8.4,6.4),'bank':(5.6,4.2),'crate':(1.47,1.47),'stump':(1.24,1.24),'stone':(1.96,1.96)}
+types={'beacon':(4.96,4.96),'step':(3,2.6),'cliff':(8.4,6.4),'bank':(5.6,4.2),'crate':(1.47,1.47),'stump':(1.24,1.24),'stone':(1.96,1.96)}
 W,H=352,239
 areas=[
  ('Main','Vale',40,31,3.31,'243f35 2c513e 365e45 476946 5c7748','8b794b d0ac61 f8d789'),
  ('ForestTrail','Stream',36,27,3.76,'152b35 173941 204848 305752 3d6c61','63765d a6a46b e5ca8d'),
  ('Windward','Breeze',44,34,3.04,'483927 59492e 775d34 866d3d 968044','896038 cca54d f7d788'),
- ('Tidevault','Grotto',40,30,3.38,'1d283e 252d49 2a3856 354868 415777','5f607e a19895 e5cda6')]
+ ('Tidevault','Grotto',40,30,3.38,'1d283e 252d49 2a3856 354868 415777','5f607e a19895 e5cda6'),
+ ('Harbor','Harbor',42,32,3.17,'492d37 663e38 835032 9a6d3d b78647','925342 e4a34f f9cc8d'),
+ ('Ridge','Ridge',44,34,3.04,'22354c 354963 54688a 7599b7 92b9c8','4d5b74 cdc6b3 f1e9db')]
 extra=[
  [[(0,-14),(0,0),(0,14)],[(-12,0),(0,0),(10,3)],[(0,5),(-10,9)],[(-9,-5),(-9,-1)],[(0,0),(8,-4)],[(0,-14),(-8,-19)]],
- [[(0,20),(.3,10),(0,0),(1.4,-6),(0,-16)]],[],[]]
+ [[(0,20),(.3,10),(0,0),(1.4,-6),(0,-16)]],[],[],[],[]]
 for i,(key,land,bx,bz,m,c0,c1) in enumerate(areas):
+    if '--seven' in sys.argv and i<4:continue
     rng=random.Random(373+i)
     pal=list(map(col,c0.split()))
     road=list(map(col,c1.split()))
@@ -37,6 +42,8 @@ for i,(key,land,bx,bz,m,c0,c1) in enumerate(areas):
     edge=np.minimum(np.minimum(xx-x0,x1-xx),np.minimum(yy-z0,z1-yy))+noise(3.4)*2.2
     data=np.array(pal)[np.clip(np.floor(2.58+base+np.clip(edge*.11,-1.9,0)),0,4).astype(int)]
     aqua=col('18526a' if i!=3 else '204574')
+    if i==5:aqua=col('3a7798')
+    if i==4:aqua=col('35566a')
     data[edge<0]=np.array(col('122632'))
     data[(edge>-1.2)&(edge<.94)]=pal[3]
     data[(edge>1.04)&(edge<2.3)]=pal[0]
@@ -111,5 +118,27 @@ for i,(key,land,bx,bz,m,c0,c1) in enumerate(areas):
         u,v=pos(0,0);d.ellipse((u-7,v-6,u+7,v+6),'#437887','#baad7c')
     if i==2:
         for p in [(-27,-1),(-33,-21),(33,14)]:hut(*p,mill=True)
-    im.save(OUT/f'{key}.png')
-print('4 native-pixel maps written')
+    if i==4:
+        hut(-19,-14,'#397f81')
+        hut(-5,-6,'#b73827')
+        hut(5,-6,'#5a9a9c')
+        for x,end in [(0,14),(26,9)]:
+            u,v=pos(x,end)
+            for t in range(t0-1,v,3):d.rectangle((u-5,t,u+5,t+2),road[1],'#6a492e')
+        for z in (10,13,16,19):
+            u,v=pos(26,z)
+            d.polygon([(u,v-3),(u+3,v),(u,v+3),(u-3,v)],'#e0d699')
+        x,y=pos(16.47,25.65)
+        for n in range(4):d.rectangle((x-4,y-4*n-4,x+4,y-4*n),'#bd5336' if n%2 else '#fff3cc')
+        d.polygon([(x-7,y-16),(x,y-23),(x+7,y-16)],'#f7993e')
+    if i==5:
+        hut(-7,15.7,'#afccdd')
+        for x,z in ((0,-26),(-22,-16),(22,-16)):
+            u,v=pos(x,z)
+            d.rectangle((u-6,v-14,u+6,v+1),'#23375b','#f4d386')
+            d.ellipse((u-5,v-13,u+5,v-3),'#263453','#fce5ac')
+            d.line((u-2,v-10,u,v-8,u+3,v-10),'#f6c882')
+    folder=OUT if i<4 else OUT.parent/'seven'
+    folder.mkdir(exist_ok=True)
+    im.save(folder/f'{key}.png')
+print('2 new charts written' if '--seven' in sys.argv else '6 native-pixel maps written')
