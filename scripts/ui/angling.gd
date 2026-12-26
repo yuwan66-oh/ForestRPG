@@ -18,7 +18,6 @@ var fish:=0
 var rarity:=0
 var hits:=0
 var misses:=0
-var tension:=0.
 var tally:=0.
 var last:={}
 var splash:=0.

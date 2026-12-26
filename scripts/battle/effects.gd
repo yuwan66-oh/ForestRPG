@@ -259,3 +259,35 @@ func starfall(where:Vector3,tint:Color):
         t.tween_property(ray,"position:y",.45,.18)
         t.tween_property(ray,"scale",Vector3.ONE*.001,.16)
         t.tween_callback(ray.queue_free)
+
+
+func lightning(center:Vector3,index:int):
+    # Bolt segments meet exactly at a shared point. A thin, blue second arc
+    # runs off the main branch and fades half a beat earlier.
+    for j in 3:
+        var st=SurfaceTool.new()
+        st.begin(Mesh.PRIMITIVE_TRIANGLES)
+        var p=Vector3(0,-1.75,.33)
+        var lean=Vector3([-1.4,1.3,.2][(j+index)%3],4.3,.36)
+        for i in 14:
+            var q=Vector3(0,-1.75,.33).lerp(lean,(i+1)/14.)
+            q.x+=rng.randf_range(-.37,.37)
+            var side=Vector3.RIGHT*(.059 if j==0 else .027)
+            for v in [p-side,p+side,q-side,q-side,p+side,q+side]:st.add_vertex(v)
+            p=q
+        st.generate_normals()
+        var ray=jewel(st.commit(),center,Color("bfedff") if not j else Color("8771ff"),2.58)
+        var fade=ray.create_tween()
+        fade.tween_property(ray,"transparency",1.,.21-j*.03)
+        fade.tween_callback(ray.queue_free)
+    ring(Vector3(center.x,.18,center.z),Color("81bfff"),2.85,.34)
+
+func ward(at:Vector3):
+    for i in 3:
+        var k=jewel(loop_mesh,at+Vector3(-.61,1.,.25),Color("70f4d8"),1.94)
+        k.rotation=Vector3(PI/2.,-.8+i*.14,0)
+        k.scale=Vector3.ONE*.09
+        var t=k.create_tween().set_parallel()
+        t.tween_property(k,"scale",Vector3.ONE*(.8+i*.24),.37).set_delay(i*.062)
+        t.tween_property(k,"transparency",.98,.69).set_delay(.92)
+        t.chain().tween_callback(k.queue_free)

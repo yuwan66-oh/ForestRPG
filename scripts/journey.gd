@@ -172,7 +172,7 @@ func snapshot(place:String,p:Vector3):
 func begin_battle():
     if not retrying or battle_start.is_empty():
         var book=load("res://scripts/overland/survey.gd")
-        battle_start={"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+        battle_start={"kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         won_before=false
@@ -186,6 +186,8 @@ func victory(rules):
     hp=rules.hp
     mp=rules.mp
     bag=rules.bag.duplicate()
+    kit.meals=rules.meals
+    kit.fed=false
     if rules.elite:
         mark("moth")
         add("dew",2)

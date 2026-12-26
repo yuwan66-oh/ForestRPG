@@ -7,15 +7,18 @@ const MAX_HP := 220
 const MAX_MP := 60
 const MAX_BP := 5
 const MAX_BOOST := 3
-const NAMES := ["普通攻击","提灯烈焰","圣辉祷言","森息治愈","暖麦面包","星露草","晨曦提灯 · 圣辉斩"]
+const NAMES := ["普通攻击","提灯烈焰","圣辉祷言","森息治愈","暖麦面包","星露草","晨曦提灯 · 圣辉斩","引雷","守灯","炭火烤鱼"]
 const BREAD=4
 const DEW=5
 const DAWN=6
+const THUNDER=7
+const GUARD=8
+const FEAST=9
 const DAWN_HITS=[50,50,50,50,50,86]
 const PROVISIONS=["bread","dew"]
-const ELEMENTS := ["敲击","火焰","光芒","治愈"]
-const COST := [0,7,12,10]
-const POWER := [34,58,77,86]
+const ELEMENTS := ["敲击","火焰","光芒","治愈","","","","雷击","反击","料理"]
+const COST := [0,7,12,10,0,0,0,11,6,0]
+const POWER := [34,58,77,86,0,0,0,42,0,0]
 const FIRST := ["枝角突袭","荆棘鞭笞","落叶风刃"]
 const HITS := [26,32,28]
 const WARM_HP := 264
@@ -41,6 +44,15 @@ var boost := 0
 var stag_hp := STAG_HP
 var shield := SHIELD
 var known := [false,false,false]
+var weaknesses:=[0,1,2]
+var kit:=[]
+var level:=1
+var meals:=0
+var fed:=0
+var bites:=0
+var guarding:=false
+var reflected:=0
+var regrew:=0
 var turn := 1
 var phase := 1
 var stage_step := 0
@@ -68,6 +80,12 @@ func configure(trip:Dictionary):
     bag=trip.get("bag",bag).duplicate()
     bp=1+int(trip.get("verse",false))+int(trip.get("ember",false))+int(trip.get("north",false))
     if trip.get("ambush",false):bp=mini(MAX_BP,bp+1)
+    var gear=trip.get("kit",{})
+    level=gear.get("level",1)
+    kit=gear.get("slots",[]).duplicate()
+    meals=gear.get("meals",0)
+    fed=2 if gear.get("fed",false) else 0
+    if "watch" in kit:bp=mini(MAX_BP,bp+1)
     protected_by_wind=trip.get("wind",false)
     if warm:
         max_stag=WARM_HP
@@ -106,18 +124,29 @@ func reason(which:int) -> String:
         if which==BREAD and hp==MAX_HP:return "体力已满"
         if which==DEW and mp==MAX_MP:return "魔力已满"
         return ""
+    if which==THUNDER and level<2:return "先在琥珀集市将提灯强化至 2 级"
+    if which==GUARD:
+        if level<3:return "守灯需要 3 级提灯"
+        if intent().damage<=0:return "敌人本回合不会攻击"
+    if which==FEAST:
+        if not meals:return "没有烤鱼，去炉边按 Q 烹饪"
+        if fed>0 and hp==MAX_HP:return "体力已满，烤鱼的效果还在"
     if mp<COST[which]: return "MP 不足，普通攻击可回复 3 MP"
     if which==3 and hp==MAX_HP: return "体力已满"
     return ""
 
 func begin(which:int) -> bool:
     if state!="choose" or reason(which)!="": return false
-    if which in [BREAD,DEW,DAWN]:refund()
+    if which in [BREAD,DEW,DAWN,FEAST,GUARD]:refund()
     state="acting"
     skill=which
     spent=boost
     boost=0
-    pending=1 if which==3 else 1+spent
+    guarding=which==GUARD
+    reflected=0
+    regrew=0
+    pending=1 if which==3 else 1+spent+int(which==THUNDER)
+    if which==FEAST:meals-=1
     action_damage=0
     action_healing=0
     if which==DAWN:
@@ -132,13 +161,50 @@ func begin(which:int) -> bool:
     return true
 
 func adjusted_power(base:int)->int:
-    return roundi(base*(1.+.04*resonant))
+    return roundi(base*(1.+.04*resonant)*(1.10 if level==4 else 1.))
+
+func hit_power(which:int,step:int,serial:int)->int:
+    var base=DAWN_HITS[step] if which==DAWN else POWER[which]
+    if moon and which==DAWN and step==5:base+=60
+    var k=1.3 if fed>0 else 1.
+    if which==1 and "cinder" in kit:k*=1.3
+    if serial%3==0 and "amber" in kit:k*=1.45
+    return roundi(adjusted_power(base)*k)
+
+func forecast(which:int)->Dictionary:
+    var n=6 if which==DAWN else 1+boost+int(which==THUNDER)
+    var armor_left=shield
+    var total=0
+    for i in n:
+        total+=hit_power(which,i,bites+i+1)*(1 if armor_left>0 else 2)
+        if (2 if which==DAWN else which) in weaknesses:armor_left=maxi(0,armor_left-1)
+        if total>=stag_hp:
+            n=i+1
+            break
+    return {"hits":n,"total":mini(total,stag_hp),"cracks":shield>0 and armor_left==0}
+
+func check_health():
+    if stag_hp<=0:
+        state="victory"
+        pending=0
+        phase_intro_pending=false
+    elif not warm and phase==1 and stag_hp*2<=max_stag:
+        phase=2
+        stage_step=0
+        phase_intro_pending=true
 
 func strike() -> Dictionary:
     if state!="acting" or pending<=0: return {}
     pending-=1
     var hit={"damage":0,"heal":0,"breaks":false,"reveal":false,"double":false,"critical":false}
-    if skill==DEW:
+    if skill==FEAST:
+        action_healing=MAX_HP-hp
+        hp=MAX_HP
+        fed=2
+        hit.heal=action_healing
+    elif skill==GUARD:
+        hit.protected=true
+    elif skill==DEW:
         action_healing=mini(MAX_MP-mp,24)
         mp+=action_healing
         hit.heal=action_healing
@@ -148,38 +214,34 @@ func strike() -> Dictionary:
         hit.heal=action_healing
     else:
         var element=2 if skill==DAWN else skill
-        hit.reveal=not known[element]
-        known[element]=true
+        hit.slot=weaknesses.find(element)
+        hit.weak=hit.slot>=0
+        if hit.weak:
+            hit.reveal=not known[hit.slot]
+            known[hit.slot]=true
         # A shield-breaking hit has its usual power. All subsequent hits
         # (including the rest of the same combo) exploit the open shield.
         hit.double=shield==0
-        var power=DAWN_HITS[DAWN_HITS.size()-pending-1] if skill==DAWN else POWER[skill]
-        hit.critical=skill==DAWN and pending==0
-        if moon and hit.critical:power+=60
-        power=adjusted_power(power)
+        bites+=1
+        var power=hit_power(skill,DAWN_HITS.size()-pending-1,bites)
+        hit.critical=(skill==DAWN and pending==0) or ("amber" in kit and bites%3==0)
         hit.damage=mini(stag_hp,power*(2 if hit.double else 1))
         stag_hp-=hit.damage
         action_damage+=hit.damage
-        if shield>0:
+        if shield>0 and hit.weak:
             shield-=1
             if shield==0:
                 hit.breaks=true
                 breaks+=1
                 gained_hp=mini(MAX_HP-hp,12) if baked else 0
-                gained_mp=mini(MAX_MP-mp,8) if moon else 0
+                gained_mp=mini(MAX_MP-mp,8*int(moon)+12*int("moon" in kit))
                 hp+=gained_hp
                 mp+=gained_mp
                 stunned=true
                 if (hard or elite) and charging:stage_step+=1
                 charging=false
-        if stag_hp<=0:
-            state="victory"
-            pending=0
-            phase_intro_pending=false
-        elif not warm and phase==1 and stag_hp*2<=max_stag:
-            phase=2
-            stage_step=0
-            phase_intro_pending=true
+        check_health()
+        if pending==0:fed=maxi(0,fed-1)
     if pending==0 and state=="acting":
         state="response"
     return hit
@@ -188,7 +250,14 @@ func intent() -> Dictionary:
     var skill=next_attack()
     if protected_by_wind:
         skill.damage=roundi(skill.damage*.85)
+    if "shell" in kit:skill.damage=roundi(skill.damage*.88)
+    if guarding and skill.damage>0:
+        skill.merge(parry(skill.damage),true)
     return skill
+
+func parry(amount:int)->Dictionary:
+    var taken=roundi(amount*.32)
+    return {"damage":taken,"return_hit":mini(stag_hp,roundi(28+(amount-taken)*1.55))}
 
 func next_attack() -> Dictionary:
     if stunned: return {"kind":"skip","name":"眩晕","damage":0}
@@ -226,8 +295,17 @@ func respond() -> Dictionary:
         charging=attack.kind=="charge"
         if phase==2: stage_step+=1
         hp=maxi(0,hp-attack.damage)
+        if hp>0:
+            if "moss" in kit:
+                regrew=mini(8,MAX_HP-hp)
+                hp+=regrew
+            if guarding:
+                reflected=attack.get("return_hit",0)
+                stag_hp-=reflected
+    guarding=false
     completed_turns+=1
     state="defeat" if hp==0 else "recover"
+    if reflected:check_health()
     return attack
 
 func next_turn() -> bool:
