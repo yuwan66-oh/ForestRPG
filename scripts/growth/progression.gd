@@ -1,6 +1,7 @@
 extends RefCounted
 ## The ledger stores earned EXP, never redundant level / HP caps / point counters.
 ## A single transaction settles discoveries and combat before any autosave.
+const Zenith=preload("res://scripts/growth/zenith.gd")
 const Smith=preload("res://scripts/growth/smith.gd")
 const Stars=preload("res://scripts/growth/talents.gd")
 const CAP=20
@@ -22,6 +23,8 @@ var xp:=0
 var received:={}
 var stock:={}
 var seams:={}
+var ascents:=0
+var best_tower:=[]
 var sentinels:={}
 var wins:=0
 var rank:int:
@@ -64,13 +67,15 @@ func sheet(slot:=-1,tier:=1)->Dictionary:
         "nodes":nodes.duplicate(),"staff":tier if slot==0 else forge.worn[0],"coat":tier if slot==1 else forge.worn[1]}
 
 func snapshot()->Dictionary:
-    return {"xp":xp,"nodes":nodes.duplicate(),"forge":forge.snapshot(),"wins":wins,"sentinels":sentinels.duplicate(),"receipts":received.keys(),"stock":stock.duplicate(),"seams":seams.duplicate()}
+    return {"xp":xp,"ascents":ascents,"best_tower":best_tower.duplicate(),"nodes":nodes.duplicate(),"forge":forge.snapshot(),"wins":wins,"sentinels":sentinels.duplicate(),"receipts":received.keys(),"stock":stock.duplicate(),"seams":seams.duplicate()}
 
 static func number(src:Dictionary,key:String,cap:int)->int:
     return clampi(src[key],0,cap) if src.get(key) is int else 0
 
 func restore(data:Dictionary):
     xp=number(data,"xp",threshold(CAP))
+    best_tower=Zenith.valid(data.get("best_tower"))
+    ascents=0 if best_tower.is_empty() else maxi(1,number(data,"ascents",99999))
     wins=number(data,"wins",999999)
     sentinels.clear()
     if data.get("sentinels") is Dictionary:

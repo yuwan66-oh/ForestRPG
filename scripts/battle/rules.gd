@@ -1,6 +1,7 @@
 extends RefCounted
 ## Turn rules have no rendering or input dependencies. Each accepted action
 ## owns its hits, a possible interruption, and exactly one enemy response.
+const Zenith=preload("res://scripts/growth/zenith.gd")
 const Stars=preload("res://scripts/growth/talents.gd")
 const METEOR=10
 const AURORA=11
@@ -14,6 +15,8 @@ var attributes:={}
 var staff:=1
 var coat:=1
 var rank:=1
+var vault:=0
+var attuned:=false
 var tempo:=0
 var haste:=false
 const MAX_BP := 5
@@ -160,6 +163,12 @@ func configure(trip:Dictionary):
         max_stag=2100
         armor=5
         phase=2
+    vault=clampi(trip.get("vault",0),0,4)
+    if vault>0:
+        max_stag=Zenith.VITALS[vault-1]
+        armor=Zenith.SHIELDS[vault-1]
+        enemy=Zenith.NAMES[vault-1]
+        short_name=enemy.right(2)
     stag_hp=max_stag
     shield=armor
 
@@ -276,17 +285,24 @@ func on_pitch(element:int)->bool:
     return owl and charging and chime()==element
 
 # The forecast and the resolution share the per-hit shield calculation.
+func sign_element()->int:
+    if not vault or owl:return -1
+    return [0,1,2,7][posmod(turn+vault-2,4 if level>=2 else 3)]
+
 func segment(which:int,i:int,serial:int,ward:int,can_chime:bool)->Dictionary:
     var element=element_at(which,i)
     var weak=element in weaknesses
     var matched=can_chime and on_pitch(element)
     var chip=1+int(matched) if weak else int(which==METEOR and i==0)
+    var sigil=can_chime and vault>0 and not attuned and sign_element()==element
+    if sigil:chip+=1
     var cracks=ward>0 and chip>=ward
     var power=hit_power(which,i,serial)
     if ward==0:power=roundi(power*(2.5 if Stars.CRACK in nodes else 2.))
     if ward==0 and staff>=4:power=roundi(power*1.12)
+    if vault>0 and ward>0:power=roundi(power*.74)
     if cracks and Stars.BRIGHT in nodes:power=roundi(power*1.6)
-    return {"chip":chip,"damage":power,"element":element,"matched":matched,"weak":weak}
+    return {"sigil":sigil,"chip":chip,"damage":power,"element":element,"matched":matched,"weak":weak}
 
 func forecast(which:int)->Dictionary:
     var n=count_hits(which,boost)
@@ -297,7 +313,7 @@ func forecast(which:int)->Dictionary:
         var slice=segment(which,i,bites+i+1,armor_left,chime_open)
         total+=slice.damage
         armor_left=maxi(0,armor_left-slice.chip)
-        if slice.matched:chime_open=false
+        if slice.matched or slice.sigil:chime_open=false
         if total>=stag_hp:
             n=i+1
             break
@@ -340,6 +356,8 @@ func strike() -> Dictionary:
         hit.element=element
         hit.chip=slice.chip
         if element==1 and Stars.SOLAR in nodes:burn=2
+        hit.sigil=slice.sigil
+        if hit.sigil:attuned=true
         hit.echo=slice.matched
         if hit.echo:
             quiet=true
@@ -385,6 +403,9 @@ func strike() -> Dictionary:
 
 func intent() -> Dictionary:
     var skill=next_attack()
+    if vault:
+        var pressure=1.+maxi(turn-7,0)*.18
+        skill.damage=roundi(skill.damage*Zenith.STRIKES[vault-1]*pressure*(.5 if attuned else 1.))
     skill.damage=roundi(skill.damage*100./(90+attributes.get("guard",10)))
     if coat>=3 and not skill.get("melee",false):skill.damage=roundi(skill.damage*(.88 if coat==5 else .92))
     if protected_by_wind:
@@ -480,6 +501,7 @@ func respond() -> Dictionary:
 func next_turn() -> bool:
     if state!="recover": return false
     turn+=1
+    attuned=false
     echo_ready=Stars.ECHO in nodes and dice.randf()<.35
     if Stars.SPRING in nodes:mp=mini(max_mp,mp+5)
     bp=mini(MAX_BP,bp+1)

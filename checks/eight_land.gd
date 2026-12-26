@@ -37,6 +37,19 @@ func site(path,aim,r):
     return here
 
 func run():
+    if "dials" in OS.get_cmdline_user_args():
+        await zone("Main")
+        var grid=Path.new().setup(current_scene,false)
+        var choices=[Vector2(-4,9),Vector2(-14,11),Vector2(-20,9),Vector2(-21,-15),Vector2(12,-14),Vector2(10,24),Vector2(-20,23),Vector2(-3,-10)]
+        for i in choices.size():
+            var q=site(grid,choices[i],12)
+            print("DIAL ",i," ",q)
+            if q and rendered:
+                await reset_to(q.x,q.z+2.)
+                await frames(26)
+                await shot("dial_"+str(i))
+        done("DIALS")
+        return
     for place in Atlas.OUTDOORS:
         await zone(place)
         var path=Path.new().setup(current_scene,false)

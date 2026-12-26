@@ -91,9 +91,11 @@ const SERVICES={
     "Ridge":[["碎星冰眼",7.52,5.83],["雪松驿站",-7.,18.72],["古钟塔",0.,-23.53,5.76],["星阶 · 云上",34.,-13.39]]
 }
 const LEGACY=["west","east","glen","camp"]
+const Spire=preload("res://scripts/growth/zenith.gd")
 const Guide=preload("res://scripts/seven/bestiary.gd")
 static func location(place:String,id:String)->Array:
     if not SITE.has(place):return []
+    if id=="zenith" and place=="Main":return ["gate","西桥星盘",Spire.GATE]
     if id=="forge" and place=="Main":return ["forge","星铁锻造工坊",Atlas.SMITH]
     if id=="watch":return ["watch",Guide.WATCH[place].name,Guide.WATCH[place].at]
     if id in ["patrol0","patrol1"]:

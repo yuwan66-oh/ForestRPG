@@ -1,4 +1,4 @@
-"""Blender 5.3.1 | Forge and outcrops. Run paint_eight.py first.
+"""Blender 5.3.1 | Forge, outcrops and celestial dial. Run paint_eight.py first.
 blender --background --python-exit-code 1 --python blender/eight.py
 Provide an optional list of module IDs after -- to export only those GLBs.
 """
@@ -174,6 +174,42 @@ for i in range(5):
     gem('Star' if i%2==0 else 'Aster',(x,y,.058),(x*2.1,y*1.64,.57+.052*i),.117)
 gem('Star',(0,0,.113),(.088,.028,.902),.194)
 emit('seam')
+
+# West bank. A pierced astrolabe held by two reliquaries. The rotating
+# star chart is a live spatial shader inside the empty circular aperture.
+for i, side in enumerate([-1,1]):
+    x=side*1.31
+    for z,w,h,ink in [(.16,.88,.32,'Basalt'),(.38,.73,.15,'Brass'),(.91,.63,.97,'Steel'),
+                       (1.42,.71,.13,'Brass'),(1.58,.78,.2,'Basalt'),(1.75,.52,.18,'Brass')]:
+        block(ink,x,0,z,w,w,h,taper=.86 if z<1. else 1.)
+    block('Aster',x,-.33,.91,.28,.048,.77)
+    for h in [.63,1.16]:block('Brass',x,-.364,h,.24,.041,.11)
+    block('Star',x,-.375,.91,.183,.057,.183,pi*.25)
+    gem('Star',(x,0,1.8),(x+.09*side,0,2.44),.21)
+    for j in range(4):
+        dx=x+side*(.26+.142*j)
+        z=.47-.09*j
+        block('Basalt',dx,.065,z*.5,.213,.642,z,.04*side)
+        block('Brass',dx,.065,z,.212,.658,.071)
+block('Basalt',0,0,.116,2.06,.72,.23)
+block('Steel',0,0,.27,1.92,.59,.1)
+for s in range(24):
+    rad=tau*s/24
+    for r,size,offset,ink in [(1.18,.105,.0,'Basalt'),(1.18,.043,-.165,'Brass'),(1.041,.044,-.061,'Aster')]:
+        def at(t):
+            return (r*sin(t),offset,1.445+r*cos(t))
+        rod(ink,at(rad-.135),at(rad+.135),size,n=6)
+    x,z=1.19*sin(rad),1.445+1.19*cos(rad)
+    if s%3==0:
+        block('Brass',x,-.18,z,.265,.21,.265,rad+pi*.25)
+        block('Ember' if s%2 else 'Star',x,-.298,z,.156,.062,.156,rad+pi*.25)
+    else:
+        block('Star',x,-.225,z,.051,.05,.113,rad)
+for j in range(-2,3):
+    z=2.54-.026*j*j
+    gem('Brass',(j*.167,0,z),(j*.226,0,z+.62-.115*abs(j)),.116)
+block('Star',0,-.242,2.76,.286,.12,.286,pi*.25)
+emit('dial')
 
 if not ONLY:
     for i,obj in enumerate(scene.objects):obj.location.x=i*4.1

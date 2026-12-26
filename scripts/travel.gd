@@ -67,12 +67,14 @@ func clear_caption():
     if caption and caption.is_valid():caption.kill()
     title.modulate.a=0.0
 
-func change(path:String, at_gate:=false, spawn=null, look:=Vector2.DOWN, restoring:=false):
+func change(path:String, at_gate:=false, spawn=null, look:=Vector2.DOWN, restoring:=false, at_black:Callable=Callable()):
     if busy or not TITLES.has(path):return
     var salute=Journey.celebration and path==TOWN
     busy=true
     clear_caption()
     await create_tween().tween_property(shade,"modulate:a",1.0,.35).finished
+    # Keep the old floor and its receipt immutable while the HUD fades away.
+    if at_black.is_valid():at_black.call()
     var result=get_tree().change_scene_to_file(path)
     var player=null
     if result==OK:
@@ -102,6 +104,9 @@ func change(path:String, at_gate:=false, spawn=null, look:=Vector2.DOWN, restori
         if path==ARENA and Journey.encounter=="moth":title.text="秘守  ·  月潮羽蛾"
         if path==ARENA and Journey.relay.active:
             title.text="苍林连战   ·   第 %d 战    %s"%[Journey.relay.leg+1,Journey.relay.NAMES[Journey.relay.leg]]
+        if path==ARENA and Journey.zenith.active:
+            var vault=Journey.zenith
+            title.text="星穹深渊   ·   "+vault.ROOMS[vault.index]+"    "+vault.NAMES[vault.index]
         title.offset_top=-219 if path==ARENA else -106
         title.offset_bottom=title.offset_top+60
         title.modulate.a=1

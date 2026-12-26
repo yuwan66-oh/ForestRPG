@@ -50,6 +50,7 @@ var patrol
 var roamers=[]
 var sentinel
 var hunts
+var tower
 var rewards=preload("res://scripts/growth/rewards.gd").new()
 var homecoming:=-1.
 var photographing:=false
@@ -101,6 +102,7 @@ func _ready():
     if place in Atlas.OUTDOORS:
         foundry=preload("res://scripts/growth/foundry.gd").new()
         foundry.setup(self)
+        if place=="Main":preload("res://scripts/growth/starchart.gd").new().entrance(self)
         wildlife=preload("res://scripts/overland/wildlife.gd").new()
         wildlife.spawn(self)
         bells=preload("res://scripts/overland/bells.gd").new()
@@ -136,6 +138,16 @@ func refresh_wildlife(sounded:bool):
     if sounded:
         notify("引怪铃    ·    "+Atlas.NAMES[place]+"的巡游兽与守望精英已归位")
         Score.cue("eight_rise",-7.,.81)
+
+func open_tower():
+    if bells and bells.active:
+        notify("完成或退出风铃连跳后可查看深渊")
+        return
+    if not tower:
+        tower=load("res://scripts/growth/tower.gd").new()
+        tower.name="Zenith"
+        add_child(tower)
+    tower.open()
 
 func open_hunts():
     if not hunts:
@@ -260,6 +272,9 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
 
 func interact(id):
     if mode!="free" or Travel.busy or not objects.has(id):return
+    if id=="zenith":
+        open_tower()
+        return
     if id=="watch":
         sentinel.engage()
         return
@@ -496,6 +511,10 @@ func _input(e):
             if extras.near_station() and not bells.active:refresh_wildlife(true)
             else:notify("在路标或篝火旁按 U 敲响引怪铃，刷新本区的巡游兽与守望精英")
             return
+        if pressed and e.keycode==KEY_Y:
+            get_viewport().set_input_as_handled()
+            open_tower()
+            return
         if pressed and e.keycode==KEY_K:
             get_viewport().set_input_as_handled()
             open_hunts()
@@ -577,7 +596,7 @@ func tips():
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(player.position)<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(player.position)<11.4:
+        elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(player.position)<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
@@ -586,6 +605,7 @@ func tips():
             if quest:text("!",q.x,q.y+6,17,GOLD,num,1)
             elif id in ["door","leave","baked","shop_exit","keeper","lodge","passage"]:
                 knob(q,Color(c,.93),1 if id in ["door","baked","keeper","lodge"] else -1)
+            elif id=="zenith":text("Y",q.x,q.y+6,15,GOLD,num,1)
             elif id=="forge":text("F",q.x,q.y+6,15,GOLD,num,1)
             elif id.begins_with("ore_"):rhomb(q,5,TEAL)
             elif id=="angling":text("≈",q.x,q.y+6,19,TEAL,ui,1)
@@ -606,7 +626,7 @@ func objective():
         for link in Atlas.LINKS[place]:
             if player.position.distance_to(Vector3(link[1],0,link[2]))<6.5:
                 guide=Atlas.heading(link)+"  ·  "+Atlas.NAMES[link[3]]
-        if extras.near_station():guide="R   路标传送     U   引怪铃     K   猎记"
+        if extras.near_station():guide="R   路标传送     U   引怪铃     K   猎记     Y   深渊"
         elif guide.is_empty() and not player.airborne:
             var w=Atlas.WATER[place]
             if player.ground_kind=="ice":

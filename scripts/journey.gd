@@ -16,6 +16,7 @@ var MP:int:
 const REWARDS={"west":["dew",2],"east":["wind",1],"glen":["bread",2]}
 const Ledger=preload("res://scripts/seven/ledger.gd")
 var kit=Ledger.new()
+var zenith=Growth.Zenith.new()
 var relay=preload("res://scripts/seven/relay.gd").new()
 var hp:=220
 var mp:=60
@@ -73,6 +74,7 @@ func on_map():
 
 func fresh(trial:=false,difficult:=false):
     relay.stop()
+    zenith.stop()
     hero=Growth.new()
     result={}
     gains.clear()
@@ -110,6 +112,7 @@ func has(key):
     return flags.has(key)
 
 func title():
+    if hero.ascents>0:return "星穹守灯人"
     if has("guardian"):return "森荫守护者"
     if has("cleared"):return "古树的朋友"
     return "提灯旅人"
@@ -229,6 +232,7 @@ func begin_battle():
         battle_start={"sentinel":sentinel,"region":wild_region,"attributes":hero.sheet(),"roll_seed":randi(),"owl":encounter=="owl","wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
+        if zenith.active:zenith.inject(battle_start)
         won_before=false
     retrying=false
     return battle_start
@@ -240,6 +244,9 @@ func victory(rules):
     # Playing a rematch must not spend supplies twice, nor award extra loot.
     if won_before:return
     won_before=true
+    if zenith.active:
+        zenith.complete(self,rules)
+        return
     hp=rules.hp
     mp=rules.mp
     bag=rules.bag.duplicate()

@@ -17,6 +17,7 @@ const COLORS=[Color("ffdc9c"),Color("ff925e"),Color("ffedac"),Color("74e9bc")]
 const BOOST_RECT=Rect2(1092,599,162,91)
 const Rewards=preload("res://scripts/growth/rewards.gd")
 var rang:=false
+const ZenithUI=preload("res://scripts/growth/tower_ui.gd")
 const RESULT_ACTIONS=[Rect2(381,424,247,54),Rect2(652,424,247,54)]
 const ITEM_BUTTON=Rect2(852,551,144,41)
 const ULT_BUTTON=Rect2(1006,551,247,41)
@@ -373,6 +374,7 @@ func boss_panel():
         badge_text="Lv.%d   "%rules.foe_rank+("偷袭 +1 BP" if Journey.ambush else ("守望精英" if rules.sentinel else "巡游兽"))
     if rules.hard:badge_text="高难 · 觉醒"
     if rules.elite:badge_text="绯月" if rules.phase==2 else "秘谷守望者"
+    if rules.vault:badge_text="Lv.%d   "%rules.Zenith.LEVELS[rules.vault-1]+("觉醒" if rules.phase==2 else "试炼")
     label(badge_text,210,51,15,GOLD if rules.sentinel else (Color("dfb3ff") if rules.phase==2 else MUTE))
     label("%d / %d"%[rules.stag_hp,rules.max_stag],452,52,18,GOLD,number,2)
     bar(46,64,406,9,float(rules.stag_hp)/rules.max_stag,Color("c54e55"))
@@ -622,6 +624,10 @@ func results():
     var win=outcome=="victory"
     var accent=(SEA if rules.warm else GOLD) if win else RED
     result_lights(accent,win)
+    if Journey.zenith.active:
+        ZenithUI.receipt(self,Journey.zenith,Journey.hero,win)
+        choices(win)
+        return
     if has_receipt():
         Rewards.victory(self)
         choices(win)
@@ -678,7 +684,9 @@ func choices(win):
         if rules.owl and win:primary="返回钟塔"
         if rules.elite and win:primary="返回秘谷"
         if relay.active:primary="R   下一战" if win and not relay.last() else "R   再战三关"
-        label([primary,"Esc   返回标题" if relay.active else "Esc   返回森荫镇"][i],button(i).get_center().x,button(i).get_center().y+7,20,c,font,1)
+        if Journey.zenith.active:primary="R   下一层" if win and not Journey.zenith.last() else "R   重登四层"
+        var back="Esc   返回标题" if relay.active else ("Esc   返回星盘" if Journey.zenith.active else "Esc   返回森荫镇")
+        label([primary,back][i],button(i).get_center().x,button(i).get_center().y+7,20,c,font,1)
 
 func _draw():
     if not rules:return
@@ -696,6 +704,7 @@ func _draw():
         boss_panel()
         order_panel()
         if rules.owl and active:forecast_clock()
+        if rules.vault:ZenithUI.indicator(self)
         if Journey.relay.active:
             var relay=Journey.relay
             plate(Rect2(714,20,151,36),INK,GOLD,7)

@@ -12,6 +12,7 @@ var contact_count := 0
 var motion
 var dawn
 var wick
+var stars
 var lamp_age:=0.
 var ultimate_count:=0
 var flash_tween:Tween
@@ -31,6 +32,10 @@ func _ready():
     $Overlay.add_child(dawn)
     $Overlay.move_child(dawn,0)
     rules.configure(Journey.begin_battle())
+    if rules.vault:
+        stars=preload("res://scripts/growth/starchart.gd").new()
+        stars.glimmer(boss,rules.vault-1)
+        stage.light(Vector3(-2.9,3.57,-1.71),Color(rules.Zenith.COLORS[rules.vault-1]),1.64,6.2)
     if rules.staff>1:
         wick=MeshInstance3D.new()
         wick.mesh=QuadMesh.new()
@@ -94,7 +99,14 @@ func leave(retry:bool):
     Engine.time_scale=1.
     fx.sound("select")
     var won=hud.outcome=="victory"
-    if Journey.relay.active:
+    if Journey.zenith.active:
+        var ascent=Journey.zenith
+        if retry:
+            var next=ascent.advance.bind(Journey) if won and not ascent.last() else ascent.start.bind(Journey,ascent.return_to)
+            await travel.change(travel.ARENA,false,null,Vector2.DOWN,false,next)
+        else:
+            await travel.change(travel.TOWN,false,ascent.return_to,Vector2.DOWN,false,ascent.leave.bind(Journey))
+    elif Journey.relay.active:
         if retry:
             if won and not Journey.relay.last():Journey.relay.advance(Journey)
             else:Journey.relay.restart(Journey,Journey.relay.preset)
@@ -183,7 +195,8 @@ func sunrise(start:Vector3,end:Vector3):
         Score.cue("parry",-5. if final else -10.,.92+i*.106)
         cam.shake=.112 if final else .052
         blink(deer,Color(2.64,2.25,1.92))
-        var note="会心" if hit.critical else (("破防 ×2.5" if rules.Stars.CRACK in rules.nodes else "破防 ×2") if hit.double and i==0 else "")
+        if hit.sigil:skyfall()
+        var note="星印" if hit.sigil else ("会心" if hit.critical else (("破防 ×2.5" if rules.Stars.CRACK in rules.nodes else "破防 ×2") if hit.double and i==0 else ""))
         floating(str(hit.damage),boss,Color("ffe29a") if hit.double or final else Color.WHITE,final or hit.double,i,note)
         if hit.reveal:
             hud.flip(hit.slot)
@@ -197,6 +210,11 @@ func sunrise(start:Vector3,end:Vector3):
     if motion and rules.stag_hp>0:cam.full_stature(.57)
     await wait(.79)
     hud.cinematic=0.
+
+func skyfall():
+    Score.cue("eight_node",-6.,1.46)
+    fx.ring(player.position+Vector3.UP*.38,Color("a1e8ff"),2.74,.64)
+    fx.scatter(player.position+Vector3.UP*.49,Color("aecfff"),24,.067,1.84,.59)
 
 func fracture():
     event="hitstop"
@@ -235,8 +253,8 @@ func awaken():
     fx.bless(boss.position,Color("65fce8"))
     if rules.owl:
         Score.cue("seven_owl",-5.,.81)
-        hud.announce("霜冠古鸮 · 子夜",1.49)
-    else:hud.announce("月潮羽蛾 · 绯月" if rules.elite else "苍林鹿神 · 觉醒",1.49)
+        hud.announce(rules.enemy+" · 子夜",1.49)
+    else:hud.announce(rules.enemy+(" · 绯月" if rules.elite else " · 觉醒"),1.49)
     await wait(1.04)
     event="aurora"
     await wait(.88)
@@ -342,7 +360,10 @@ func ordinary(which:int,start:Vector3,end:Vector3):
             cam.shake=.05
             blink(deer,Color(2.53,2.16,1.91))
             var note="弱点" if hit.reveal else ("破防 ×2" if hit.double and index==0 else "")
-            if hit.echo:
+            if hit.sigil:
+                note="星印  −1"
+                skyfall()
+            elif hit.echo:
                 note="对钟  −2"
                 Score.cue("seven_toll_n",-4.,1.37)
             elif hit.critical:note="会心" if not hit.double else "破防会心"
@@ -546,9 +567,21 @@ func settle(won:bool):
         t.tween_property(fallen,"transparency",1.0,.86)
         stage.shadow.hide()
         stage.halo.hide()
+        if stars:stars.hide()
+        if stage.camp and stage.camp.crest:stage.camp.crest.hide()
     else:
         hero.create_tween().tween_property(hero,"rotation:z",-.95,.4)
-    if won and Journey.relay.active:
+    if won and Journey.zenith.active:
+        hud.cinematic=1.
+        var finish=Journey.zenith.last()
+        var tone=Color(rules.Zenith.COLORS[rules.vault-1])
+        fx.ring(boss.position+Vector3.UP*.16,tone,6.38,1.17)
+        fx.bless(player.position,tone,true)
+        hud.announce("星穹守灯人" if finish else "星印归位",1.21)
+        Score.cue("eight_rise",-7.,1.2)
+        await wait(1.58)
+        hud.cinematic=0.
+    elif won and Journey.relay.active:
         fx.ring(boss.position+Vector3.UP*.16,Color("ffc15a"),5.91,.74)
         await wait(.94)
     elif won and rules.owl:
