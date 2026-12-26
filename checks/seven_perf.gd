@@ -2,6 +2,12 @@ extends "res://checks/driver.gd"
 ## Windowed Forward+, no artificial delta, no screenshots while timing.
 var report=[]
 const DURATION=4000000
+func extra_sites():return []
+func prepare_site(_key):pass
+func direction(_key,fallback):return fallback
+func travel_interval(_key,fallback):return fallback
+func initial_attack(_key):return KEY_1
+
 func run():
     if not check(rendered and "--fixed-fps" not in OS.get_cmdline_args() and not in_movie,"live clock"):done("REAL TIME");return
     cutoff=145000
@@ -23,8 +29,11 @@ func run():
         ["keeper",travel.WATCH,Vector3(0,0,3.)],["lodge",travel.LODGE,Vector3(0,0,3.)],
         ["crab",travel.ARENA,Vector3.ZERO],["owl",travel.ARENA,Vector3.ZERO],
         ["moth",travel.ARENA,Vector3.ZERO],["stag",travel.ARENA,Vector3.ZERO]]
+    var extra=extra_sites()
+    scenes.append_array(extra)
     for zone in scenes:
         game.fresh()
+        prepare_site(zone[0])
         if zone[0] in ["moth","owl","crab"]:game.encounter=zone[0]
         if zone[0]=="crab":game.wild_region="Harbor"
         if zone[0]=="tower":
@@ -51,7 +60,7 @@ func run():
             await measure(zone,level,launch)
     var results={"hardware":hardware,"size":str(root.get_visible_rect().size),"debug":OS.is_debug_build(),
         "vsync":DisplayServer.window_get_vsync_mode(),"warmup":96,"duration":4.0,"version":Engine.get_version_info().string,"renderer":RenderingServer.get_current_rendering_method(),"rows":report}
-    check(report.size()==38,"all high and standard runs")
+    check(report.size()==38+extra.size()*2,"all high and standard runs")
     var file=FileAccess.open("res://checks/seven/performance.json",FileAccess.WRITE)
     file.store_string(JSON.stringify(results,"  "))
     file.close()
@@ -60,10 +69,11 @@ func run():
 func measure(zone,level,launch):
     var keyname=zone[0]
     var action="move_up" if keyname not in ["square","wind","overlook","tower"] else "move_right"
+    action=direction(keyname,action)
     var live=zone[1]!=travel.ARENA
     var cam=current_scene.get_node("Camera3D")
     var jump_distance={"tower":.24,"market":.78,"overlook":.52,"square":.77,"cave":.77}
-    var stop=1.24 if live and cam.room else jump_distance.get(keyname,1.86)
+    var stop=1.24 if live and cam.room else travel_interval(keyname,jump_distance.get(keyname,1.86))
     var start=Time.get_ticks_usec()
     var prev=start
     var v=[]
@@ -84,7 +94,7 @@ func measure(zone,level,launch):
                 send(KEY_G)
                 step=2
         elif elapsed>.12 and not step:
-            send(KEY_1)
+            send(initial_attack(keyname))
             step=1
         await process_frame
         var now=Time.get_ticks_usec()
