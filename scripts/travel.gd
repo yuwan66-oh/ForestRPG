@@ -95,6 +95,8 @@ func change(path:String, at_gate:=false, spawn=null, look:=Vector2.DOWN, restori
         if path!=TITLE:world.get_node("Camera3D").snap()
         title.text=TITLES[path]
         if salute:title.text=""
+        if path==ARENA and Journey.Guide.SPECIES.has(Journey.encounter):
+            title.text=Journey.MAPS[Journey.wild_region]+("    ·    偷袭成功" if Journey.ambush else "    ·    巡游遭遇")
         if path==ARENA and Journey.encounter=="spirit":title.text="林间遭遇"
         if path==ARENA and Journey.encounter=="moth":title.text="秘守  ·  月潮羽蛾"
         title.offset_top=-219 if path==ARENA else -106

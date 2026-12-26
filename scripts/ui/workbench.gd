@@ -282,6 +282,7 @@ func forge():
     lantern(Vector2(924,353),2.62,GOLD)
     text("提灯   ·   等级  %d"%level,923,482,26,LIGHT,serif,1)
     text("星辉来自远行、宝箱、鱼获与战斗",923,516,16,TEAL,ui,1)
+    text("巡游兽   %d / 4      印记   %d   ·   到森荫镇告示牌交付"%[kit.defeated.size(),kit.drops],135,575,16,TEAL)
     return "已强化至满级" if level==4 else "强化至等级   %d"%(level+1)
 
 func _draw():

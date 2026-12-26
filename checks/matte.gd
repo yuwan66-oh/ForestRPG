@@ -152,6 +152,11 @@ func run():
     game.encounter="moth"
     await load_at(travel.ARENA)
     visit(current_scene)
+    for region in game.Guide.ROUTES:
+        game.wild_region=region
+        game.encounter=game.Guide.ROUTES[region][0][0]
+        await load_at(travel.ARENA)
+        visit(current_scene)
     verify(counts.models>=119 and counts.multimesh>=1000 and counts.particles>=25 and counts.lights>500,"model coverage")
     verify(counts.standard>=22000 and counts.billboards>=300 and shaders.size()>=7,"scene and shader coverage")
     verify(shaders.has("res://scripts/battle/stag.gdshader"),"inspected stag shader")

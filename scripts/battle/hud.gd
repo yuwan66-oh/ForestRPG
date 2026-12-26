@@ -327,6 +327,7 @@ func boss_panel():
     else:mark_stag(Vector2(59,50))
     label(rules.enemy,89,53,27,PAPER,display)
     var badge_text="林间精灵" if rules.warm else ("觉醒" if rules.phase==2 else "守护者")
+    if rules.species!="":badge_text="偷袭 +1 BP" if Journey.ambush else "巡游兽"
     if rules.hard:badge_text="高难 · 觉醒"
     if rules.elite:badge_text="绯月" if rules.phase==2 else "秘谷守望者"
     label(badge_text,210,51,15,Color("dfb3ff") if rules.phase==2 else MUTE)
@@ -561,15 +562,20 @@ func results():
     else:mark_stag(Vector2(640,199))
     for s in [-1,1]:
         line(Vector2(640+58*s,246),Vector2(640+137*s,246),GOLD.darkened(.42))
-    label("苍 苔 秘 谷" if rules.elite else ("荧 光 林 道" if rules.warm else "古 树 遗 迹"),640,254,17,MUTE,display,1)
+    var region="苍 苔 秘 谷" if rules.elite else ("荧 光 林 道" if rules.warm else "古 树 遗 迹")
+    if rules.species!="":region=Journey.MAPS[Journey.wild_region]
+    label(region,640,254,17,MUTE,display,1)
     var title="萤孢灵的赠礼" if rules.warm else "苍林重归宁静"
+    if rules.species!="":title="巡游告捷"
     if rules.elite:title="月潮的余音"
     label(title if win else "旅人已倒下",640,325,42,GOLD if win else RED,display,1)
     var gift="星露草 ×1    ·    萤火祝福，战斗初始 BP +1" if rules.warm else "胜利   ·   已解锁「觉醒鹿神」"
+    if rules.species!="":gift="林币 +%d     星辉 +%d     巡游印记 +1   ·   回镇交付"%[rules.Guide.SPECIES[rules.species].gold,3 if Journey.kit.defeated.get(rules.species,0)==1 else 1]
+    elif rules.warm:gift="林币 +22  ·  星辉 +2  ·  星露草 +1  ·  初始 BP +1"
     if rules.hard:gift="高难试炼通过   ·   最佳纪录 %d 回合"%Journey.best.hard
     if rules.elite:gift="月纱坠   ·   破防恢复 8 MP，圣辉斩终击威力 +60"
     label(gift if win else "战败",640,365,19,PAPER,display,1)
-    label("第 %d 回合    ·    破防 %d 次    ·    弱点 %d / 3"%[rules.turn,rules.breaks,rules.known.count(true)],640,398,17,MUTE,font,1)
+    label("第 %d 回合    ·    破防 %d 次    ·    弱点 %d / %d"%[rules.turn,rules.breaks,rules.known.count(true),rules.known.size()],640,398,17,MUTE,font,1)
     for i in 2:
         var c=GOLD if result_cursor==i else MUTE
         plate(RESULT_ACTIONS[i],Color("473926") if result_cursor==i else INK,c,8)

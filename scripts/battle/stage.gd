@@ -19,6 +19,7 @@ var rng := RandomNumberGenerator.new()
 var time := 0.0
 var phase := 0.0
 var clearing:=false
+var camp
 var moon:=false
 var previous_phase := -1.0
 var peace:=0.
@@ -178,6 +179,11 @@ func _ready():
         shrine()
         return
     if Journey.hard:phase=1.
+    if Journey.encounter in Journey.Guide.SPECIES:
+        clearing=true
+        camp=preload("res://scripts/seven/encampment.gd").new()
+        camp.setup(self,Journey.wild_region,Journey.encounter)
+        return
     clearing=Journey.encounter=="spirit"
     if clearing:
         glade()
@@ -234,10 +240,11 @@ func _ready():
 func _process(delta):
     time+=delta
     if clearing:
+        if camp:camp.rock(delta)
         stag.frame=int(time*7)%6
         var breath=sin(time*2.38)
         stag.scale.y=1.0+.009*breath
-        stag.position.y=.058+.046*breath
+        stag.position.y=.058+.046*breath if not camp or Journey.encounter=="bee" else .018
         shadow.scale=Vector3.ONE*(1.0-.045*breath)
         var tint=Color("45f4bd").lerp(Color("ad75ff"),phase)
         tint.a=.07+.02*breath
@@ -256,6 +263,7 @@ func _process(delta):
         curtains[i].material_override.set_shader_parameter("strength",strength*(1.-peace))
     for l in lights:
         l.light_color=Color("42dfce").lerp(Color("ae5cff"),phase).lerp(Color("ffc492"),peace)
+    if camp:camp.sky()
     if moon:
         env.ambient_light_color=Color("869bde").lerp(Color("ca89e8"),phase)
         env.fog_light_color=Color("3a4395").lerp(Color("a44699"),phase)

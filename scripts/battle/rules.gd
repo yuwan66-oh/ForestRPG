@@ -22,6 +22,8 @@ const POWER := [34,58,77,86,0,0,0,42,0,0]
 const FIRST := ["枝角突袭","荆棘鞭笞","落叶风刃"]
 const HITS := [26,32,28]
 const WARM_HP := 264
+const Guide=preload("res://scripts/seven/bestiary.gd")
+var species:=""
 var warm:=false
 var elite:=false
 var resonant:=0
@@ -69,7 +71,8 @@ var completed_turns := 0
 var state := "choose"
 
 func configure(trip:Dictionary):
-    warm=trip.get("warm",false)
+    species=trip.get("wild","")
+    warm=trip.get("warm",false) or not species.is_empty()
     elite=trip.get("elite",false) and not warm
     hard=trip.get("hard",false) and not warm and not elite
     baked=trip.get("baked",false)
@@ -87,7 +90,16 @@ func configure(trip:Dictionary):
     fed=2 if gear.get("fed",false) else 0
     if "watch" in kit:bp=mini(MAX_BP,bp+1)
     protected_by_wind=trip.get("wind",false)
-    if warm:
+    if not species.is_empty():
+        var stats=Guide.SPECIES[species]
+        max_stag=stats.hp
+        armor=stats.guard
+        enemy=stats.name
+        short_name=stats.short
+        weaknesses=stats.weak.duplicate()
+        known.resize(weaknesses.size())
+        known.fill(false)
+    elif warm:
         max_stag=WARM_HP
         armor=2
         enemy="萤孢灵"
@@ -266,6 +278,9 @@ func next_attack() -> Dictionary:
         if phase==2 and stage_step%3==0:return {"kind":"charge","name":"引潮鸣","damage":0}
         if turn%2==1:return {"kind":"hit","name":"飞羽流光","damage":31 if phase==1 else 43}
         return {"kind":"hit","name":"鳞翅俯冲","damage":37 if phase==1 else 47,"melee":true}
+    if not species.is_empty():
+        var move=Guide.SPECIES[species].hits[(turn-1)%3]
+        return {"kind":"hit","name":move[0],"damage":move[1]}
     if warm:
         return {"kind":"hit","name":"荧粉扑击" if turn%2 else "菌伞回旋","damage":18 if turn%2 else 22}
     if phase==1:

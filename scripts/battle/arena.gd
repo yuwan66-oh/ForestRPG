@@ -71,7 +71,10 @@ func leave(retry:bool):
     Engine.time_scale=1.
     fx.sound("select")
     var won=hud.outcome=="victory"
-    if retry and rules.elite and won:
+    if won and retry and not rules.species.is_empty():
+        Journey.close_battle(true)
+        await travel.change(Journey.Atlas.PATH[Journey.wild_region],false,Journey.respawn,Vector2.UP)
+    elif retry and rules.elite and won:
         Journey.close_battle(true)
         await travel.change(travel.CAVE,false,Journey.respawn,Vector2.UP)
     elif retry and rules.warm and won:
@@ -210,6 +213,7 @@ func play_turn(which:int):
         hud.warn(rules.reason(which))
         return
     busy=true
+    travel.clear_caption()
     hud.active=false
     hud.warn_time=0.0
     hud.inventory=false
@@ -323,6 +327,7 @@ func enemy_turn():
     hud.current_enemy=true
     hud.message=rules.enemy+"   ·   "+skill.name
     var tint=Color("69efce") if rules.phase==1 else Color("bd8bff")
+    if not rules.species.is_empty():tint=Color(rules.Guide.SPECIES[rules.species].tint)
     var start=boss.position+Vector3.UP*(1.6 if rules.warm else 2.98)
     var end=player.position+Vector3.UP
     fx.ring(boss.position+Vector3.UP*.08,tint,2.6,.64)

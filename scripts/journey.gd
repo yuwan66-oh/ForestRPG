@@ -18,6 +18,9 @@ var opened=[]
 var medals=[]
 var quick:=false
 var hard:=false
+const Guide=preload("res://scripts/seven/bestiary.gd")
+var wild_region:=""
+var sleep_until={}
 var encounter:=""
 var ambush:=false
 var respawn:=Vector3.ZERO
@@ -57,6 +60,8 @@ func on_map():
 
 func fresh(trial:=false,difficult:=false):
     kit=Ledger.new()
+    wild_region=""
+    sleep_until.clear()
     best_laps.clear()
     pin_place=""
     pin_id=""
@@ -172,7 +177,7 @@ func snapshot(place:String,p:Vector3):
 func begin_battle():
     if not retrying or battle_start.is_empty():
         var book=load("res://scripts/overland/survey.gd")
-        battle_start={"kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+        battle_start={"wild":encounter if encounter in Guide.SPECIES else "","kit":kit.snapshot(),"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         won_before=false
@@ -188,13 +193,24 @@ func victory(rules):
     bag=rules.bag.duplicate()
     kit.meals=rules.meals
     kit.fed=false
-    if rules.elite:
+    if not rules.species.is_empty():
+        var key=rules.species
+        var gold=Guide.SPECIES[key].gold
+        var first=not kit.defeated.has(key)
+        kit.defeated[key]=mini(99999,kit.defeated.get(key,0)+1)
+        kit.drops=mini(99999,kit.drops+1)
+        kit.award(gold,3 if first else 1)
+        sleep_until[wild_region+"_"+key]=clock+32.
+        warm_reward="林币 +%d    星辉 +%d    巡游印记 +1   ·   可交给镇上告示牌"%[gold,3 if first else 1]
+        snapshot(wild_region,respawn)
+    elif rules.elite:
         mark("moth")
         add("dew",2)
         warm_reward="获得月纱坠与星露草   ·   破防回魔，圣辉斩终击强化"
         snapshot("Tidevault",respawn)
     elif rules.warm:
         mark("spirit")
+        kit.award(22,2)
         add("dew",1)
         warm_reward="星露草 +1   ·   萤火祝福  初始 BP +1"
         snapshot("ForestTrail",respawn)
@@ -211,7 +227,7 @@ func close_battle(won:bool):
     if not won and not won_before:
         rest()
         warm_reward="炉火旅店收留了你   ·   体力和魔力已回满"
-    celebration=won_before and encounter not in ["spirit","moth"]
+    celebration=won_before and encounter not in ["spirit","moth"] and not Guide.SPECIES.has(encounter)
     encounter=""
     ambush=false
     hard=false

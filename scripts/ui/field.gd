@@ -43,6 +43,7 @@ var bells
 var chart
 const MAP_LINK=Rect2(146,659,107,39)
 var patrol
+var roamers=[]
 var homecoming:=-1.
 var photographing:=false
 var souvenir:=""
@@ -97,6 +98,10 @@ func _ready():
         bells.setup(self)
         pulse=preload("res://scripts/overland/pulse.gd").new()
         pulse.setup(self)
+        for i in 2:
+            var roamer=preload("res://scripts/seven/ranger.gd").new()
+            roamer.setup(self,i)
+            roamers.append(roamer)
     if Journey.celebration and place=="Main":
         Journey.celebration=false
         homecoming=0.
@@ -249,10 +254,25 @@ func interact(id):
             if id=="door":Travel.change(Travel.INN,false,null,Vector2.UP)
             else:Travel.change(Travel.TOWN,false,OUTSIDE,Vector2.DOWN)
         "notice":
-            if calm:
+            if Journey.kit.drops>=3 or (Journey.kit.defeated.size()>=4 and not Journey.has("warden")):
+                var lines=["告示背后藏着一张新纸。守夜人收集巡游印记，想弄清野兽为何越过了季节的边界。"]
+                var trade=floori(Journey.kit.drops/3.)
+                if trade:
+                    Journey.kit.drops-=trade*3
+                    Journey.kit.award(trade*45,trade*3)
+                    lines.append("上交 %d 枚巡游印记，领到 %d 枚林币和 %d 点星辉。"%( [trade*3,trade*45,trade*3] ))
+                if Journey.kit.defeated.size()>=4 and not Journey.has("warden"):
+                    Journey.mark("warden")
+                    Journey.kit.award(126,8)
+                    lines.append("四种足迹齐了。原来它们都在追着雪岭停摆的钟声。完成「季节来客」，额外获得 126 枚林币与 8 点星辉。")
+                Score.cue("seven_coins",-5.)
+                talk(id,"守夜人的委托   ·   季节来客",lines)
+            elif calm:
                 talk(id,"广场告示 · 丰收夜",["今晚请到喷泉边来。麦穗带面包，洛笛弹琴，最后一盏灯留给赶了远路的人。"])
             else:
                 talk(id,"广场告示 · 北路来信",["北口以外入夜太早。循石板路过桥，右手边的篝火可以歇脚。青光里的小家伙能绕开。","左边红瓦楼是炉火旅店。右边条纹棚下，面包师每天为过路人留两块面包。"])
+            if not Journey.has("warden") and Journey.kit.drops<3 and pages.size()<3:
+                pages.append("季节来客    ·    已战胜 %d / 4 种巡游兽。每三枚巡游印记可以在此换取 45 林币与 3 星辉。"%Journey.kit.defeated.size())
         "elder":
             if calm:
                 if not Journey.has("guardian"):
@@ -449,6 +469,7 @@ func hint_rect(id):
     return Rect2(clampf(round(p.x-w*.5),12,1268-w),clampf(round(p.y-42),15,642),w,36)
 
 func tips():
+    for enemy in roamers:enemy.banner()
     if patrol and patrol.proximity<4.85 and nearby=="":
         var p=cam.unproject_position(patrol.position+Vector3.UP*1.98)
         var msg="眩晕   ·   触碰偷袭" if patrol.dazed>0 else "萤孢灵   ·   触碰迎战"
