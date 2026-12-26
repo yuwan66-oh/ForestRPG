@@ -8,6 +8,11 @@ var spirit:Sprite3D
 var field
 var proximity=INF
 var grace:=.75
+var dazed:=0.
+
+func daze():
+    dazed=4.
+    spirit.modulate=Color("fff586")*1.41
 
 func _ready():
     field=get_parent().get_parent().get_node("JourneyUI/Field")
@@ -18,7 +23,10 @@ func _ready():
 
 func _physics_process(delta):
     if Travel.busy or field.mode!="free" or Score.ending:return
-    clock+=delta
+    if dazed>0.:
+        dazed=maxf(0.,dazed-delta)
+        if dazed<=0.:spirit.modulate=Color.WHITE
+    else:clock+=delta
     grace=maxf(0.,grace-delta)
     var t=clock*1.31
     position=CENTER+Vector3(.58*cos(t),0,.83*sin(t))
@@ -28,6 +36,7 @@ func _physics_process(delta):
         field.mode="travel"
         field.lock(true)
         Journey.encounter="spirit"
+        Journey.ambush=dazed>0.
         Journey.respawn=Vector3(-.53,0,-1.56)
         Score.cue("parry",-6.)
         Travel.change(Travel.ARENA)

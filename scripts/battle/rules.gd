@@ -67,6 +67,7 @@ func configure(trip:Dictionary):
     mp=trip.get("mp",MAX_MP)
     bag=trip.get("bag",bag).duplicate()
     bp=1+int(trip.get("verse",false))+int(trip.get("ember",false))+int(trip.get("north",false))
+    if trip.get("ambush",false):bp=mini(MAX_BP,bp+1)
     protected_by_wind=trip.get("wind",false)
     if warm:
         max_stag=WARM_HP

@@ -562,6 +562,35 @@ for j in range(8):
     rod('Amber',(.071*cos(a),.071*sin(a),.002),((.41 if j%2 else .76)*cos(a),(.41 if j%2 else .76)*sin(a),.002),.059,.014,n=4)
 pole('Crystal',0,0,-.621,.419,.013,.369,6)
 emit('starstep')
+# Two raised reliefs set in the shore. The picture becomes visible with G.
+for cold in (False,True):
+    face='Crystal' if cold else 'Amber'
+    frame='Frost' if cold else 'Gold'
+    octagon('Schist' if cold else 'Wall',3.27,.72,0,.29)
+    box('Slate' if cold else 'Roof',0,0,1.22,2.91,.397,2.21)
+    box('Night',0,-.21,1.19,2.67,.074,1.69)
+    for s in [-1,1]:
+        box(frame,1.31*s,-.259,1.21,.07,.099,1.74)
+        box(frame,0,-.265,1.21+.861*s,2.66,.086,.062)
+        star(face,s*1.31,-.33,2.071,.196)
+    if cold:
+        for s in [-1,1]:
+            rod(frame,(.35*s,-.24,1.4),(.35*s,-.29,1.4),.396,n=8)
+            rod('Night',(.35*s,-.31,1.4),(.35*s,-.326,1.4),.31,n=8)
+            star(face,.35*s,-.35,1.4,.216)
+            for i in range(3):
+                box('Ice',(1.+.051*i)*s,-.31,1.09+.204*i,.412,.061,.098,-.411*s)
+        star(face,0,-.311,1.,.23)
+    else:
+        box('Red',0,-.284,.96,1.89,.076,.15)
+        box(face,-.269,-.293,1.35,.065,.07,1.)
+        for k in range(7):
+            w=.74-k*.088
+            box('Cream',-.15+w/2,-.27,1.14+.101*k,w,.08,.097)
+        star(face,.918,-.31,1.62,.32)
+        for i in range(5):
+            box('Crystal',i*.475-.95,-.28,.642+.039*sin(5*i),.421,.064,.048)
+    emit('relief_owl' if cold else 'relief_sail')
 if not args:
     for key in ['Rime','Autumn']:
         nodes=mats[key].node_tree

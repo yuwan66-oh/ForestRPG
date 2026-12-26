@@ -34,6 +34,7 @@ var pack
 var extras
 var wildlife
 var seasons
+var pulse
 var bells
 var chart
 const MAP_LINK=Rect2(146,659,107,39)
@@ -82,6 +83,8 @@ func _ready():
         wildlife.spawn(self)
         bells=preload("res://scripts/overland/bells.gd").new()
         bells.setup(self)
+        pulse=preload("res://scripts/overland/pulse.gd").new()
+        pulse.setup(self)
     if Journey.celebration and place=="Main":
         Journey.celebration=false
         homecoming=0.
@@ -131,7 +134,7 @@ func identify():
         return
     var best=INF
     for id in objects:
-        if id in Journey.opened or not extras.available(id):continue
+        if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
         if extras.kinds.has(id) and absf(obj.pos.y-player.position.y)>.38:continue
         var d=player.position.distance_to(obj.pos)
@@ -185,6 +188,7 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
 
 func interact(id):
     if mode!="free" or Travel.busy or not objects.has(id):return
+    if pulse and pulse.interact(id):return
     if seasons and seasons.interact(id):return
     if extras.handles(id):
         extras.interact(id)
@@ -344,6 +348,10 @@ func _input(e):
             homing=0.
             get_viewport().set_input_as_handled()
             return
+        if pulse and ((pressed and e.keycode==KEY_G) or (click and pulse.KEY_RECT.has_point(e.position) and not cam.scenic)):
+            pulse.activate()
+            get_viewport().set_input_as_handled()
+            return
         if pressed and e.keycode==KEY_P and not player.recovering:
             get_viewport().set_input_as_handled()
             photo()
@@ -390,13 +398,13 @@ func hint_rect(id):
 func tips():
     if patrol and patrol.proximity<4.85 and nearby=="":
         var p=cam.unproject_position(patrol.position+Vector3.UP*1.98)
-        var msg="萤孢灵   ·   触碰迎战"
+        var msg="眩晕   ·   触碰偷袭" if patrol.dazed>0 else "萤孢灵   ·   触碰迎战"
         var r=Rect2(round(p.x)-89,round(p.y)-28,178,33)
         cut_panel(r,Color("0c202be2"),TEAL,7)
         text(msg,r.get_center().x,r.position.y+22,15,TEAL,ui,1)
         rhomb(r.get_center()+Vector2(0,20),4,TEAL)
     for id in objects:
-        if id in Journey.opened or not extras.available(id):continue
+        if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
         var p=point(obj)
         if cam.is_position_behind(obj.pos) or p.x<25 or p.x>1250 or p.y<32 or p.y>702:continue
@@ -410,15 +418,15 @@ func tips():
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(player.position)<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts"]) and obj.pos.distance_to(player.position)<11.4:
+        elif (id in Folk.NAMES or id in ["door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl"]) and obj.pos.distance_to(player.position)<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
             var c=GOLD if quest else ASH
             cut_panel(Rect2(q.x-14,q.y-10,28,20),Color("0b1725ed"),Color(c,.9),5,1.)
             if quest:text("!",q.x,q.y+6,17,GOLD,num,1)
-            elif id in ["door","leave","baked","shop_exit"]:
-                knob(q,Color(c,.93),1 if id in ["door","baked"] else -1)
+            elif id in ["door","leave","baked","shop_exit","keeper","lodge","passage"]:
+                knob(q,Color(c,.93),1 if id in ["door","baked","keeper","lodge"] else -1)
             elif id=="waypoint":text("R",q.x,q.y+6,15,TEAL,num,1)
             else:
                 for dx in [-6,0,6]:draw_circle(q+Vector2(dx,0),1.5,c)
@@ -445,6 +453,10 @@ func objective():
                 guide="Shift   助跑      空格   跳跃"
         if orientation and age<10. and guide=="" and not Journey.has("oath"):
             guide="WASD  移动     Shift  跑     空格  跳跃     V  观景     P  拍照"
+    if pulse:
+        pulse.hud()
+        var context=pulse.affordance()
+        if context!="":guide=context
     if bells and bells.near_start() and not bells.active:guide="C   风铃连跳    ·    "+bells.run[0]
     if bells and bells.active:guide="Shift   助跑      空格   跳跃      C   退出"
     if guide!="":
@@ -478,7 +490,7 @@ func chimes():
         return
     text("%.2f s"%(bells.ticks/60.),302,52,20,TEAL,num,2)
     if not bells.started:
-        text("向北连跳    ·    起跳后开始计时",46,82,16,PAPER)
+        text(("向西" if place=="Harbor" else "向北")+"连跳    ·    起跳后开始计时",46,82,16,PAPER)
     else:
         for i in lap[2]:
             rhomb(Vector2(53+i*24,78),6,GOLD if i<=bells.placed else ASH,i>=bells.placed)

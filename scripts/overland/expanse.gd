@@ -166,7 +166,7 @@ func winter():
         var bell=art("toll",p[0],p[1]-.49,p[2])
         world.obstacle(bell,Vector3(.68,2.81,0),Vector3(0,1.405,0),true)
         silhouette(bell,Vector3(0,1.48,0),Vector3(1.53,2.91,1.21))
-        illum(Vector3(p[0],p[2]+1.35,p[1]+.3),"75c8ff",2.33,4.21)
+        illum(Vector3(p[0],p[2]+1.35,p[1]+.3),"75c8ff",.53,3.85)
     clock_face=art("clock",0.,-26.46,5.76)
     world.obstacle(clock_face,Vector3(5.81,6.81,3.37),Vector3(0,3.405,.24))
     silhouette(clock_face,Vector3(0,3.65,0),Vector3(5.81,7.49,3.57))
@@ -231,7 +231,9 @@ func _process(dt):
     if Engine.is_editor_hint():return
     super(dt)
     for i in hands.size():
-        hands[i].rotation.z=(.96 if i==0 else -1.16)-floorf(elapsed)*TAU/(720. if i==0 else 60.)
+        if clock_face.has_meta("midnight"):
+            hands[i].rotation.z=lerp_angle(hands[i].rotation.z,0.,1.-exp(-dt*3.9))
+        else:hands[i].rotation.z=(.96 if i==0 else -1.16)-floorf(elapsed)*TAU/(720. if i==0 else 60.)
     if beam:beam.rotation=Vector3(-.155,elapsed*.73,0)
     for i in pulsing.size():
         pulsing[i].light_energy=(5.54 if pulsing[i]==beacon_glow else 2.21)+.09*sin(elapsed*6.16+i)+.17*cos(elapsed*8.91+i)

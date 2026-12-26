@@ -17,6 +17,7 @@ var medals=[]
 var quick:=false
 var hard:=false
 var encounter:=""
+var ambush:=false
 var respawn:=Vector3.ZERO
 var celebration:=false
 var warm_reward:=""
@@ -68,6 +69,7 @@ func fresh(trial:=false,difficult:=false):
     hard=difficult
     celebration=false
     encounter=""
+    ambush=false
     retrying=false
     battle_start={}
     won_before=false
@@ -152,6 +154,8 @@ func checkpoint():
     var actor=world.get_node("Player")
     if actor.airborne or actor.recovering:return
     var p=actor.position
+    if actor.ground_ray.is_colliding() and not actor.ground_ray.get_collider().get_meta("safe",true):
+        p=actor.safe_spot
     snapshot(String(world.name),p)
 
 func snapshot(place:String,p:Vector3):
@@ -164,7 +168,7 @@ func snapshot(place:String,p:Vector3):
 func begin_battle():
     if not retrying or battle_start.is_empty():
         var book=load("res://scripts/overland/survey.gd")
-        battle_start={"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+        battle_start={"ambush":ambush,"warm":encounter=="spirit","elite":encounter=="moth","hard":hard,"hp":hp,"mp":mp,"bag":bag.duplicate(),
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         won_before=false
@@ -203,6 +207,7 @@ func close_battle(won:bool):
         warm_reward="炉火旅店收留了你   ·   体力和魔力已回满"
     celebration=won_before and encounter not in ["spirit","moth"]
     encounter=""
+    ambush=false
     hard=false
     retrying=false
     battle_start={}

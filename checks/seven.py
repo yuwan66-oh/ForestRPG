@@ -50,6 +50,11 @@ def mirror():
         if target.exists() and (target.stat().st_size, target.stat().st_mtime_ns) == (
                 src.stat().st_size, src.stat().st_mtime_ns):
             continue
+        if src.suffix == '.import' and target.exists():
+            # An editor re-save can change harmless trailing blank lines. Avoid
+            # re-marking the same embedded GLB texture for concurrent import.
+            if target.read_bytes().rstrip() == src.read_bytes().rstrip():
+                continue
         shutil.copy2(src, target)
     for name in ('journey', 'stag', 'arena', 'seven'):
         (QA/'checks'/name).mkdir(parents=True, exist_ok=True)

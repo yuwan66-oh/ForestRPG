@@ -60,7 +60,7 @@ const SITE={
         "saltgrass":["harvest","盐风草",Vector3(12.47,0,-16.42),"dew"],
         "net":["harvest","渔夫的午饭",Vector3(-35.51,0,-3.54),"bread"],
         "sun_wall":["mural","旧港潮汐画",Vector3(-4.1,0,23.24)],
-        "drowned":["veil","星桥的宝匣",Vector3(30.4,0,21.82)]
+        "drowned":["veil","星桥的宝匣",Vector3(32.91,0,21.41)]
     },
     "Ridge":{
         "snow_lodge":["room","雪松驿站",Vector3(-7.,0,18.72)],
