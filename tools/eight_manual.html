@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>星辉配装手册 · 提灯旅人 8</title>
+<link rel="icon" href="%%lamp%%">
+<style>
+:root{color-scheme:dark;--paper:#f6e7ca;--low:#b2c5c6;--gold:#ffcc78;--up:#81e6bf;--down:#ffa282;
+--deep:#08161d;--ink:#0d1f26;--hair:#31464a;--brass:#917447;--sun:#402f21;
+--serif:"STZhongsong","Songti SC","Noto Serif CJK SC",SimSun,serif;--digits:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(126deg,#0f252b 0,#08151c 44%,#0b1e26 100%);min-height:100vh;
+color:var(--paper);font:15px/1.6 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}
+button,select,input{font:inherit;color:inherit;min-width:0;max-width:100%}
+button,select{cursor:pointer}
+button{padding:0;background:none;border:0}
+button:hover{color:#ffe1ae}
+:focus-visible{outline:2px solid var(--up);outline-offset:4px}
+select,input{background:#0c1a1f;border:1px solid #677671;border-radius:3px;padding:6px 11px}
+select:hover{border-color:var(--gold)}
+#bill.fall{color:var(--down)}#bill.rise{color:var(--up)}
+button:disabled{color:#829291;cursor:default}
+button:disabled:hover{background-color:transparent}
+h1,h2,h3,p,dl,dd{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:bold;text-wrap:balance}
+h1{font-size:clamp(24px,2.15vw,34px);letter-spacing:.07em;line-height:1.3}
+h2{font-size:22px;letter-spacing:.06em}
+h3{font-size:19px}
+small,.mini{color:var(--low);font-size:13px}
+img,.tile{image-rendering:pixelated;flex-shrink:0}
+.tile{display:inline-block;width:var(--u,32px);height:var(--u,32px);
+background-repeat:no-repeat;background-position:calc(var(--idx) * -1 * var(--u,32px)) 0;background-size:auto 100%}
+.star{background-image:url("%%stars%%")}
+.gear{background-image:url("%%gear%%")}
+.material{background-image:url("%%materials%%")}
+.equip{background-image:url("%%equipment%%")}
+[hidden]{display:none!important}
+header,main,footer{width:min(1370px,94%);margin:auto}
+header,.scope,.title,.tools,.inline,.spread,.swipe,.track,.bands,.info,.slots,.tiny,.gearline,footer{display:flex;align-items:center}
+header,footer,.spread,.tools,.gearline{justify-content:space-between}
+header{padding:23px 0;gap:15px;flex-wrap:wrap}
+.title,.scope,.inline{gap:14px}
+#quickLevel,#peek{display:none}
+.title img{width:46px}
+.title em{padding-left:15px;border-left:1px solid #856c40;font:16px var(--serif);color:var(--gold)}
+.scope{gap:12px;flex-wrap:wrap}
+.scope label{color:var(--low)}
+.scope select{color:var(--paper);margin-left:8px;padding-right:24px}
+.action{border:1px solid var(--brass);padding:6px 15px;color:var(--gold);border-radius:3px}
+.action:hover:not(:disabled){background:#332c1e;color:#ffe4ae}
+.action:disabled{border-color:var(--hair)}
+.action.primary{background:var(--gold);color:#261c11;border-color:var(--gold);font-weight:600}
+.action.primary:hover{color:#1b130a;background:#ffe2ae}
+.tools{border-bottom:1px solid var(--brass);border-top:1px solid var(--hair);gap:6px 30px;flex-wrap:wrap}
+.switches{display:flex;gap:32px}
+.switches button{padding:14px 4px 12px;font-size:16px;border-bottom:3px solid transparent;color:var(--low)}
+.switches button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}
+#name{color:var(--low);font-size:14px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,31%);padding:24px 0 18px;gap:2.2%;align-items:start}
+section,.edit{min-width:0}
+.aside{position:sticky;top:12px;padding:15px 23px 19px;
+border:1px solid #756342;background:linear-gradient(155deg,#182d31,#0f2129 58%);box-shadow:0 10px 34px #0002}
+.aside .inline{gap:12px;justify-content:space-between}
+.aside .inline img{width:75px;margin:-4px -6px -4px -10px}
+.aside .go{flex:1}
+#level{padding:4px 8px;font-size:20px;letter-spacing:.04em;color:var(--gold);font-family:var(--digits)}
+input[type=range]{width:100%;height:18px;accent-color:var(--gold);cursor:pointer;margin:8px 0 0;padding:0;display:block}
+#exp{font-size:13px;color:var(--low);margin-top:3px;min-height:20px}
+#stats,#test{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:14px 0}
+#stats>div,#test>div{border-top:1px solid #415253;padding-top:8px}
+#stats dt,#test dt{color:var(--low);font-size:14px}
+#stats dd,#test dd{font:27px/1.25 var(--digits);font-variant-numeric:lining-nums tabular-nums}
+.shift{font:15px/1 var(--digits);margin-left:9px;white-space:nowrap}
+.rise{color:var(--up)}.fall{color:var(--down)}
+#test dd{font-size:21px}
+#test{margin-top:11px}
+#ref{font-size:13px;color:var(--low)}
+#ref strong{font-weight:500;color:var(--paper)}
+.textbtn{font-size:14px;color:var(--gold);border-bottom:1px solid #a2835099}
+.textbtn:hover{border-color:var(--gold)}
+#keep{margin-left:8px;white-space:nowrap}
+.training{margin-top:20px;padding-top:16px;border-top:1px solid #756342}
+.training h3{color:var(--gold);margin-bottom:3px}
+#uses{line-height:1.8;color:var(--low);font-size:13px}
+.lead{margin:0 0 16px;gap:10px;min-height:36px;flex-wrap:wrap}
+.lead .inline{gap:16px}
+#balance,#cost{color:var(--gold);font:24px/1 var(--digits);letter-spacing:.025em;vertical-align:-2px;margin-left:5px}
+.bands{display:grid;gap:10px}
+.band{--tone:#ffbc75;display:grid;grid-template-columns:19% minmax(0,1fr);align-items:center;
+background:linear-gradient(99deg,#292624 0%,#17262b 42%,#11232b 100%);border:1px solid #5b4b3a;
+border-left:3px solid var(--tone);padding:3px 2.1% 3px 2.4%}
+.band:nth-child(2){--tone:#86d9ff;border-color:#315266;border-left-color:var(--tone);
+background:linear-gradient(99deg,#122e40,#112531 55%,#0f222a)}
+.band:nth-child(3){--tone:#8be5b8;border-color:#385852;border-left-color:var(--tone);
+background:linear-gradient(99deg,#142e2c,#10292d 48%,#0e2129)}
+.school h3{color:var(--tone);letter-spacing:.05em;font-size:clamp(17px,1.38vw,21px)}
+.school p{margin:6px 0 0;color:var(--low);font-size:13px}
+.tree{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:73px 73px;position:relative;isolation:isolate}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
+line{stroke:#506265;stroke-width:1.4;vector-effect:non-scaling-stroke}
+line.on{stroke:var(--tone);stroke-width:2.45}
+.node{grid-column:var(--col);grid-row:var(--row);align-self:center;justify-self:center;position:relative;
+display:grid;place-items:center;gap:3px;width:100%;max-width:100px;font-size:13px;color:var(--low);touch-action:manipulation}
+.node .icon{box-sizing:content-box;background:#0b1c23;display:grid;place-items:center;width:39px;height:39px;
+outline:1px solid #687472;border:2px solid #14262a;box-shadow:0 0 0 5px #10232a;position:relative;border-radius:50%}
+.node .tile{opacity:.47;transition:transform .14s}
+.node.lit,.node.open{color:var(--tone)}
+.node.lit .icon,.node.open .icon{outline-color:var(--tone)}
+.node.lit .icon{border-color:var(--tone);background:#14232c}
+.node.open .tile{opacity:.83}
+.node.lit .tile,.node:focus .tile,.node:hover .tile{opacity:1}
+.node:hover .tile{transform:translateY(-2px)}
+.node.lit .icon:after{content:"✓";position:absolute;font-weight:700;font-size:12px;right:-5px;bottom:-2px;
+width:17px;height:17px;display:grid;place-content:center;border-radius:50%;background:var(--tone);color:#0c2027}
+.node:hover .icon,.node:focus-visible .icon{outline:2px solid var(--paper)}
+.info{margin-top:14px;gap:14px;align-items:baseline;min-height:60px}
+#selected{color:var(--gold);font-weight:600;min-width:94px;font-size:16px}
+#effect{color:#d2dfde;font-size:14px}
+#effect span{color:var(--low);margin-left:1em}
+#notice{margin-top:4px;min-height:25px;font-size:14px;color:var(--up)}
+#notice.warn{color:var(--down)}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:9px 0}
+.choice{text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+padding:8px 2px;gap:4px;border:1px solid var(--hair);background:#11252d;color:var(--low);font-size:14px}
+.choice:hover{background:#1c3236;border-color:#aa935c}
+.choice[aria-pressed=true]{color:var(--gold);background:#332c22;border-color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.choice .equip{--u:42px}
+.kit{margin-bottom:20px}
+.gearline{gap:8px;flex-wrap:wrap}
+.gearline span{color:var(--low);font-size:14px}
+.guide{font-size:14px;color:var(--low)}
+.slots{gap:24px;margin-top:16px;border-top:1px solid var(--hair);padding-top:16px;align-items:stretch}
+.slots>div{flex:1;min-width:0}
+.tiny{gap:10px;margin-bottom:8px}
+.tiny label{white-space:nowrap}
+.tiny select{flex:1}
+.tiny .gear{--u:40px}
+.lamp{margin-top:18px;border-top:1px solid var(--hair);padding-top:16px}
+.lamp .tiers{grid-template-columns:repeat(4,1fr)}
+.lamp .choice{display:block}
+#uses{margin-top:7px;color:var(--gold)}
+.lamp .choice span{color:inherit}
+.inventory{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:14px 0}
+.inventory label{display:flex;gap:10px;align-items:center;color:var(--low)}
+.inventory input,.inventory select{flex:1;max-width:125px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:center;padding:5px 4px;border-bottom:1px solid var(--hair)}
+td:first-child,td:last-child,th:first-child,th:last-child{text-align:left}
+td:last-child{color:var(--low)}
+td:first-child .tile{margin-right:9px;vertical-align:middle}
+tr:focus-within{background:#203031}
+th{font-weight:500;color:var(--low)}
+td input{width:76px;padding:3px 5px;text-align:center}
+#ledger strong{font-weight:500}
+footer{gap:10px 30px;border-top:1px solid var(--hair);padding:15px 0 25px;font-size:13px;color:var(--low);flex-wrap:wrap}
+dialog{background:#10242b;border:1px solid var(--brass);padding:22px;color:var(--paper);width:min(92vw,540px)}
+dialog::backdrop{background:#020911da}
+#code{width:100%;font:18px/1.6 Consolas,monospace;letter-spacing:.08em;margin:18px 0}
+#valid{font-size:14px;min-height:25px;margin:4px 0 14px}
+#pick{width:100%}
+@media(max-width:1150px){
+.work{grid-template-columns:minmax(0,1fr) 310px}
+.aside{padding:15px}
+.band{grid-template-columns:17.5% 1fr;padding:3px 1% 3px 1.8%}
+.school h3{font-size:16px}.school p{font-size:12px}
+.scope{gap:10px}
+.title em{display:none}
+.inventory{gap:8px}.inventory label{flex-wrap:wrap;font-size:13px}
+.tiny{gap:6px}.tiny .gear{--u:34px}
+}
+@media(max-width:970px){
+#quickLevel{display:block;min-height:40px;color:var(--gold);font-family:var(--digits);font-size:17px}
+#peek{display:inline-block;margin-left:auto;min-width:46px;min-height:44px;font-size:14px;color:var(--gold)}
+header,main,footer{width:95%}
+header{padding:14px 0}.scope{gap:7px}.scope .action{padding:6px 11px}
+.work{grid-template-columns:1fr;gap:18px;padding:16px 0}
+.aside{position:static;display:grid;grid-template-columns:1fr 1fr;gap:7%}
+.training{border:0;padding-top:0;margin-top:10px}
+#notice{min-height:0}
+.band{padding:4px 3%}
+.school h3{font-size:18px}.school p{font-size:13px}
+#name{font-size:13px}
+.inventory label{flex-wrap:nowrap}
+}
+@media(max-width:730px){
+header,main,footer{width:93%}
+header{gap:14px}
+.title em{display:none}
+#quickLevel{font-size:16px;padding:5px}
+.scope .action,.scope select{min-height:39px}
+#peek{font-size:13px}
+.title{gap:9px}
+.title img{width:35px}
+.scope{width:100%;justify-content:space-between}
+.scope select{margin-left:6px;padding:6px 10px}
+.tools{display:block}
+.switches{justify-content:space-around;gap:7px}
+.switches button{font-size:15px}
+#name{display:none}
+h2{font-size:19px}
+.lead{margin-bottom:12px}
+.lead .inline{gap:10px}
+.lead .action,.scope .action{padding:6px 9px}
+.bands{gap:8px}
+.band{display:block;padding:9px 0 6px}
+.school{display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.school h3{font-size:16px}
+.school p{font-size:12px;margin:0}
+.tree{margin-top:-3px;grid-template-rows:68px 68px}
+.node{font-size:12px}
+.node .icon{width:34px;height:34px}
+.node .tile{--u:28px}
+.info{margin:11px 0;display:block;min-height:0}
+#selected{margin-bottom:2px}
+.aside{grid-template-columns:1fr;gap:0;padding:14px 17px}
+.aside .inline img{width:65px}
+.training{border-top:1px solid var(--brass);padding:12px 0 0;margin-top:13px}
+#stats{grid-template-columns:repeat(3,1fr);gap:10px 5px}
+#stats dd{font-size:23px}.shift{font-size:14px;margin-left:5px}
+.tiers{gap:5px}
+.choice{font-size:13px;line-height:1.45;padding:6px 1px;word-break:normal;text-wrap:balance}
+.choice .equip{--u:36px}
+.choice .grade{display:block;font:15px var(--digits)}
+.slots{gap:14px;display:block}
+.slots>div+div{margin-top:15px}
+.lamp .tiers{gap:5px}
+.lamp .choice{min-height:56px}
+.gearline span{font-size:13px}
+.inventory{gap:8px}
+.inventory label,.inventory input,.inventory select{display:block;width:100%;max-width:100%}
+.inventory label :is(input,select){margin-top:5px}
+table{font-size:13px}
+tr{display:grid;grid-template-columns:minmax(105px,1fr) 46px 68px 50px;border-bottom:1px solid var(--hair);align-items:center}
+td,th{border:0;padding:5px 2px}
+td:last-child{grid-column:1/-1;padding:0 0 7px 31px;font-size:12px}
+th:last-child{display:none}
+td:first-child .tile{--u:25px;margin-right:5px}
+td input{width:58px}
+}
+@media(max-width:395px){
+.scope{font-size:14px}.scope select{padding:5px}.scope .action{padding:5px 8px}
+h1{font-size:20px}.title em,.title img{display:none}
+header{gap:9px}
+#balance{font-size:18px}.lead .inline{gap:5px}
+.lead .inline .action{font-size:13px}
+#stats{grid-template-columns:1fr 1fr}
+.tiers{gap:3px}.choice{font-size:12px}
+.node .icon{width:30px;height:30px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><img src="%%lamp%%" alt=""><h1>星辉配装手册</h1><em>提灯旅人 8</em></div>
+  <button id="peek">看属性</button><select id="quickLevel" aria-label="旅人等级快捷选择"></select>
+  <div class="scope">
+    <label>配法<select id="preset"></select></label>
+    <button class="action" id="undo" disabled>撤回</button>
+    <button class="action primary" id="share">方案码</button>
+  </div>
+</header>
+<main>
+  <div class="tools">
+    <div class="switches" role="tablist" aria-label="配装视图">
+      <button role="tab" id="t0" aria-controls="stars" aria-selected="true">天赋星图</button>
+      <button role="tab" id="t1" aria-controls="equipment" aria-selected="false" tabindex="-1">装备与提灯</button>
+      <button role="tab" id="t2" aria-controls="materials" aria-selected="false" tabindex="-1">锻造清单</button>
+    </div>
+    <div id="name"></div>
+  </div>
+  <div class="work">
+    <div class="edit">
+      <section role="tabpanel" aria-labelledby="t0" id="stars">
+        <div class="spread lead">
+          <h2>可用天赋点 <b id="balance"></b></h2>
+          <div class="inline"><button class="textbtn" id="clear">清空天赋</button></div>
+        </div>
+        <div class="bands"></div>
+        <div class="info"><p id="selected"></p><p id="effect"></p></div>
+        <p class="mini">点星可试学或退点。分叉任选一颗即可继续。游戏内可在旅店或营火按 T、Y、Enter 免费洗点。</p>
+      </section>
+      <section role="tabpanel" aria-labelledby="t1" id="equipment" hidden>
+        <div id="kit"></div>
+        <div class="slots"></div>
+        <div class="lamp">
+          <div class="gearline"><h3>提灯等级</h3><span id="power"></span></div>
+          <div class="tiers" id="light"></div>
+        </div>
+        <p class="guide">饰品和提灯的战斗词条独立生效。法攻、物攻等六项面板仅受等级、天赋、杖与披风影响。</p>
+      </section>
+      <section role="tabpanel" aria-labelledby="t2" id="materials" hidden>
+        <div class="spread lead"><h2>剩余锻造费 <b id="cost"></b></h2><button id="zero" class="textbtn">清空库存</button></div>
+        <p class="guide" id="aim"></p>
+        <div class="inventory">
+          <label>杖已锻至 <select id="base0"></select></label>
+          <label>披风已锻至 <select id="base1"></select></label>
+          <label>现有林币 <input id="cash" type="number" inputmode="numeric" min="0" max="999999" value="0"></label>
+        </div>
+        <p id="bill" class="guide"></p>
+        <table><thead><tr><th>素材</th><th>总需</th><th>持有</th><th>还差</th><th>产地</th></tr></thead><tbody id="ledger"></tbody></table>
+        <p class="mini" style="margin-top:12px">按选中的杖和披风逐阶合计，已锻造的阶级免付。饰品、提灯强化另算。回游戏按 F、Z 查看库存，点材料就能追踪。</p>
+      </section>
+      <p id="notice" role="status"></p>
+    </div>
+    <aside aria-label="角色试算" class="aside">
+      <div>
+        <div class="inline">
+          <img src="%%hero%%" alt="提灯旅人">
+          <div class="go">
+            <div class="spread"><label for="level">旅人等级</label><select id="level"></select></div>
+            <input type="range" id="range" aria-label="试算等级" min="1" max="20" step="1">
+          </div>
+        </div>
+        <div id="exp"></div>
+        <dl id="stats"></dl>
+        <div class="spread"><span id="ref"></span><button id="keep" class="textbtn">设为对照</button></div>
+      </div>
+      <div class="training">
+        <h3>鹿神试招</h3>
+        <p class="mini">普通苍林鹿神，开局 4 盾。各自独立出招。</p>
+        <dl id="test"></dl>
+        <p class="mini">前三项只看首段直接伤害。受击取枝角突袭，未计回血。均不增压，不带料理、委托或探索祝福。</p>
+        <p id="uses"></p>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer><span>离线试算，数据取自 Godot 4.7.2 实机规则。不会读写游戏存档。</span><button class="textbtn" id="reset">全部恢复开局</button></footer>
+<dialog id="sharebox" aria-labelledby="ctitle">
+  <div class="spread"><h2 id="ctitle">旅人方案码</h2><button class="textbtn" id="close">关闭</button></div>
+  <p class="guide" style="margin-top:14px">可复制留存，或粘贴朋友的第八章代码。包含等级、天赋、装备、双饰品和提灯。库存与对照不会被替换。</p>
+  <input spellcheck="false" autocomplete="off" id="code" aria-label="旅人方案码" maxlength="80">
+  <div class="spread"><button class="action" id="copy">复制方案码</button><button class="action primary" id="apply">试用此方案</button></div>
+  <p role="status" id="valid"></p>
+  <div class="guide" id="pick"></div>
+</dialog>
+<noscript>请在支持 JavaScript 的浏览器中打开本手册。</noscript>
+<script>
+"use strict";
+const data=%%tables%%;
+const S=data.star,F=data.smith,gear=Object.keys(data.gear),materials=Object.keys(F.items);
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const txt=(s,t)=>{$(s).textContent=t;};
+const tile=(k,i)=>`<span class="tile ${k}" aria-hidden="true" style="--idx:${i}"></span>`;
+const option=(v,t)=>`<option value="${v}">${t}</option>`;
+const fresh=()=>({lv:1,rod:1,coat:1,lamp:1,slots:["",""],stars:[]});
+function preset(i){
+  if(i<0)return fresh();
+  const [,lv,rod,coat,lamp,slots,stars]=data.presets[i];
+  return {lv,rod,coat,lamp,slots:[...slots],stars:[...stars]};
+}
+const states=[fresh(),...data.presets.map((_,i)=>preset(i))];
+const names=["森荫出发",...data.presets.map(v=>v[0])];
+const spent=v=>v.stars.reduce((n,k)=>n+S.price[k%6],0);
+const remain=v=>v.lv-1-spent(v);
+const previous=k=>S.parent[k%6].map(n=>k-k%6+n);
+function available(list,k){return k%6===0 || previous(k).some(j=>list.includes(j));}
+const bit=(on,id)=>Number(on.includes(id));
+function values(v){
+  const root=bit(v.stars,S.root[0])+2*bit(v.stars,S.root[1]);
+  const block=(v.lv-1)*5+v.rod-1;
+  const body=data.tables[(block*5+v.coat-1)*8+root+4*bit(v.stars,S.root[2])];
+  const attacks=data.hits[block*32+root+4*bit(v.stars,S.element)+8*bit(v.slots,"cinder")+16*(v.lamp===4)];
+  return [...body.slice(0,6),...attacks,body[6+bit(v.slots,"shell")]];
+}
+function bill(v,owned){
+  const needed=Object.fromEntries(materials.map(k=>[k,0]));
+  let coins=0;
+  [v.rod,v.coat].forEach((stop,hand)=>{
+    for(let t=owned[hand];t<stop;t++){
+      coins+=F.price[hand][t];
+      Object.entries(F.recipe[hand][t]).forEach(([key,q])=>{needed[key]+=q;});
+    }
+  });
+  return {coins,needed};
+}
+function serialize(v){
+  const wear=v.slots.map(k=>gear.indexOf(k)+1).join("");
+  return "LT8-"+String(v.lv).padStart(2,"0")+v.rod+v.coat+v.lamp+wear+"-"+(v.stars.map(i=>i.toString(18)).join("").toUpperCase()||"X");
+}
+function decode(input){
+  const match=input.trim().toUpperCase().match(/^LT8-(0[1-9]|1[0-9]|20)([1-5])([1-5])([1-4])([0-8])([0-8])-(X|[0-9A-H]{1,18})$/);
+  if(!match)throw Error("请检查格式，方案码以 LT8 开头。");
+  const v={lv:+match[1],rod:+match[2],coat:+match[3],lamp:+match[4],slots:[gear[+match[5]-1]||"",gear[+match[6]-1]||""],stars:[]};
+  if(v.slots[0] && v.slots[0]===v.slots[1])throw Error("两个槽位不能装备相同的饰品。");
+  if(match[7]!=="X"){
+    for(const token of match[7]){
+      const k=parseInt(token,18);
+      if(v.stars.includes(k)||!available(v.stars,k))throw Error("天赋有重复或缺少前置，请检查加点顺序。");
+      v.stars.push(k);
+    }
+  }
+  if(remain(v)<0)throw Error("天赋点超出这个等级的预算。");
+  return v;
+}
+let item=preset(1),baseline=fresh(),owned=[1,1],stash=Array(11).fill(0),cash=0;
+let undo=[],picked=13,tab=0;
+const copy=v=>JSON.parse(JSON.stringify(v));
+function remember(){
+  undo.push(copy({item,owned,stash,cash,baseline,picked}));
+  if(undo.length>60)undo.shift();
+}
+function notice(t,bad=false){
+  $("#notice").classList.toggle("warn",bad);
+  txt("#notice",t);
+}
+function pick(k){
+  picked=k;
+  let hint;
+  if(item.stars.includes(k))hint="已点亮，点击可退还 "+S.price[k%6]+" 点";
+  else if(!available(item.stars,k))hint="先点亮 "+previous(k).map(i=>S.name[i]).join(" 或 ");
+  else if(remain(item)<S.price[k%6])hint="还需 "+(S.price[k%6]-remain(item))+" 点";
+  else hint="点亮需 "+S.price[k%6]+" 点";
+  txt("#selected",S.name[k]);
+  $("#effect").innerHTML=S.info[k].join("")+`<span>${hint}</span>`;
+}
+function learn(k){
+  const prev=item.stars;
+  if(prev.includes(k)){
+    remember();
+    const list=[];
+    // A later choice can sustain the fork when the first branch is removed.
+    for(let i=0;i<6;i++){
+      const before=list.length;
+      prev.forEach(j=>{if(j!==k&&!list.includes(j)&&available(list,j))list.push(j);});
+      if(before===list.length)break;
+    }
+    item.stars=list;
+    notice("已退还 "+prev.filter(j=>!list.includes(j)).map(i=>S.name[i]).join("、")+" 所用点数。");
+  }else{
+    if(!available(prev,k)||remain(item)<S.price[k%6]){
+      pick(k);
+      notice(!available(prev,k)?"请先点亮 "+previous(k).map(i=>S.name[i]).join(" 或 ")+"。":"天赋点不够，可调整旅人等级或退还其他节点。",true);
+      return;
+    }
+    remember();
+    prev.push(k);
+    notice("点亮了「"+S.name[k]+"」，还剩 "+remain(item)+" 点。");
+  }
+  picked=k;
+  refresh();
+}
+function levels(n){
+  if(n===item.lv)return;
+  remember();
+  item.lv=n;
+  const before=item.stars.length;
+  while(remain(item)<0)item.stars.pop();
+  const count=before-item.stars.length;
+  notice(count?"按点亮顺序从末尾退回了 "+count+" 颗星，可撤回。":"等级调至 Lv. "+n+"，可用 "+remain(item)+" 点。");
+  refresh();
+}
+function itemName(k,v=item){
+  return F.name[k][[v.rod,v.coat][k]-1];
+}
+function delta(n,reverse){
+  const c=n===0?"":((reverse?n<0:n>0)?"rise":"fall");
+  return `<small class="shift ${c}">${n>0?"+":""}${n===0?"—":n}</small>`;
+}
+function numbers(){
+  const now=values(item), old=values(baseline);
+  const rows=[...data.labels,"普通攻击","提灯烈焰","圣辉祷言","所受伤害"].map((key,k)=>
+    `<div><dt>${key}</dt><dd>${now[k]}${delta(now[k]-old[k],k===9)}</dd></div>`);
+  $("#stats").innerHTML=rows.slice(0,6).join("");
+  $("#test").innerHTML=rows.slice(6).join("");
+  $("#quickLevel").value=$("#range").value=$("#level").value=item.lv;
+  const min=data.levels[item.lv-1], top=item.lv===20;
+  txt("#exp","累计 "+min.toLocaleString("zh-CN")+" EXP"+(top?"  ·  已满级":"  ·  本级需 "+(data.levels[item.lv]-min)));
+  txt("#name",itemName(0)+"　 / 　"+itemName(1)+"　 / 　提灯 "+item.lamp+" 级");
+  const tag=states.findIndex(v=>serialize(v)===serialize(baseline));
+  $("#ref").innerHTML="对照　<strong>Lv. "+baseline.lv+" "+(tag<0?"自选":names[tag])+"</strong>";
+  $("#ref").title=itemName(0,baseline)+" · "+itemName(1,baseline)+" · "+serialize(baseline);
+  const skills=[];
+  if(item.lamp>1)skills.push("引雷");
+  if(item.lamp>2)skills.push("守灯");
+  for(const k of [5,11])if(item.stars.includes(k))skills.push(S.name[k]);
+  txt("#uses",skills.length?"额外战技　"+skills.join(" · "):"");
+  $("#preset").value=tagOf(item);
+}
+function tagOf(v){return states.findIndex(q=>serialize(q)===serialize(v));}
+function constellation(){
+  txt("#balance",remain(item)+" / "+(item.lv-1));
+  $("#clear").disabled=!item.stars.length;
+  all(".node").forEach((b,i)=>{
+    const lit=item.stars.includes(i);
+    b.setAttribute("aria-pressed",String(lit));
+    b.classList.toggle("lit",lit);
+    b.classList.toggle("open",!lit&&available(item.stars,i)&&remain(item)>=S.price[i%6]);
+  });
+  all(".school p").forEach((el,i)=>{
+    const group=item.stars.filter(n=>Math.floor(n/6)===i);
+    el.textContent="已用 "+spent({stars:group})+" 点";
+  });
+  all(".tree line").forEach(el=>el.classList.toggle("on",item.stars.includes(+el.dataset.a)&&item.stars.includes(+el.dataset.b)));
+  pick(picked);
+}
+function outfit(){
+  [item.rod,item.coat].forEach((n,i)=>{
+    txt("#feature"+i,F.notes[i][n-1]);
+    all("#options"+i+" .choice").forEach((b,j)=>b.setAttribute("aria-pressed",String(n===j+1)));
+    const node=$("#slot"+i), key=item.slots[i];
+    node.value=key;
+    node.parentNode.querySelector("span").innerHTML=key?tile("gear",gear.indexOf(key)):"";
+    txt("#trait"+i,key?data.gear[key][2]:"可在琥珀市集购买饰品");
+  });
+  all("#light .choice").forEach((el,i)=>el.setAttribute("aria-pressed",String(item.lamp===i+1)));
+  txt("#power",item.lamp===1?"开局提灯":data.lamp[item.lamp-2][2]);
+}
+function cost(){
+  const plan=bill(item,owned);
+  txt("#cost",plan.coins+" 林币");
+  txt("#aim","目标　"+itemName(0)+"　·　"+itemName(1));
+  txt("#bill",cash<plan.coins?"还差 "+(plan.coins-cash)+" 林币。":"林币充足。");
+  $("#bill").className="guide "+(cash<plan.coins?"fall":"rise");
+  function fill(el,value){if(el!==document.activeElement)el.value=value;}
+  fill($("#cash"),cash);
+  for(let k=0;k<2;k++)$("#base"+k).value=owned[k];
+  all("#ledger tr").forEach((tr,i)=>{
+    const amount=plan.needed[materials[i]];
+    const shortage=Math.max(0,amount-stash[i]);
+    tr.cells[1].textContent=amount||"—";
+    fill(tr.querySelector("input"),stash[i]);
+    tr.cells[3].className=amount?(shortage?"fall":"rise"):"";
+    tr.cells[3].textContent=amount?(shortage||"足够"):"—";
+  });
+}
+function refresh(){
+  numbers();constellation();outfit();cost();
+  $("#undo").disabled=!undo.length;
+}
+function switchTab(index){
+  tab=index;
+  all('[role="tab"]').forEach((b,n)=>{
+    b.setAttribute("aria-selected",String(n===tab));
+    b.tabIndex=n===tab?0:-1;
+    $("#"+b.getAttribute("aria-controls")).hidden=n!==tab;
+  });
+  notice("");
+}
+all('[role="tab"]').forEach((el,i)=>{
+  el.onclick=()=>switchTab(i);
+  el.onkeydown=e=>{
+    let n;
+    if(e.key==="ArrowRight")n=(tab+1)%3;
+    else if(e.key==="ArrowLeft")n=(tab+2)%3;
+    else if(e.key==="Home")n=0;
+    else if(e.key==="End")n=2;
+    else return;
+    e.preventDefault(); switchTab(n);$("#t"+n).focus();
+  };
+});
+function board(title,i){
+  // Node labels sit under the icon. Join the centers of the icons.
+  const xy=[[10,42],[30,17],[30,67],[50,42],[70,42],[90,42]];
+  const line=S.paths.map(([a,b])=>`<line x1="${xy[a][0]}" y1="${xy[a][1]}" x2="${xy[b][0]}" y2="${xy[b][1]}" data-a="${i*6+a}" data-b="${i*6+b}"></line>`).join("");
+  const nodes=xy.map((_,k)=>{
+    const id=i*6+k;
+    const label=S.name[id]+"，"+S.price[k]+" 点，"+S.info[id].join("");
+    return `<button class="node" style="--col:${[1,2,2,3,4,5][k]};--row:${k===1?"1":k===2?"2":"1 / 3"}" aria-label="${label}" aria-describedby="effect"><span class="icon">${tile("star",id)}</span>${S.name[id]}</button>`;
+  }).join("");
+  return `<div class="band"><div class="school"><h3>${title}</h3><p></p></div><div class="tree"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${line}</svg>${nodes}</div></div>`;
+}
+$(".bands").innerHTML=S.titles.map(board).join("");
+all(".node").forEach((button,i)=>{
+  button.onpointerenter=()=>pick(i);
+  button.onfocus=()=>pick(i);
+  button.onclick=()=>learn(i);
+});
+$("#clear").onclick=()=>{
+  remember(); item.stars=[];refresh();notice("天赋点已全部退还。");
+  $(".node").focus();
+};
+$("#level").innerHTML=data.levels.map((_,i)=>option(i+1,"Lv. "+(i+1))).join("");
+$("#quickLevel").innerHTML=$("#level").innerHTML;
+$("#quickLevel").onchange=$("#level").onchange=e=>levels(+e.target.value);
+$("#peek").onclick=()=>{$("#level").focus({preventScroll:true});$(".aside").scrollIntoView({block:"start"});};
+$("#range").oninput=e=>levels(+e.target.value);
+$("#keep").onclick=()=>{
+  remember();baseline=copy(item);refresh();notice("已记住当前属性，接下来的改动都会和它比较。");
+};
+$("#preset").innerHTML=names.map((t,i)=>option(i,t)).join("")+'<option value="-1" disabled>自选搭配</option>';
+$("#preset").onchange=e=>{
+  remember(); item=copy(states[+e.target.value]);
+  picked=item.stars.at(-1)??0;
+  refresh();notice("当前配法　"+names[+e.target.value]+"。锻造库存保持不变。");
+};
+$("#undo").onclick=()=>{
+  if(!undo.length)return;
+  ({item,owned,stash,cash,baseline,picked}=undo.pop());
+  refresh();notice("已撤回上一步。");
+};
+function emptyStock(){
+  stash=Array(11).fill(0);owned=[1,1];cash=0;
+}
+$("#reset").onclick=()=>{
+  remember();item=fresh();baseline=fresh();emptyStock();picked=0;
+  refresh();switchTab(0);$("#t0").focus();notice("已恢复 Lv. 1 开局。可以用右上角的撤回恢复上一套。");
+};
+for(let k=0;k<2;k++){
+  const tiers=F.name[k].map((t,j)=>`<button class="choice">${tile("equip",k*5+j)}<span><span class="grade">${F.tiers[j]} </span>${t}</span></button>`).join("");
+  $("#kit").insertAdjacentHTML("beforeend",`<div class="kit"><div class="gearline"><h3>${F.type[k]}</h3><span id="feature${k}"></span></div><div class="tiers" id="options${k}">${tiers}</div></div>`);
+  all("#options"+k+" button").forEach((button,i)=>{
+    button.onclick=()=>{
+      const attr=k?"coat":"rod";
+      if(item[attr]===i+1)return;
+      remember(); item[attr]=i+1;refresh();notice("已试穿"+itemName(k)+"。打开锻造清单可查看所缺材料。");
+    };
+  });
+  const list=option("","未装备")+gear.map(id=>option(id,data.gear[id][0])).join("");
+  $(".slots").insertAdjacentHTML("beforeend",`<div><div class="tiny"><span></span><label for="slot${k}">饰品 ${k+1}</label><select id="slot${k}">${list}</select></div><p class="guide" id="trait${k}"></p></div>`);
+  $("#slot"+k).onchange=e=>{
+    remember();
+    const id=e.target.value;
+    const exchange=id&&item.slots[1-k]===id;
+    if(exchange)item.slots[1-k]=item.slots[k];
+    item.slots[k]=id;refresh();
+    notice(exchange?"相同饰品限一件，已交换两个饰品槽。":"饰品已更新。");
+  };
+  const b=$("#base"+k);
+  b.innerHTML=F.tiers.map((t,j)=>option(j+1,t+" 阶")).join("");
+  b.onchange=()=>{remember();owned[k]=+b.value;refresh();notice("");};
+}
+$("#light").innerHTML=["初始","引雷","守灯","增伤"].map((t,i)=>`<button class="choice">Lv. ${i+1}　<span>${t}</span></button>`).join("");
+all("#light button").forEach((button,i)=>{
+  button.onclick=()=>{
+    if(item.lamp===i+1)return;
+    remember();item.lamp=i+1;refresh();notice("提灯调至 "+(i+1)+" 级。");
+  };
+});
+$("#ledger").innerHTML=materials.map((key,i)=>`<tr><td>${tile("material",i)}${F.items[key]}</td><td></td><td><input type="number" inputmode="numeric" aria-label="持有${F.items[key]}" min="0" max="99999" value="0"></td><td></td><td>${F.source[key]}</td></tr>`).join("");
+function collect(el,set){
+  let noted=false;
+  el.oninput=()=>{
+    if(!noted)remember();
+    noted=true;
+    set(Math.min(+el.max,Math.max(0,Math.floor(+el.value||0))));
+    $("#undo").disabled=false;
+    cost();
+    notice("");
+  };
+  el.onblur=()=>{noted=false;cost();};
+}
+collect($("#cash"),n=>cash=n);
+all("#ledger input").forEach((input,i)=>collect(input,n=>stash[i]=n));
+$("#zero").onclick=()=>{remember();emptyStock();refresh();notice("两件装备的已锻阶级、林币和材料库存已恢复开局。");};
+const code=$("#code"),box=$("#sharebox");
+function verify(){
+  try{
+    const t=decode(code.value);
+    $("#apply").disabled=false;
+    $("#valid").className="rise";
+    txt("#valid",`Lv. ${t.lv}　${itemName(0,t)}　${itemName(1,t)}　剩余 ${remain(t)} 点`);
+    txt("#pick","点亮顺序　"+(t.stars.map(k=>S.name[k]).join("、")||"暂未加点"));
+    return t;
+  }catch(err){
+    $("#apply").disabled=true;
+    $("#valid").className="fall";
+    txt("#valid",err.message); txt("#pick","");
+    return null;
+  }
+}
+$("#share").onclick=()=>{
+  code.value=serialize(item);verify();box.showModal();code.select();
+};
+code.oninput=verify;
+$("#copy").onclick=async()=>{
+  const t=verify();
+  if(!t)return;
+  code.select();
+  try{
+    await navigator.clipboard.writeText(serialize(t));txt("#valid","方案码已复制。");
+  }catch{
+    txt("#valid","已选中代码，请用 Ctrl + C 或长按复制。");
+  }
+};
+$("#apply").onclick=()=>{
+  const t=verify();if(!t)return;
+  remember();item=t;picked=t.stars.at(-1)??0;refresh();box.close();notice("已试用这份配法。");
+};
+$("#close").onclick=()=>box.close();
+refresh();
+</script>
+</body>
+</html>

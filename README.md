@@ -71,6 +71,20 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Lantern-Traveler-8-Windows-x64.zip
 
 配方、升级曲线、产地和一条实测 17 回合的搭配见 [旅人成长手册](docs/05_growth.md)。[更多本章实机原图](docs/screenshots/v8/)
 
+## 离线配装手册
+
+想在洗点前先试一下，或算清锻造还差哪些材料，可以打开本地 `checks/eight/planner.html`。选择「行商练级」或「双星破阵」，试换装备，选一套设为对照。在「锻造清单」填入已锻阶级和库存即可看差额。配法可用短码分享。[使用示例](PLAY.md#先试一套配法)
+
+手册单独分发，不读取游戏存档。仅需生成时使用 Godot 4.7.2 和 Python 3.11 以上版本。在仓库根目录运行以下命令
+
+```powershell
+python -B checks/eight.py tables --headless eight_tables
+python -B checks/eight_planner.py
+.\Play.cmd --planner
+```
+
+[离线页面验收](checks/eight_pages.py) 可选，使用已安装的 Microsoft Edge 和 Python Playwright。运行 `python -B checks/eight_pages.py --planner` 会通过本地文件路径检查方案码、手机布局、试穿、首击和缺料，不打开玩家存档。普通开发和试玩不需要浏览器自动化工具。
+
 ## 六地手记
 
 **往南走，先听水声。** 沿森荫镇南桥进入琥珀湖畔，去守灯人的小屋读海图。上东栈桥按 `G`，趁星光还在时奔跑起跳。想慢慢看景，也可以走西长桥。到南岸沿石阶攀上古灯塔，按 `E` 看落日。

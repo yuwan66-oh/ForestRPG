@@ -3,6 +3,7 @@ setlocal EnableExtensions DisableDelayedExpansion
 rem Lantern Traveler 8. Keep the editor profile and the portable profile separate.
 set "GAME=%~dp0."
 if /i "%~1"=="--showcase" goto gallery
+if /i "%~1"=="--planner" goto planner
 if /i "%~1"=="--standalone" goto portable
 if not defined GODOT set "GODOT=D:\Godot\Godot_v4.7.2-stable_win64.exe"
 if not defined GODOT_CONSOLE set "GODOT_CONSOLE=D:\Godot\Godot_v4.7.2-stable_win64_console.exe"
@@ -31,6 +32,15 @@ if errorlevel 1 goto failed
 if /i "%~1"=="--prepare" exit /b 0
 start "" "%GODOT%" --path "%GAME%"
 exit /b %errorlevel%
+:planner
+if not exist "%GAME%\checks\eight\planner.html" goto missingplanner
+start "" "%GAME%\checks\eight\planner.html"
+exit /b %errorlevel%
+:missingplanner
+echo Generate the offline build planner from the repository root with
+echo python -B checks/eight.py tables --headless eight_tables
+echo python -B checks/eight_planner.py
+exit /b 3
 :gallery
 if not exist "%GAME%\checks\eight\showcase.html" goto missinggallery
 start "" "%GAME%\checks\eight\showcase.html"

@@ -27,7 +27,9 @@ GLB 采样器的放大与缩小过滤均为 9728（Nearest）。Godot 导入后�
 
 [素材复验](../checks/eight_art.py) 会在工程外的工作副本里重制九张原贴图、三个 GLB、六张动画条、三张图标集和五段音效。26 份输出逐字节比较，另在 Blender 打开编辑库核实网格和内嵌像素。命令为 `python -B checks/eight_art.py`，本次复现使用 Blender 5.3.1、Pillow 11.1.0 与 NumPy 2.4.6。Blender 路径可用 `BLENDER` 指定。
 
-### 实机原图
+### 实机原图与离线手册
+
+[手册打包器](../checks/eight_planner.py)把 [HTML 模板](../tools/eight_manual.html)、[实机数值表](../checks/eight_tables.gd)和六张既有 PNG 合成 `checks/eight/planner.html`。只用提灯、旅人、饰品、天赋、装备和材料图标，保持原图字节和最近邻显示，不需要下载字体或图片。游戏、制表脚本和手册可分开使用。
 
 [分支图册](screenshots/v8) 选自一次完整游玩和加载 Windows 包内资源的图形用例，均为原生 1280 × 720。运行 [eight_gallery.py](../checks/eight_gallery.py) 核对源文件并生成 36 图 ZIP，另选 16 张收进 Git。[本地图片索引](../checks/eight/screens.json) 保留场景、来源与 SHA-256。运行游戏无需图片索引、影片或测试产物。
 
