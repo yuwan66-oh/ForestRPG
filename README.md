@@ -216,6 +216,15 @@ python -B tools/windows_eight.py mount --full
 
 可用 `python -B tools/windows_eight.py native fresh growth ascent` 对解压后的进程执行独立窗口、键鼠、存档和音频验收。完整旧档测试还需原工作区的 5H、6 和 7 版验收样本，普通开发不依赖这些历史文件。
 
+如需确认原生 EXE 能在通关后重登四层，先完成上面的 `mount --full`，再运行以下两条命令。此项额外测试需要 Windows 图形桌面、FFmpeg 与 ffprobe。
+
+```powershell
+python -B tools/windows_eight.py mount --display eight_tower
+python -B tools/windows_eight.py native fourfold
+```
+
+[复战脚本](tools/native_eight.py)把第一次登顶时的存档复制到独立目录。它通过实际窗口识别回合界面，发出按键，逐回合核对血蓝与增压。再次登顶会验证 17 回合纪录、复战奖励与重启后的标题、行囊及星盘。此项通过 EXE 自带的 Movie Maker 校验四次开场战技和过关音效，不改 Windows 音量设置。成功后自动移除本次录制的临时 AVI。其他使用 WASAPI 的测试仍要求系统允许游戏进程发声。
+
 ### 从哪里读起
 
 第一次接手时，建议开发者或 AI 助手先读 01～04 四份文档，调数值或做配装时再看成长手册。历史章节保留了当时的本机路径和验收记录。

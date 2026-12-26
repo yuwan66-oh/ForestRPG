@@ -9,6 +9,7 @@
 ## 启动与继续旅程
 
 - **Windows 独立版**　将 `Lantern-Traveler-8-Windows-x64.zip` 完整解压，进入「提灯旅人 8」，双击 **提灯旅人 8.exe**。游戏可离线运行，默认 1280 × 720，建议使用支持 Vulkan 的显卡。若遇到卡顿，可到标题或行囊的设置里选「标准」画质。
+- **声音**　游戏里可分别调配乐和音效。如果游戏有画面却没声音，请在运行时检查 Windows 音量合成器中「提灯旅人 8」这一项。应用的静音开关和系统主音量分开。
 - **工程版**　用 Godot 4.7.2 stable 打开 [project.godot](project.godot)，等待资源导入，按 F5。Windows 上可直接运行 [Play.cmd](Play.cmd)。默认从 `D:\Godot` 寻找引擎，安装在别处时请按 [README](README.md#参与共创) 设置环境变量。
 - **本机交付目录**　工程同级的 `ForestRPG-Win64-8\release\` 内有 ZIP、解压版及校验清单。工程根目录执行 `.\Play.cmd --standalone` 可直接打开该目录中的 EXE。用 `.\Play.cmd --showcase` 看本地离线图册。源码仓库不含这些大型文件。
 
