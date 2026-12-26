@@ -42,6 +42,7 @@ def mounted(keys,show=False):
         stub(name)
     if VERSION==8:
         for name in ['seven_trek','eight_plan','eight_route']:stub(name)
+        if 'eight_grind' in keys:stub('eight_journey')
     for key in keys:
         label=key.split('/')[-1]+('_render' if show else '')
         home=WORK/'mounted'/label

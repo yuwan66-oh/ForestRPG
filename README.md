@@ -41,6 +41,8 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Lantern-Traveler-8-Windows-x64.zip
 
 **第一次升级。** 按 `K` 追踪果壳骑士，靠近放 `G`，再碰触开战。按两次 `E` 增压，按 `3` 用光芒击破它。84 EXP 足够升到 Lv.2。等级提升会增加生命、魔力、物攻、法攻、防御和速度，回满 HP 与 MP，再给一点天赋。
 
+喜欢先练级再打首领，可以看[六区刷怪与锻造路线](docs/05_growth.md#发育要打多少场)。在两次纯巡游兽实测中，常规路线 43 胜满级，第三场胜利后学会「行商」则只需 37 胜。两趟都能靠战利品把武器和披风打到 IV 阶。
+
 | 初战 · Lv.2 | 六境猎记 · 追踪猎物与矿点 |
 |:---:|:---:|
 | [![首战得到经验和材料](docs/screenshots/v8/promotion.png)](docs/screenshots/v8/promotion.png) | [![查看秘谷怪物的掉落和等级](docs/screenshots/v8/bestiary.png)](docs/screenshots/v8/bestiary.png) |
@@ -187,6 +189,13 @@ python -B checks/eight.py framerate --display eight_perf --real-time
 ```
 
 [测试入口](checks/eight.py) 将工作副本和测试存档放到同级 `ForestRPG-8-work`，报告写入本地 `checks/eight/<标签>/`。正常玩家存档独立。最后一条需要独占图形负载，按每点 96 帧预热、4 秒连续采样执行。摄影和帧率测试分开运行。
+
+也可以单跑[只靠巡游兽的六地发育路线](checks/eight_grind.gd)。它从标题新档走到满级，按键使用引怪铃，核对每一场的经验与战利品，再花 405 林币打造两件 IV 阶装备。下面两次分别走普通路线和行商路线。
+
+```powershell
+python -B checks/eight.py patrols --headless eight_grind
+python -B checks/eight.py trade --headless eight_grind --opts merchant
+```
 
 ### 重制素材
 
