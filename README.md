@@ -2,42 +2,74 @@
 
 # 提灯旅人 · 苍林之歌
 
-**第七章　晚潮与霜钟**
+**第八章　星穹与炉火**
 
-单人 HD-2D 像素冒险　·　六片旷野　·　四处炉火与居所　·　三位守护者
+单人 HD-2D 像素冒险　·　六片旷野　·　三系天赋　·　四层深渊
 
-[快速试玩](#快速试玩)　·　[玩家手册](PLAY.md)　·　[六地手记](#六地手记)　·　[参与共创](#参与共创)
+[快速试玩](#快速试玩)　·　[游玩指南](PLAY.md)　·　[成长手册](docs/05_growth.md)　·　[六地手记](#六地手记)　·　[参与共创](#参与共创)
 
 </div>
 
-[![琥珀湖畔的落日，渔船在木栈桥两侧摇晃，远处是条纹篷的市集](docs/screenshots/v7/harbor.png)](docs/screenshots/v7/harbor.png)
+[![星穹深渊第四层，身披星穹守灯袍的旅人迎战星冠鹿神](docs/screenshots/v8/awakening.png)](docs/screenshots/v8/awakening.png)
 
-从前，老渔夫只要听一听水声，就知道来船要停在哪一座码头。如今他想给远方的孙女写一封信，信里要装下四种水声。
+从森荫镇出发的时候，你只有一盏木提灯和一件旧布篷。镇西的果壳骑士掉硬壳，过了南河桥的霞翅蜂掉蜂蜡。把它们带回河岸的炉子，第一件轻甲就有了着落。
 
-你可以带着钓竿去找答案。也可以翻过风车山，试试提灯能不能唤醒雪原上停摆的钟。一路遇到的石阶有些只能存在九秒，穿过它们，可能找到一只旧宝箱，或一片能望见整座渔港的高地。
-
-《提灯旅人》是用 **Godot 4.7.2** 制作的单人 RPG Demo。四向像素旅人在真正的三维地形上奔跑、跳跃、滑行。六地共 **60 个探索点**，可以从新档自由选路，也可以带着 v6 的记录继续出发。
+在这款用 **Godot 4.7.2** 制作的单人 RPG 里，你可以专心练级，也可以边钓鱼、开箱、跑风铃赛道边变强。六地有 60 处发现、四处室内、三位首领和一场归帆灯会。等到西桥的星盘亮起，带上一路攒下的装备，试试几回合能走完四层深渊。
 
 ## 快速试玩
 
-**已有 v7.0 免安装包**　完整解压 `Lantern-Traveler-7-Windows-x64.zip`，打开「提灯旅人 7」，双击 **提灯旅人 7.exe**。推荐 Windows x64、支持 Vulkan 的显卡。默认画面 1280 × 720，可离线运行。旧版存档详见[迁移说明](PLAY.md#再次挑战与存档)。
+**拿到 Windows 包**　完整解压 `Lantern-Traveler-8-Windows-x64.zip`，进入「提灯旅人 8」，双击 **提灯旅人 8.exe**。可离线游玩，无需安装 Godot。默认画面 1280 × 720，建议使用支持 Vulkan 的显卡。8 版的独立存档目录可以[继承 7、6、5H 版记录](PLAY.md#再次挑战与存档)。
 
-**拿到本分支源码**　用 Godot 4.7.2 stable 导入 [project.godot](project.godot)，等待首次资源导入完成，按 **F5**。Windows 也可以双击 [Play.cmd](Play.cmd)。玩家存档、导出包和录像均独立于 Git。
+**拿到开发分支**　把 [project.godot](project.godot) 导入 Godot 4.7.2 stable，首次导入完成后按 **F5**。Windows 也可以双击 [Play.cmd](Play.cmd)。本机安装包、展映短片和玩家存档独立于 Git。
 
-**公开版本**　[GitHub Releases](https://github.com/yuwan66-oh/ForestRPG/releases) 中的 [v6.0 免安装包](https://github.com/yuwan66-oh/ForestRPG/releases/tag/v6.0) 保留四地冒险。第七章目前在 `feat/stage-7` 分支验收，v7.0 发布包待确认后上传。
+**版本范围**　本页对应 `feat/stage-8`。Windows ZIP 随本地交付提供。公开下载请以 [GitHub Releases](https://github.com/yuwan66-oh/ForestRPG/releases) 的实际标签为准。[v6.0](https://github.com/yuwan66-oh/ForestRPG/releases/tag/v6.0) 是四地冒险。
 
 <details>
-<summary>核对本地 v7.0 Windows 包</summary>
+<summary>核对本地 8.0 Windows 包</summary>
 
 在 ZIP 所在目录用 PowerShell 运行
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Lantern-Traveler-7-Windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Lantern-Traveler-8-Windows-x64.zip
 ```
 
-本次候选包的 SHA-256 为 `05b5fa95e47286e48f6accb58c458b71b41cff8720907f8c3b0e53ae1bb8647a`。EXE 已内嵌游戏资源与两套中文字体，未做代码签名。
+本地包的 SHA-256 为 `d4f057769a36bda8209794a96bcad56b8345749ede20d711342af6d76e044826`。EXE 已内嵌游戏资源与两套中文字体，未做代码签名。
 
 </details>
+
+## 从第一颗星到星穹守灯人
+
+**第一次升级。** 按 `K` 追踪果壳骑士，靠近放 `G`，再碰触开战。按两次 `E` 增压，按 `3` 用光芒击破它。84 EXP 足够升到 Lv.2。等级提升会增加生命、魔力、物攻、法攻、防御和速度，回满 HP 与 MP，再给一点天赋。
+
+| 初战 · Lv.2 | 六境猎记 · 追踪猎物与矿点 |
+|:---:|:---:|
+| [![首战得到经验和材料](docs/screenshots/v8/promotion.png)](docs/screenshots/v8/promotion.png) | [![查看秘谷怪物的掉落和等级](docs/screenshots/v8/bestiary.png)](docs/screenshots/v8/bestiary.png) |
+
+**决定怎么花这 19 点。** 按 `T` 选晨曦剑杖、提灯秘术或旅者之心。三系共 18 颗星，每系终点至少要 9 点。先用旅者之心练级，再去旅店免费洗点，试试同时学会星陨连击和极光星爆。也能把点数留给一次免死。
+
+| 星辉天赋树 · 分支与终点 | 提灯战技 · 估算破盾伤害 |
+|:---:|:---:|
+| [![三系天赋](docs/screenshots/v8/talents.png)](docs/screenshots/v8/talents.png) | [![战技菜单](docs/screenshots/v8/prowess.png)](docs/screenshots/v8/prowess.png) |
+
+**带着材料回镇。** 每片旷野有两处可再生矿脉、两条巡游路线和一位守望精英。按 `F` 看五阶提灯杖与五阶披风，点材料就能追踪产地。靠近锤旗旁的炉火或湖畔旅商艾露即可开炉。双饰品和四级提灯继续生效。
+
+| 南河桥头 · 星铁锻造工坊 | 苍林拂晓杖 · 属性与材料 |
+|:---:|:---:|
+| [![前往镇上的炉火](docs/screenshots/v8/foundry.png)](docs/screenshots/v8/foundry.png) | [![传说提灯杖配方](docs/screenshots/v8/legend.png)](docs/screenshots/v8/legend.png) |
+
+**试试越级挑战。** 普通巡游兽可绕开，带冠精英要按 `E` 才会开战。首胜两枚守望辉晶。精英每三回合有一次重击，可以提前破盾。想再战，回路标或林道篝火处按 `U`。
+
+| 雪冕狐王 · 地区等级 | 珀壳王蟹 · 精英战 |
+|:---:|:---:|
+| [![雪岭守望精英](docs/screenshots/v8/overland.png)](docs/screenshots/v8/overland.png) | [![湖畔精英战](docs/screenshots/v8/crab.png)](docs/screenshots/v8/crab.png) |
+
+**解开星盘。** 打败三位首领，升到 Lv.16，杖与披风都锻至 IV 阶。按 `Y` 查看条件，追踪森荫镇西桥北岸的入口。深渊让你用自己的装备、天赋与行囊副本挑战四层，记录同一趟的最少总回合。标题里的苍林连战仍使用三套预设，快慢按用时另算。
+
+| 星穹深渊 · 四层试炼 | 月之镜 · 轮转星印 |
+|:---:|:---:|
+| [![四层挑战的条件和规则](docs/screenshots/v8/grades.png)](docs/screenshots/v8/grades.png) | [![月蚀羽蛾的星印](docs/screenshots/v8/sigils.png)](docs/screenshots/v8/sigils.png) |
+
+配方、升级曲线、产地和一条实测 17 回合的搭配见 [旅人成长手册](docs/05_growth.md)。[更多本章实机原图](docs/screenshots/v8/)
 
 ## 六地手记
 
@@ -59,7 +91,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Lantern-Traveler-7-Windows-x64.zip
 |:---:|:---:|
 | [![雪松林上方的古钟塔和石台](docs/screenshots/v7/ridge.png)](docs/screenshots/v7/ridge.png) | [![古鸮第二阶段，钟塔化为紫色星空](docs/screenshots/v7/owl.png)](docs/screenshots/v7/owl.png) |
 
-**老路也有新发现。** 每片旷野都有一条风铃路线、一组临时星阶和两条新巡逻路线。选择绕行，或释放脉冲争取先手。击败鹿神和古鸮后，从标题进入「苍林连战试炼」，用三套预设之一依次挑战月潮羽蛾、苍林鹿神和霜冠古鸮。
+**老路也有新发现。** 每片旷野都有一条风铃路线、一组临时星阶和两条巡逻路线。选择绕行，或释放脉冲争取先手。击败鹿神和古鸮后，从标题进入「苍林连战试炼」，用三套预设之一依次挑战月潮羽蛾、苍林鹿神和霜冠古鸮。
 
 | 六地路线 · 24 个可追踪地点 | 苍林连战 · 三场共用补给 |
 |:---:|:---:|
@@ -84,6 +116,9 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Lantern-Traveler-7-Windows-x64.zip
 | 探索 | `G` 脉冲，`C` 风铃连跳，`V` 观景，`P` 拍照，`N` 切换已解锁的归帆灯会 |
 | 手记 | `H` 六地总图，`M` 地区地图，`R` 路标传送，长按退格返回本区路标 |
 | 行囊 | `Tab` / `Esc` 行囊与设置，`B` 双槽装配，`J` 风物图鉴 |
+| 成长 | `T` 天赋树，`F` 装备，`K` 猎记，`Y` 深渊。路标或林道篝火处按 `U` 刷新 |
+| 锻造 | `1 / 2` 选杖或披风，方向键选阶，`Z` 素材清单，`R` 追踪缺料，`E` 确认 |
+| 天赋战技 | 解锁后按 `9` 星陨连击、`0` 极光星爆，或在 `L` 战技栏选择 |
 | 钓鱼与烹饪 | 在鱼影旁按 `E` 抛竿，见叹号提竿，指针入金格后收线。炉边按 `Q` 烹饪 |
 | 战斗 | `1–4` 基础指令，`E` 增压，`I` 道具，`X` 烤鱼，满 BP 按 `Q` 施放圣辉斩，`F` 切换速度 |
 | 强化提灯 | 二级开放 `7` 引雷，三级开放 `8` 守灯，`L` 打开战技栏。战斗菜单支持鼠标 |
@@ -102,7 +137,7 @@ cd ForestRPG
 git branch -a
 ```
 
-默认分支跟随已发布版本。若远端已有 `origin/feat/stage-7`，用 `git switch --track origin/feat/stage-7` 新建本地跟踪分支。已拿到 v7 工程的开发者可跳过克隆。
+默认分支跟随已发布版本。若远端已有 `origin/feat/stage-8`，用 `git switch --track origin/feat/stage-8` 新建本地跟踪分支。已拿到 v8 工程的开发者可跳过克隆。
 
 用 **Godot 4.7.2 stable** 导入根目录的 [project.godot](project.godot)，等首次资源导入完成，按 **F5** 启动标题页。游戏用 Forward+ 渲染，资源已随仓库提供。工程版需要系统安装中文字体，例如微软雅黑或 Noto Sans CJK SC。
 
@@ -123,21 +158,21 @@ $env:GODOT_CONSOLE = 'C:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 pwsh -NoProfile -File .\checks\smoke.ps1
 ```
 
-[共创回归脚本](checks/smoke.ps1) 会导入资源，检查标题、新旧地图、跳跃与落点阴影、通路、脉冲、双槽配装、古鸮战和材质。结尾应出现 `ForestRPG smoke PASS`。单独复测某项时，完成导入后可以执行
+[共创回归脚本](checks/smoke.ps1) 会导入资源，检查标题、新旧地图、跳跃与落点阴影、通路、脉冲、双槽配装、古鸮战、成长、锻造、六境精英、河岸救援、深渊和材质。结尾应出现 `ForestRPG smoke PASS`。单独复测某项时，完成导入后可以执行
 
 ```powershell
 & $env:GODOT_CONSOLE --headless --path . --fixed-fps 60 --script res://checks/frontier.gd
 ```
 
-用 Python 3.11 以上版本在工程外建立隔离副本，运行 26 组测试、保存关键画面或测实时帧率
+用 Python 3.11 以上版本在工程外建立隔离副本，运行 38 组测试、保存关键画面或测实时帧率
 
 ```powershell
-python -B checks/seven.py acceptance --prepare --full
-python -B checks/seven.py panorama --display seven_trek
-python -B checks/seven.py framerate --display seven_perf --real-time
+python -B checks/eight.py acceptance --prepare --full
+python -B checks/eight.py m6_render --display eight_journey
+python -B checks/eight.py framerate --display eight_perf --real-time
 ```
 
-[测试入口](checks/seven.py) 将工作副本和测试存档放到同级 `ForestRPG-7-work`，报告写入本地 `checks/seven/<标签>/`。正常玩家存档独立。最后一条需要独占图形负载，按每点 96 帧预热、4 秒连续采样执行。摄影和帧率测试分开运行。
+[测试入口](checks/eight.py) 将工作副本和测试存档放到同级 `ForestRPG-8-work`，报告写入本地 `checks/eight/<标签>/`。正常玩家存档独立。最后一条需要独占图形负载，按每点 96 帧预热、4 秒连续采样执行。摄影和帧率测试分开运行。
 
 ### 重制素材
 
@@ -153,11 +188,19 @@ python -m venv .venv
 - 场景模型使用 **Blender 5.3.1** 的内置 Python，`bpy` 和 `mathutils` 随 Blender 提供。在开发副本中用 `& 'D:\Blender\blender.exe' --background --python blender/frontier.py` 重制高地与秘谷模型，路径换成本机安装位置。完整顺序见[素材清单](docs/02_assets.md)。
 - 重制部分配乐需要把 FFmpeg 放入 `PATH`。历史录制、Windows 导出和真机验收工具另需原工作区的录制资料、字体及导出模板。上面的共创回归独立运行。
 
-### v7 模块与独立版
+### 第八章模块与 Windows 独立版
 
-- [42 个模型的编辑库](blender/seven.blend) 由 [纹理脚本](blender/paint_seven.py) 和 [无头建模脚本](blender/seven.py) 生成。先在开发副本运行 `python -B blender/paint_seven.py`，再运行 `& 'D:\Blender\blender.exe' --background --factory-startup --python-exit-code 2 --python blender/seven.py`。解包与像素导入规范见 [02_assets](docs/02_assets.md)。
-- [Windows 导出脚本](tools/pack_seven.py) 在相邻的 `ForestRPG-Win64-7` 内组装发行版。将 `LANTERN_VENDOR` 指向包含[指定导出模板、字体及许可文件](tools/windows_seven.json)的目录。先运行 `python -B tools/pack_seven.py`，再加 `--zip` 打包，最后运行 `python -B tools/check_pack_seven.py --full` 核验解压包里的资源。普通开发和试玩无需准备这套发布环境。
-- [提灯能力](scripts/overland/pulse.gd) 负责临时实体与机关。[行囊账本](scripts/seven/ledger.gd) 记录货币、图鉴和装备。[战斗规则](scripts/battle/rules.gd) 计算预览和结算。[试炼](scripts/seven/relay.gd) 单独管理计时与补给。
+- [升级与战利品](scripts/growth/progression.gd)、[星辉天赋](scripts/growth/talents.gd)、[星铁锻造](scripts/growth/smith.gd) 与[深渊规则](scripts/growth/zenith.gd) 在同一目录。全程输入脚本见 [eight_journey.gd](checks/eight_journey.gd)，另有[构筑与数值验证](checks/eight_balance.gd)。
+- [星铁工坊、矿脉与星盘](blender/eight.blend) 由 [绘制纹理](blender/paint_eight.py) 与[无头建模](blender/eight.py) 生成。湖畔与雪岭的 [42 个模型](blender/seven.blend) 继续使用。详见 [02_assets](docs/02_assets.md)。
+- 需要重建 Windows 包时，将 `LANTERN_VENDOR` 指向包含[指定版本导出模板、字体与许可文件](tools/windows_seven.json)的目录。在独立开发副本依次运行下面的命令。产物写入同级 `ForestRPG-Win64-8`，不包含原始图片、测试和编辑器工具。
+
+```powershell
+python -B tools/windows_eight.py build
+python -B tools/windows_eight.py zip
+python -B tools/windows_eight.py mount --full
+```
+
+可用 `python -B tools/windows_eight.py native fresh growth ascent` 对解压后的进程执行独立窗口、键鼠、存档和音频验收。完整旧档测试还需原工作区的 5H、6 和 7 版验收样本，普通开发不依赖这些历史文件。
 
 ### 从哪里读起
 
@@ -169,6 +212,7 @@ python -m venv .venv
 | [02 · 素材清单](docs/02_assets.md) | 角色帧、建筑、地形、着色器、配乐及生成方法 |
 | [03 · 任务表](docs/03_tasks.md) | 各阶段范围与验收项目 |
 | [04 · 进度日志](docs/04_progress.md) | 已完成的迭代、问题和实测记录 |
+| [05 · 成长手册](docs/05_growth.md) | 等级表、天赋效果、材料产地与试炼策略 |
 
 修改地形先看 [atlas.gd](scripts/overland/atlas.gd)，新增探索点看 [survey.gd](scripts/overland/survey.gd)，跳跃手感在 [player.gd](scripts/player.gd)，战斗逻辑集中在 [scripts/battle](scripts/battle/)。
 

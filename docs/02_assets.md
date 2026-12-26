@@ -1,5 +1,36 @@
 # 02 素材路径清单
 
+## 8.0 · 星穹与炉火
+
+沿用四向旅人、鹿神原画与动作、羽蛾、古鸮和六地所有场景。新武器改变提灯的发光颜色与光晕，保留角色轮廓。六张原始 JPG 和 `assets/raw/.gdignore` 保持原样。所有下列运行时素材和 35 份新的导入配置随分支提交。
+
+### 南河与西桥的三维模块
+
+可编辑工程在 [eight.blend](../blender/eight.blend)。九张 32 × 32 像素图均已内嵌，并在 [eight_art](../blender/eight_art) 留有相对路径的可编辑副本。依次用 [paint_eight.py](../blender/paint_eight.py) 绘制贴图、用 Blender 5.3.1 无头运行 [eight.py](../blender/eight.py) 建模导出。
+
+| 模型与用途 | 顶点 / 面 | Godot 入口 |
+| --- | ---: | --- |
+| [锻造工坊](../assets/models/eight_smith.glb)，南河桥头的锤旗、炉火与砧台 | 726 / 521 | [工坊与采集](../scripts/growth/foundry.gd) |
+| [星铁矿脉](../assets/models/eight_seam.glb)，六地各两处，可再生 | 202 / 143 | [装备数据](../scripts/growth/smith.gd) |
+| [深渊星盘](../assets/models/eight_dial.glb)，西桥北岸的入口 | 1,572 / 1,100 | [星盘](../scripts/growth/starchart.gd) 与[刻度着色器](../scripts/growth/starchart.gdshader) |
+
+GLB 采样器的放大与缩小过滤均为 9728（Nearest）。Godot 导入后在 `assets/models/` 另有 18 张 `eight_*_VIII*.png`，同一张黄铜或玄武岩材质可以服务多个模型。三维材质粗糙度不低于 0.95，镜面反射强度 0。
+
+### 角色、界面与声音
+
+| 资源 | 制作方式与规格 | 游戏用途 |
+| --- | --- | --- |
+| `assets/characters/folk/eight_*.png` | [精英动画生成器](../tools/eight_watch.py)，每只 768 × 128，横排 6 帧 | Main 赤穗侯爵、ForestTrail 夜萤蜂后、Windward 晴空剑卫、Harbor 珀壳王蟹、Tidevault 月影灵狐、Ridge 雪冕狐王 |
+| [守望光环](../scripts/growth/corona.gdshader) | 空间着色器生成刻纹、旋转菱星和呼吸光 | [光环节点](../scripts/growth/corona.gd) 使用区域配色 |
+| [星群、装备、素材](../assets/ui/eight) | [像素图标生成器](../tools/eight_icons.py)，每格 32 × 32 | `stars.png` 18 节点、`equipment.png` 10 件装备、`materials.png` 11 种素材 |
+| `assets/audio/journey/eight_*.wav` | [离线音效合成](../tools/eight_chimes.py)，44.1 kHz、16 位双声道 PCM | `rise` 升级、`node` 点星、`forge` 开炉、`ore` 采矿或换装、`summon` 引怪铃 |
+
+[素材复验](../checks/eight_art.py) 会在工程外的工作副本里重制九张原贴图、三个 GLB、六张动画条、三张图标集和五段音效。26 份输出逐字节比较，另在 Blender 打开编辑库核实网格和内嵌像素。命令为 `python -B checks/eight_art.py`，本次复现使用 Blender 5.3.1、Pillow 11.1.0 与 NumPy 2.4.6。Blender 路径可用 `BLENDER` 指定。
+
+### 实机原图
+
+[分支图册](screenshots/v8) 选自一次完整游玩和加载 Windows 包内资源的图形用例，均为原生 1280 × 720。运行 [eight_gallery.py](../checks/eight_gallery.py) 核对源文件并生成 36 图 ZIP，另选 16 张收进 Git。[本地图片索引](../checks/eight/screens.json) 保留场景、来源与 SHA-256。运行游戏无需图片索引、影片或测试产物。
+
 ## 7.0 · 晚潮与霜钟
 
 工程用 [Blender 5.3.1 编辑库](../blender/seven.blend) 保存 42 个新增模块和 26 张内嵌像素贴图，按用途排成六组。游戏加载 `assets/models/seven_*.glb`，地图在场景运行时组合。鹿神、四向旅人及 `assets/raw/` 中的 6 张原始 JPG 和 `.gdignore` 均保持原样。

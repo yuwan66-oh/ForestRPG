@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-rem Lantern Traveler 7. Keep the editor profile and the portable profile separate.
+rem Lantern Traveler 8. Keep the editor profile and the portable profile separate.
 set "GAME=%~dp0."
 if /i "%~1"=="--showcase" goto gallery
 if /i "%~1"=="--standalone" goto portable
@@ -15,10 +15,16 @@ if not exist "%GAME%\.godot\imported\seven_harbor.glb-*.scn" goto prepare
 if not exist "%GAME%\.godot\imported\seven_ridge.glb-*.scn" goto prepare
 if not exist "%GAME%\.godot\imported\seven_owl.png-*.ctex" goto prepare
 if not exist "%GAME%\.godot\imported\seven_lanterns.ogg-*.oggvorbisstr" goto prepare
+if not exist "%GAME%\.godot\imported\eight_smith.glb-*.scn" goto prepare
+if not exist "%GAME%\.godot\imported\eight_seam.glb-*.scn" goto prepare
+if not exist "%GAME%\.godot\imported\eight_dial.glb-*.scn" goto prepare
+if not exist "%GAME%\.godot\imported\eight_Ridge.png-*.ctex" goto prepare
+if not exist "%GAME%\.godot\imported\stars.png-*.ctex" goto prepare
+if not exist "%GAME%\.godot\imported\eight_forge.wav-*.sample" goto prepare
 goto ready
 :prepare
 if not exist "%CONSOLE%" goto missing
-echo Importing Lantern Traveler 7 assets with Godot 4.7.2...
+echo Importing Lantern Traveler 8 assets with Godot 4.7.2...
 "%CONSOLE%" --headless --path "%GAME%" --import
 if errorlevel 1 goto failed
 :ready
@@ -26,17 +32,17 @@ if /i "%~1"=="--prepare" exit /b 0
 start "" "%GODOT%" --path "%GAME%"
 exit /b %errorlevel%
 :gallery
-if not exist "%GAME%\checks\seven\showcase.html" goto missinggallery
-start "" "%GAME%\checks\seven\showcase.html"
+if not exist "%GAME%\checks\eight\showcase.html" goto missinggallery
+start "" "%GAME%\checks\eight\showcase.html"
 exit /b %errorlevel%
 :missinggallery
-echo Open README.md for screenshots or generate the offline v7 gallery.
+echo Open README.md for screenshots or generate the offline v8 gallery.
 exit /b 3
 :portable
 rem Use the exact Chinese filename on both legacy and UTF-8 consoles.
-powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $name=-join [char[]](0x63D0,0x706F,0x65C5,0x4EBA); $dir=Join-Path $env:GAME ('..\ForestRPG-Win64-7\release\'+$name+' 7'); $app=Join-Path $dir ($name+' 7.exe'); if(-not (Test-Path -LiteralPath $app -PathType Leaf)){exit 4}; Start-Process -FilePath $app -WorkingDirectory $dir -WindowStyle Normal"
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $name=-join [char[]](0x63D0,0x706F,0x65C5,0x4EBA); $dir=Join-Path $env:GAME ('..\ForestRPG-Win64-8\release\'+$name+' 8'); $app=Join-Path $dir ($name+' 8.exe'); if(-not (Test-Path -LiteralPath $app -PathType Leaf)){exit 4}; Start-Process -FilePath $app -WorkingDirectory $dir -WindowStyle Normal"
 if not errorlevel 1 exit /b 0
-echo Extract Lantern-Traveler-7-Windows-x64.zip and start the game from the extracted folder.
+echo Extract Lantern-Traveler-8-Windows-x64.zip and start the game from the extracted folder.
 exit /b 4
 :missing
 echo Open project.godot with Godot 4.7.2 or update the engine paths in this launcher.
