@@ -595,13 +595,16 @@ func results():
     for s in [-1,1]:
         line(Vector2(640+58*s,246),Vector2(640+137*s,246),GOLD.darkened(.42))
     var region="苍 苔 秘 谷" if rules.elite else ("荧 光 林 道" if rules.warm else "古 树 遗 迹")
+    var relay=Journey.relay
     if rules.owl:region="星 钟 之 巅"
     if rules.species!="":region=Journey.MAPS[Journey.wild_region]
+    if relay.active:region="苍林连战   ·   第 %d 战"%[relay.leg+1]
     label(region,640,254,17,MUTE,display,1)
     var title="萤孢灵的赠礼" if rules.warm else "苍林重归宁静"
     if rules.owl:title="古钟重鸣"
     if rules.species!="":title="巡游告捷"
     if rules.elite:title="月潮的余音"
+    if relay.active:title=("连战告捷" if relay.last() else rules.enemy+"   ·   胜")
     label(title if win else "旅人已倒下",640,325,42,GOLD if win else RED,display,1)
     var gift="星露草 ×1    ·    萤火祝福，战斗初始 BP +1" if rules.warm else "胜利   ·   已解锁「觉醒鹿神」"
     if rules.owl:gift=Journey.warm_reward
@@ -609,8 +612,17 @@ func results():
     elif rules.warm:gift="林币 +22  ·  星辉 +2  ·  星露草 +1  ·  初始 BP +1"
     if rules.hard:gift="高难试炼通过   ·   最佳纪录 %d 回合"%Journey.best.hard
     if rules.elite:gift="月纱坠   ·   破防恢复 8 MP，圣辉斩终击威力 +60"
-    label(gift if win else "战败",640,365,19,PAPER,display,1)
-    label("第 %d 回合    ·    破防 %d 次    ·    弱点 %d / %d"%[rules.turn,rules.breaks,rules.known.count(true),rules.known.size()],640,398,17,MUTE,font,1)
+    var detail="第 %d 回合    ·    破防 %d 次    ·    弱点 %d / %d"%[rules.turn,rules.breaks,rules.known.count(true),rules.known.size()]
+    if not win:gift="战败"
+    if relay.active:
+        gift="挑战中断    ·    再试一次，从首战重新启程"
+        if win and relay.last():
+            gift="刷新最快纪录" if relay.record else "最佳成绩   "+relay.fmt(relay.personal)
+        elif win:
+            gift="下一战   %s     ·     休整   HP +%d   MP +%d"%[relay.NAMES[relay.leg+1],mini(rules.MAX_HP-rules.hp,relay.REST_HP),mini(rules.MAX_MP-rules.mp,relay.REST_MP)]
+        detail="累计   %s    /    %d 回合    ·    %s"%[relay.fmt(relay.total),relay.turns,relay.ROUTES[relay.preset]]
+    label(gift,640,365,19,PAPER,display,1)
+    label(detail,640,398,17,MUTE,font,1)
     for i in 2:
         var c=GOLD if result_cursor==i else MUTE
         plate(RESULT_ACTIONS[i],Color("473926") if result_cursor==i else INK,c,8)
@@ -620,7 +632,8 @@ func results():
         var primary="继续前进" if rules.warm and win else "R   重新挑战"
         if rules.owl and win:primary="返回钟塔"
         if rules.elite and win:primary="返回秘谷"
-        label([primary,"Esc   返回森荫镇"][i],RESULT_ACTIONS[i].get_center().x,458,20,c,font,1)
+        if relay.active:primary="R   下一战" if win and not relay.last() else "R   再战三关"
+        label([primary,"Esc   返回标题" if relay.active else "Esc   返回森荫镇"][i],RESULT_ACTIONS[i].get_center().x,458,20,c,font,1)
 
 func _draw():
     if not rules:return
@@ -638,6 +651,11 @@ func _draw():
         boss_panel()
         order_panel()
         if rules.owl and active:forecast_clock()
+        if Journey.relay.active:
+            var relay=Journey.relay
+            plate(Rect2(714,20,151,36),INK,GOLD,7)
+            label("%d/3"%[relay.leg+1],739,44,16,GOLD,number,1)
+            label(relay.fmt(relay.elapsed()),809,44,17,PAPER,number,1)
         for i in 42:
             draw_rect(Rect2(0,516+i*5,1280,5),Color(.01,.034,.055,min(1.0,i*.038)))
         player_panel()

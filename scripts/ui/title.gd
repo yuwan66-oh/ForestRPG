@@ -1,5 +1,6 @@
 extends "res://scripts/ui/ink.gd"
-const LABELS=["开始冒险","直接挑战苍林鹿神","音频 / 画质设置","退出","继续旅程","高难挑战 · 觉醒鹿神"]
+const LABELS=["开始冒险","直接挑战苍林鹿神","音频 / 画质设置","退出","继续旅程","高难挑战 · 觉醒鹿神","苍林连战试炼"]
+var circuit
 var order=[0,1,2,3]
 var confirm_new=false
 var replace_slot=false
@@ -14,6 +15,11 @@ var stars=[]
 func _ready():
     super()
     if Journey.unlocked:order.insert(2,5)
+    if Journey.relay_open():
+        order.insert(3,6)
+        circuit=preload("res://scripts/ui/relay_page.gd").new()
+        circuit.name="Circuit"
+        add_child(circuit)
     if not Journey.saved.is_empty():order.push_front(4)
     mouse_filter=MOUSE_FILTER_STOP
     town.get_node("Player").set_physics_process(false)
@@ -40,6 +46,7 @@ func _process(delta):
     cam.position=p+cam.basis.z*(23.35+1.04*cos(phase*.096))
 
 func item(i):
+    if order.size()>6:return Rect2(121,303+46*i,354,42)
     if order.size()>4:return Rect2(121,310+52*i,354,46)
     return Rect2(121,330+60*i,354,52)
 
@@ -52,7 +59,8 @@ func accept(row):
     if Travel.busy or not ready_for_input:return
     var i=order[row]
     Score.cue("menu")
-    if i==2:settings.open()
+    if i==6:circuit.open()
+    elif i==2:settings.open()
     elif i==3:Score.finish()
     elif i==4:
         ready_for_input=false
@@ -80,6 +88,9 @@ func confirm_input(e):
 
 func _input(e):
     if not ready_for_input or settings.visible or Travel.busy or Score.ending:return
+    if circuit and circuit.visible:
+        circuit.listen(e)
+        return
     if confirm_new:
         confirm_input(e)
         return
@@ -123,7 +134,7 @@ func _draw():
             stroke(o+Vector2(0,sy*10),o+Vector2(0,sy*69),c,1.)
             line([o+Vector2(0,sy*30),o+Vector2(sx*30,0)],c,1.)
             rhomb(o+Vector2(5*sx,5*sy),5,GOLD,true)
-    if settings.visible:return
+    if settings.visible or (circuit and circuit.visible):return
     var xmid=298.
     var ymid=108.
     for i in 38:
@@ -155,10 +166,13 @@ func _draw():
     if order[cursor] in [1,5]:
         var turns=Journey.best.hard if order[cursor]==5 else Journey.best.normal
         if turns>0:hint="独立试炼   ·   最佳纪录  %d 回合"%turns
-    text(hint,298,650 if order.size()==6 else 633,15,ASH,ui,1)
+    if order[cursor]==6:
+        hint="月潮羽蛾   /   苍林鹿神   /   霜冠古鸮"
+        if Journey.relay.personal:hint="最佳连战   ·   "+Journey.relay.fmt(Journey.relay.personal)
+    text(hint,298,650 if order.size()>=6 else 633,15,ASH,ui,1)
     text("森 荫 镇",1202,658,18,PAPER,serif,2)
     rule(1077,1200,670,Color(GOLD,.82))
-    text("风与潮的回声     /    06",1200,689,15,LIGHT,serif,2,1)
+    text("晚潮与霜钟     /    07",1200,689,15,LIGHT,serif,2,1)
     if confirm_new:
         draw_rect(Rect2(0,0,1280,720),Color("051019c4"))
         cut_panel(Rect2(350,252,580,213),INK,GOLD,15)

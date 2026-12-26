@@ -10,6 +10,7 @@ const MP=60
 const REWARDS={"west":["dew",2],"east":["wind",1],"glen":["bread",2]}
 const Ledger=preload("res://scripts/seven/ledger.gd")
 var kit=Ledger.new()
+var relay=preload("res://scripts/seven/relay.gd").new()
 var hp:=HP
 var mp:=MP
 var bag={"bread":0,"dew":0}
@@ -59,6 +60,7 @@ func on_map():
     layer.add_child(overlay)
 
 func fresh(trial:=false,difficult:=false):
+    relay.stop()
     kit=Ledger.new()
     wild_region=""
     sleep_until.clear()
@@ -184,6 +186,9 @@ func begin_battle():
     retrying=false
     return battle_start
 
+func relay_open()->bool:
+    return unlocked and relay.frost
+
 func victory(rules):
     # Playing a rematch must not spend supplies twice, nor award extra loot.
     if won_before:return
@@ -193,7 +198,11 @@ func victory(rules):
     bag=rules.bag.duplicate()
     kit.meals=rules.meals
     kit.fed=false
+    if relay.active:
+        if relay.record:save_profile()
+        return
     if rules.owl:
+        relay.frost=true
         if not has("owl"):kit.award(155,12)
         warm_reward="古钟重鸣  ·  已获得星钟徽章、155 枚林币和 12 星辉" if not has("owl") else "迎接晨光   ·   古钟再次为你而鸣"
         mark("owl")
@@ -250,6 +259,7 @@ func write_trip(path:String) -> bool:
     config.set_value("adventure","version",2)
     config.set_value("adventure","dawn",unlocked)
     config.set_value("adventure","best",best)
+    config.set_value("adventure","relay",relay.history())
     config.set_value("adventure","camp",saved)
     if config.save(path+".tmp")!=OK:return false
     var file=ProjectSettings.globalize_path(path)
@@ -280,11 +290,18 @@ func read_trip(path:String) -> bool:
         if not (height is int or height is float) or not is_finite(height) or height<-.12 or height>8.:return false
         var limit=Atlas.EXTENT.get(data.place,Vector2(10,8))
         if absf(data.x)>limit.x or absf(data.z)>limit.y:return false
+        # Match the real_t precision used by snapshot positions. A text value
+        # such as 0.11 otherwise loads as a double unlike the original Vector3.
+        var point=Vector3(data.x,height,data.z)
+        data.x=point.x
+        data.z=point.z
+        if data.has("y"):data.y=point.y
     unlocked=config.get_value("adventure","dawn",false)==true
     var records=config.get_value("adventure","best",{})
     if records is Dictionary:
         for key in best:
             if records.get(key) is int:best[key]=maxi(0,records[key])
+    relay.restore(config.get_value("adventure","relay",{}),data.get("flags",{}).has("owl"))
     saved=data
     return true
 

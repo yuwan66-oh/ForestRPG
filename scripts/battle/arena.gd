@@ -44,6 +44,10 @@ func _ready():
     hud.cursor_sound.connect(func():fx.sound("select"))
     hud.active=true
 
+func _process(_dt):
+    if Journey.relay.active and hud.outcome=="" and not travel.busy and not busy:
+        Journey.relay.start()
+
 func wait(s:float):
     await get_tree().create_timer(s,false).timeout
 
@@ -73,7 +77,15 @@ func leave(retry:bool):
     Engine.time_scale=1.
     fx.sound("select")
     var won=hud.outcome=="victory"
-    if won and retry and rules.owl:
+    if Journey.relay.active:
+        if retry:
+            if won and not Journey.relay.last():Journey.relay.advance(Journey)
+            else:Journey.relay.restart(Journey,Journey.relay.preset)
+            await travel.change(travel.ARENA)
+        else:
+            Journey.fresh()
+            await travel.change(travel.TITLE)
+    elif won and retry and rules.owl:
         Journey.close_battle(true)
         await travel.change(travel.RIDGE,false,Journey.respawn,Vector2.UP)
     elif won and retry and not rules.species.is_empty():
@@ -217,6 +229,7 @@ func awaken():
 
 func play_turn(which:int):
     if busy or travel.busy or rules.state!="choose":return
+    Journey.relay.start()
     if not rules.begin(which):
         hud.warn(rules.reason(which))
         return
@@ -464,6 +477,7 @@ func peace():
     hud.cinematic=0.
 
 func settle(won:bool):
+    Journey.relay.finish(won,rules.turn)
     event="settling"
     cam.wide(.72)
     var fallen=deer if won else hero
@@ -478,7 +492,10 @@ func settle(won:bool):
         stage.halo.hide()
     else:
         hero.create_tween().tween_property(hero,"rotation:z",-.95,.4)
-    if won and rules.owl:
+    if won and Journey.relay.active:
+        fx.ring(boss.position+Vector3.UP*.16,Color("ffc15a"),5.91,.74)
+        await wait(.94)
+    elif won and rules.owl:
         hud.cinematic=1.
         event="firstlight"
         hud.announce("第一缕晨光",1.38)
