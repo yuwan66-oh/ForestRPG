@@ -1,5 +1,5 @@
 """Standalone Blender 5.3 kit. The low-poly primitives share the v6 coordinate convention.
-Run after paint_seven.py. Optional: -- lighthouse to export just one module.
+Run after paint_seven.py. Optional: -- beacon to export just one module.
 """
 import bpy, sys, random, math, struct, json
 from pathlib import Path
@@ -8,6 +8,7 @@ from math import sin, cos, pi, tau, atan2, hypot
 
 B=Path(__file__).resolve().parent
 DEST=B.parent/'assets/models'
+DEST.mkdir(parents=True,exist_ok=True)
 args=set(sys.argv[sys.argv.index('--')+1:]) if '--' in sys.argv else set()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
@@ -675,5 +676,43 @@ if not args:
         nodes=mats[key].node_tree
         rgba=next(n for n in nodes.nodes if n.type=='TEX_IMAGE')
         nodes.links.new(rgba.outputs[1],nodes.nodes.get('Principled BSDF').inputs['Alpha'])
+    # An editable library, arranged *after* export. The runtime meshes all
+    # retain their feet at the origin. Oversized land and sky parts are parked
+    # in their own far row so that the workshop opens on the two villages.
+    groups=[
+        ('01 Port', ['keeper','market_red','market_sea','cutter','dory','beacon_base','beacon','maple']),
+        ('02 Clock', ['lodge','pine','ruin','toll','clock','hour','minute','seal']),
+        ('03 Shore', ['jetty','post','barrels','gull','reeds','cotton','lantern','lotus']),
+        ('04 Terraces', [z+'_'+part for z in ['cape','frost'] for part in ['step','bank','cliff']]+['bluff','massif']),
+        ('05 Lantern', ['starstep','crystal','chart','trophy','relief_sail','relief_owl','escapement','zodiac']),
+        ('06 Terrain', ['harbor','ridge'])]
+    arranged=set()
+    for row,(label,modules) in enumerate(groups):
+        coll=bpy.data.collections.new(label)
+        scene.collection.children.link(coll)
+        for column,key in enumerate(modules):
+            obj=bpy.data.objects['seven_'+key]
+            assert key not in arranged
+            arranged.add(key)
+            coll.objects.link(obj)
+            scene.collection.objects.unlink(obj)
+            if key in ('harbor','ridge'):
+                obj.location=(420*column-210,470,0)
+            else:
+                obj.location=((column-3.5)*13.,row*18.,0)
+    assert len(arranged)==len(scene.objects)
+    for image in bpy.data.images:
+        if image.source!='FILE':continue
+        image.pack()
+        image.filepath_raw='//seven_art/'+Path(image.filepath).name
+    for area in bpy.context.screen.areas:
+        if area.type=='VIEW_3D':
+            space=area.spaces.active
+            space.region_3d.view_location=Vector((0,12,1.5))
+            space.region_3d.view_distance=66
+            space.clip_end=2000
+            space.shading.color_type='TEXTURE'
+            space.shading.light='STUDIO'
+    bpy.context.view_layer.objects.active=bpy.data.objects['seven_clock']
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(B/'seven.blend'),compress=True)
