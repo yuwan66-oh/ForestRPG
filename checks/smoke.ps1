@@ -28,7 +28,7 @@ if (-not (Test-Path -LiteralPath $reports -PathType Container)) {
 }
 Invoke-LanternTest 'import' @('--import') ''
 foreach ($case in 'title','frontier','routes','through','battle_rules','advanced_rules','matte','seven_maps','seven_pulse','seven_build','seven_owl',
-                  'eight_growth','eight_tree','eight_skills','eight_forge','eight_hunts','eight_balance','eight_tower','eight_guides','eight_bank') {
+                  'eight_growth','eight_tree','eight_skills','eight_forge','eight_hunts','eight_balance','eight_tower','eight_guides','eight_bank','eight_arrivals','eight_pace') {
     # Passing res://checks/ makes the game's test mode bypass player saves.
     $pass = if ($case -like '*rules') { 'tests=[1-9]\d* failures=0\b' } else { ' PASS$' }
     Invoke-LanternTest $case @('--fixed-fps','60','--script',"res://checks/$case.gd") $pass
