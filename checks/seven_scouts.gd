@@ -11,9 +11,9 @@ func ground_test(route):
     test.shape=shape
     test.collision_mask=1
     for i in 32:
-        var p=Guide.path_point(route,TAU*i/32.)
+        var p=point_in_scene(Guide.path_point(route,TAU*i/32.))
         var ray=space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*5,p-Vector3.UP,6))
-        var ok=ray and ray.collider.collision_layer==2 and absf(ray.position.y)<.05
+        var ok=ray and ray.collider.collision_layer==2 and absf(ray.position.y-district().position.y)<.05
         test.transform=Transform3D(Basis.IDENTITY,p+Vector3.UP*.81)
         if not check(ok and space.intersect_shape(test,1).is_empty(),"patrol terrain "+str(current_scene.name)+" "+str(route)+" "+str(p)):return
         samples+=1

@@ -94,7 +94,7 @@ func run():
     for i in 62:
         await physics_frame
         if i==7:release()
-        high=maxf(high,actor.position.y)
+        high=maxf(high,field().here().y)
     release()
     Input.action_release("sprint")
     check(actor.is_on_floor() and actor.position.distance_to(start)>.85,"boosted sprint lands")
@@ -108,7 +108,7 @@ func run():
     var base=0.
     for i in 62:
         await physics_frame
-        base=maxf(base,actor.position.y)
+        base=maxf(base,field().here().y)
     check(high>base*1.06 and high<base*1.1 and actor.is_on_floor(),"stacked jump")
     await zone("SnowInn")
     check(game.hero.study(12),"spare point")

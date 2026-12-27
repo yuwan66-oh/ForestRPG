@@ -72,7 +72,7 @@ func run():
         visit(n)
         n.free()
         counts.models+=1
-    for path in [travel.TITLE,travel.TOWN,travel.INN,travel.BAKE,travel.TRAIL,travel.HIGH,travel.CAVE,travel.HARBOR,travel.RIDGE,travel.WATCH,travel.LODGE,travel.ARENA]:
+    for path in [travel.TITLE,travel.OVERWORLD,travel.TOWN,travel.INN,travel.BAKE,travel.TRAIL,travel.HIGH,travel.CAVE,travel.HARBOR,travel.RIDGE,travel.WATCH,travel.LODGE,travel.ARENA]:
         await load_at(path)
         visit(current_scene)
         print(path,"  ",counts.standard," total matte surfaces")

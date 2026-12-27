@@ -1,6 +1,6 @@
 extends "res://checks/driver.gd"
 func run():
-    await load_at("res://main.tscn")
+    await load_outdoor("Main")
     await frames(12)
     await shot("town_life")
     await plant(-1.33,1.87)
@@ -39,9 +39,9 @@ func run():
     await plant(0,3.51)
     await key(KEY_E)
     await arrive("Main")
-    check(field().player.position.distance_to(field().OUTSIDE)<.06,"door return")
+    check(field().here().distance_to(field().OUTSIDE)<.06,"door return")
     check(field().objects.west.node.opened and game.has("wind"),"world state")
-    await load_at("res://scenes/forest_trail.tscn")
+    await load_outdoor("ForestTrail")
     await plant(-3.21,-8.59)
     await chat("glen","trail_box")
     check(game.opened.size()==3,"all song pages")
@@ -50,7 +50,7 @@ func run():
     await plant(1.34,-3.16)
     await chat("camp","embers")
     check(game.hp==236 and game.mp==63 and game.hero.rank==2 and game.has("camp"),"camp")
-    await load_at("res://main.tscn")
+    await load_outdoor("Main")
     await plant(-1.37,-3.94)
     await chat("bard","song")
     check(game.has("verse"),"recovered song")

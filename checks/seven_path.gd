@@ -38,7 +38,9 @@ func setup(scene,solved):
         var radius=Vector2i(ceili((absf(patrol[3])+1.26)*5.),ceili((absf(patrol[4])+1.26)*5.))
         var pivot=point(Vector3(patrol[1],0,patrol[2]))
         mesh.fill_solid_region(Rect2i(pivot-radius,radius*2+Vector2i.ONE))
-    for col in scene.find_children("*","CollisionShape3D",true,false):
+    var solids=scene.find_children("*","CollisionShape3D",true,false)
+    if scene.continent:solids.append_array(scene.continent.passes.find_children("*","CollisionShape3D",true,false))
+    for col in solids:
         var parent=col.get_parent()
         var gate=parent is Area3D
         if not (gate or parent is StaticBody3D) or col.disabled:continue
@@ -46,7 +48,7 @@ func setup(scene,solved):
         if parent is StaticBody3D and parent.collision_layer==0:continue
         if parent is StaticBody3D and parent.collision_layer==2 and parent.get_meta("ground","") in ["","water"]:continue
         var shape=col.shape
-        var center=col.global_position
+        var center=scene.to_local(col.global_position)
         var size:Vector3
         if shape is CylinderShape3D:size=Vector3(shape.radius,shape.height*.5,shape.radius)
         elif shape is BoxShape3D:size=shape.size*.5

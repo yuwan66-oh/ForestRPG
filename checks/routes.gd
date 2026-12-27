@@ -1,13 +1,10 @@
-extends SceneTree
-
-func _initialize():
-    run.call_deferred()
+extends "res://checks/nine_driver.gd"
 
 func run():
-    var scene = load("res://main.tscn").instantiate()
-    root.add_child(scene)
-    var player = scene.get_node("Player")
-    var cam = scene.get_node("Camera3D")
+    game.fresh()
+    await enter()
+    var scene=district()
+    var player=actor
     await physics_frame
     for tree in scene.trees:
         if tree.find_children("*","CollisionShape3D",true,false).size()!=1:
@@ -30,27 +27,32 @@ func run():
             quit(3)
             return
         player.set_physics_process(true)
-    player.position = Vector3(0,0,3.6)
+    player.position = point_in_scene(Vector3(0,0,3.6))
     player.move_and_collide(Vector3.FORWARD*4)
     print("Fountain stop ",player.position)
     if abs(player.position.z-1.76)>.02:
         quit(4)
         return
     var tree = scene.trees[0]
-    player.position = tree.position+Vector3.RIGHT*2
+    player.position = tree.global_position+Vector3.RIGHT*2
     player.move_and_collide(Vector3.LEFT*3)
     print("Trunk stop ",player.position)
-    if abs(player.position.distance_to(tree.position)-tree.scale.x*.46-.26)>.03:
+    if abs(player.position.distance_to(tree.global_position)-tree.scale.x*.46-.26)>.03:
         quit(5)
         return
-    player.position = Vector3(0,0,-2)
+    player.mark_spawn(point_in_scene(Vector3(0,0,-2)))
     cam.snap()
     Input.action_press("move_up")
     for i in 245: await physics_frame
     Input.action_release("move_up")
-    print("North exit ",player.position," focus ",cam.focus," trees ",scene.trees.size())
-    if abs(player.position.z+13.7)>.01 or abs(cam.focus.z+10)>.1:
-        quit(6)
-        return
-    print("ROUTES PASS")
-    quit(0)
+    print("Former gate ",player.position," focus ",cam.focus," trees ",scene.trees.size())
+    check(player.position.z< -14 and absf(cam.focus.z-player.position.z)<1.25,"no old wall or camera clamp")
+    var black=travel.fades
+    var count=changes
+    Input.action_press("move_up")
+    Input.action_press("sprint")
+    for i in 340:await physics_frame
+    release()
+    Input.action_release("sprint")
+    check(world.region=="ForestTrail" and not travel.busy and travel.fades==black and changes==count and not actor.rescues,"walk all the way north")
+    done("ROUTES")

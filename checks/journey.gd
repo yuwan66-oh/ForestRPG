@@ -23,12 +23,12 @@ func mark(s):
     print("MARK ",s," ",ticks)
 
 func log_action(name_id):
-    var r=current_scene.rules
+    var r=battle().rules
     turns.append({"enemy":r.enemy,"action":name_id,"hp":r.hp,"mp":r.mp,"bp":r.bp,"turn":r.turn,"boss_hp":r.stag_hp,"shield":r.shield,"state":r.state,"tick":ticks})
 
 func inspect_world():
-    surfaces+=materials(current_scene)
-    if current_scene.name in ["Main","ForestTrail","HearthInn"]:
+    surfaces+=materials(battle())
+    if not travel.skirmish and district().name in ["Main","ForestTrail","HearthInn"]:
         check(is_equal_approx(field().cam.rotation_degrees.x,-29.),"pitch at "+str(ticks))
         check(is_equal_approx(field().player.sprite.pixel_size,.03125),"scale")
 
@@ -39,7 +39,16 @@ func path_to(points):
 
 func scene_exit(x,z,target):
     if failed:return
-    await walk_to(x,z,true)
+    if target=="ForestTrail":
+        var world=current_scene
+        var before=travel.fades
+        Input.action_press("move_up")
+        for i in 920:
+            await physics_frame
+            if world.get_node("Player").position.z<=-48.:break
+        release()
+        check(current_scene==world and before==travel.fades and world.region==target,"old town gate and boundary crossed on foot")
+    else:await walk_to(x,z,true)
     await arrive(target)
     if not failed:inspect_world()
 
@@ -131,7 +140,7 @@ func spirit():
     mark("contact")
     await scene_exit(-3.68,-1.44,"BossArena")
     if failed:return
-    check(current_scene.rules.warm and current_scene.rules.protected_by_wind,"warm battle with wind")
+    check(battle().rules.warm and battle().rules.protected_by_wind,"warm battle with wind")
     mark("warm")
     await frames(71)
     await shot("journey_warm")
@@ -141,7 +150,7 @@ func spirit():
         await key(k)
         await wait_turn()
         log_action("warm"+str(k))
-    check(game.has("spirit") and game.bag.dew==3 and current_scene.rules.hp==205 and current_scene.rules.mp==29 and game.hp==236 and game.mp==63 and game.hero.rank==2,"warm reward and costs")
+    check(game.has("spirit") and game.bag.dew==3 and battle().rules.hp==205 and battle().rules.mp==29 and game.hp==236 and game.mp==63 and game.hero.rank==2,"warm reward and costs")
     await frames(55)
     await shot("journey_gift")
     mark("gift")

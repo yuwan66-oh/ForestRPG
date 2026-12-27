@@ -12,7 +12,7 @@ func run():
     cutoff=26000
     var sets=approaches()
     for place in sets:
-        await load_at(Atlas.PATH[place])
+        await load_outdoor(place)
         actor=field().player
         cam=field().cam
         var results=checked
@@ -30,7 +30,7 @@ func run():
         check(await wait_for(func():return not actor.recovering,60),"recovered "+place)
         await frames(12)
         release()
-        check(actor.position.z>w.y+.17 and actor.rescues==count+1 and actor.is_on_floor(),"safe margin "+str(actor.position))
+        check(field().here().z>w.y+.17 and actor.rescues==count+1 and actor.is_on_floor(),"safe margin "+str(actor.position))
         if place=="ForestTrail":await shot("retreat")
     print("Successful landings ",checked," failures ",near_misses)
     var log=FileAccess.open("res://checks/seven/landings.json",FileAccess.WRITE)

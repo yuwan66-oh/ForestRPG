@@ -7,7 +7,7 @@ var attacks=[]
 var crystal_shots=[]
 
 func command(skill,n,tag=""):
-    var a=current_scene
+    var a=battle()
     var r=a.rules
     if not check(r.reason(skill)=="","usable "+str(skill)):return
     for j in n:await key(KEY_E)
@@ -36,7 +36,7 @@ func summit():
     for floor_index in 4:
         await enter("BossArena")
         if failed:return
-        var a=current_scene
+        var a=battle()
         var r=a.rules
         var label="tower_"+str(floor_index+1)
         if not check(trial.active and r.vault==floor_index+1 and r.enemy==Spire.NAMES[floor_index],"floor"):return
@@ -74,5 +74,5 @@ func summit():
     await key(KEY_ESCAPE)
     await enter("Main")
     if failed:return
-    check(actor.position.distance_to(trial.return_to)<.27 and not game.sentinel and not game.celebration,"return to gate")
+    check(field().here().distance_to(trial.return_to)<.27 and not game.sentinel and not game.celebration,"return to gate")
     check(not game.zenith.active and not game.ambush and game.encounter.is_empty(),"reset encounter")

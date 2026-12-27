@@ -50,19 +50,19 @@ func run():
     Input.action_release("sprint")
     if failed and current_scene!=null:await shot("trek_halt")
     var data={"events":itinerary,"ticks":ticks,"distance_m":walked,"leaps":trace,"misses":near_misses,
-            "key_sites":trophies,"battles":fights,"bells":game.best_laps,"portals":gates,
+            "key_sites":trophies,"battles":fights,"bells":game.best_laps,"portals":gates,"black_transfers":travel.fades,"fast_travel":travel.warps,"wild_encounters":travel.field_battles,
             "standard_surface_visits":surface_count,"flags":game.flags,"percent":book.percent(),
             "gear":game.kit.snapshot(),"places":visited,"debug_resume":debug_start,"test_seconds":(Time.get_ticks_usec()-started_usec)*.000001}
     var file=FileAccess.open("res://checks/seven/trek.json",FileAccess.WRITE)
     file.store_string(JSON.stringify(data,"  "))
     file.close()
-    print("TREK ",ticks," ticks ",roundi(walked),"m on foot, ",checked," leaps ",trophies.size()," discoveries ",book.percent(),"% ",gates," scene changes ",game.best_laps," ",fights)
+    print("TREK ",ticks," ticks ",roundi(walked),"m on foot, ",checked," leaps ",trophies.size()," discoveries ",book.percent(),"% ",gates," verified arrivals ",game.best_laps," ",fights)
     done("TREK")
 
 func log_step(label):
     var at=actor.position if is_instance_valid(actor) else Vector3.ZERO
-    itinerary.append([ticks,String(current_scene.name),label,at,game.hp,game.mp,book.percent()])
-    print(ticks," | ",current_scene.name," ",label," ",at," (",book.ratio().x,")")
+    itinerary.append([ticks,String(district().name),label,at,game.hp,game.mp,book.percent()])
+    print(ticks," | ",district().name," ",label," ",at," (",book.ratio().x,")")
 
 func enter(id):
     if failed:return
@@ -74,7 +74,7 @@ func enter(id):
     visited.append(id)
     gates+=1
     if id=="Title":return
-    surface_count+=materials(current_scene)
+    surface_count+=materials(battle())
     if id=="BossArena":return
     actor=field().player
     cam=field().cam
@@ -89,17 +89,18 @@ func enter(id):
 func goto_xz(x,z):
     if failed:return
     var p=Vector3(x,0,z)
-    if paths==null:paths=Path.new().setup(current_scene,book.count(book.TIDE)==3)
-    var chain=paths.route(actor.position,p)
+    if paths==null:paths=Path.new().setup(district(),book.count(book.TIDE)==3)
+    var chain=paths.route(field().here(),p)
     if not check(chain.size()>0,"route "+str(actor.position)+" to "+str(p)):return
     for q in chain:
         if failed:return
         await run_line(q,.077 if q==chain.back() else .14)
     await frames(4)
-    check(actor.is_on_floor() and actor.position.distance_to(p)<.175,"arrived "+str(p)+" actually "+str(actor.position))
+    check(actor.is_on_floor() and field().here().distance_to(p)<.175,"arrived "+str(p)+" actually "+str(actor.position))
 
-func run_line(target:Vector3,precision=.084,leave=false):
+func run_line(target:Vector3,precision=.084,leave=false,absolute=false):
     if failed:return
+    if not absolute:target=point_in_scene(target)
     var from=actor.position
     var r=actor.rescues
     var reached=false
@@ -205,14 +206,34 @@ func on_platform(id,x,z,start,n,photo=""):
 
 func cross(new_zone):
     if failed:return
-    for link in Atlas.LINKS[field().place]:
-        if link[3]!=new_zone:continue
-        if link.size()>6:await goto_xz(link[1],link[2]-3.*signf(link[2]))
-        else:await goto_xz(link[1]-3.*signf(link[1]),link[2])
-        await run_line(Vector3(link[1],0,link[2]),.06,true)
-        await enter(new_zone)
+    var from=field().place
+    if from=="Tidevault" and new_zone=="ForestTrail":
+        # Rejoin the valley through the high road and town. The entire
+        # old teleport has to be walked; there is no scene cut at the border.
+        await cross("Windward")
+        await cross("Main")
+        await cross("ForestTrail")
         return
-    check(false,"missing gate to "+new_zone)
+    var lanes=[
+        ["Main","Harbor",[[0,27],[0,40]]],
+        ["Main","ForestTrail",[[0,-17],[0,-46]]],
+        ["Main","Windward",[[35,3],[49,4]]],
+        ["Windward","Tidevault",[[127,4],[132,3.4],[142,5],[149,5]]],
+        ["Windward","Ridge",[[78,-28],[79,-36],[86,-42],[88,-47]]]]
+    var initial=current_scene
+    var shifts=travel.fades
+    for lane in lanes:
+        var road=lane[2]
+        if lane[0]==new_zone and lane[1]==from:road.reverse()
+        elif lane[0]!=from or lane[1]!=new_zone:continue
+        await goto_xz(road[0][0]-district().position.x,road[0][1]-district().position.z)
+        for p in road.slice(1):
+            await run_line(Vector3(p[0],0,p[1]),.095,false,true)
+            if failed:return
+        await enter(new_zone)
+        check(current_scene==initial and travel.fades==shifts,"no transfer "+from+" -> "+new_zone)
+        return
+    check(false,"missing pass to "+new_zone)
 
 func threshold(id,scene):
     if failed:return
@@ -347,7 +368,7 @@ func tide_trip():
     await enter("Title")
     if failed:return
     await frames(59)
-    var saved_pos=Vector3(game.saved.x,game.saved.y,game.saved.z)
+    var saved_pos=Vector3(game.saved.world_x,game.saved.world_y,game.saved.world_z)
     check(game.write_trip("user://trek7_auto.cfg") and game.read_trip("user://trek7_auto.cfg"),"round trip on disk")
     await shot("continue")
     await key(KEY_ENTER)
@@ -359,7 +380,7 @@ func tide_trip():
 
 func duel(which):
     if failed:return
-    var arena=current_scene
+    var arena=battle()
     var r=arena.rules
     check(r.elite==(which=="moth") and r.warm==(which=="spirit"),"correct enemy "+which)
     var start_bp=r.bp
@@ -479,8 +500,7 @@ func homecoming():
     await shot("equipped")
     await key(KEY_TAB)
     await goto_xz(0.,-10.51)
-    await run_line(Vector3(0,0,-14.05),.06,true)
-    await enter("ForestTrail")
+    await cross("ForestTrail")
     if failed:return
     await goto_xz(0.,-13.32)
     await frames(20)
@@ -567,7 +587,7 @@ func stalk(slot):
     await run_line(mob.position,.003,true)
     await enter("BossArena")
     if failed:return
-    var r=current_scene.rules
+    var r=battle().rules
     check(game.ambush and r.bp==5 and r.species==kind,"preempt "+kind)
     await key(KEY_F)
     await frames(40)
@@ -750,7 +770,7 @@ func ridge_trip():
     await shot("clockface")
     await threshold("owl","BossArena")
     if failed:return
-    var r=current_scene.rules
+    var r=battle().rules
     check(r.owl and r.level==4,"owl adventure")
     await frames(53)
     await shot("frost")

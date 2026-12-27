@@ -6,8 +6,8 @@ const Atlas = preload("res://scripts/overland/atlas.gd")
 func run():
     game.fresh()
     for zone in Atlas.OUTDOORS:
-        await load_at(Atlas.PATH[zone])
-        if not check(current_scene.name == zone, "load " + zone):
+        await load_outdoor(zone)
+        if not check(district().name == zone and current_scene.name=="Overworld", "load " + zone):
             done("FRONTIER")
             return
         var hero = current_scene.get_node("Player")

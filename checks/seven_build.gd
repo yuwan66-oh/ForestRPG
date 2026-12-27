@@ -91,7 +91,7 @@ func run():
     kit.meals=2
     game.hp=101
     await load_at(travel.ARENA)
-    var a=current_scene
+    var a=battle()
     var r=a.rules
     await frames(12)
     check(r.bp==2 and r.hp==101 and r.meals==2,"battle loadout")

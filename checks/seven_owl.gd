@@ -1,7 +1,7 @@
 extends "res://checks/seven_pulse.gd"
 
 const Combat=preload("res://scripts/battle/rules.gd")
-var battle
+var owl_scene
 var rules
 var seen=[]
 var event_ticks={}
@@ -9,10 +9,10 @@ var event_table={"toll":28,"muted":21,"break":15,"awakening":73,"burst":33,"ripo
 
 func _process(dt):
     var ret=super(dt)
-    if is_instance_valid(battle) and battle.motion:
-        var tag=battle.event
-        if battle.motion.beat=="contact":tag="contact"
-        if battle.motion.beat=="cast" and tag=="enemy":tag="spell"
+    if is_instance_valid(owl_scene) and owl_scene.motion:
+        var tag=owl_scene.event
+        if owl_scene.motion.beat=="contact":tag="contact"
+        if owl_scene.motion.beat=="cast" and tag=="enemy":tag="spell"
         var age=event_ticks.get(tag,0)+1
         event_ticks[tag]=age
         if (event_table.has(tag) and age==event_table[tag]) or (tag=="spell" and age==31):
@@ -86,12 +86,12 @@ func run():
     var stars=game.kit.stars
     await key(KEY_E)
     await arrive("BossArena")
-    battle=current_scene
-    rules=battle.rules
+    owl_scene=current_scene
+    rules=owl_scene.rules
     check(rules.owl and rules.shield==5 and rules.weaknesses==[1,2,7] and rules.level==3,"unique guardian")
     check(score.theme=="seven_hours" and score.current.stream==score.tower and score.rise<.01,"sync tower")
     await frames(103)
-    materials(battle)
+    materials(owl_scene)
     await shot("owl_first")
     await move(KEY_1)
     await move(KEY_1)
@@ -103,10 +103,10 @@ func run():
     await move(KEY_2)
     check(rules.interruptions==1 and rules.shield==3 and rules.hp>=hp,"match")
     await move(KEY_Q)
-    check(rules.shield==0 and rules.breaks==1 and battle.motion.row==4,"droop")
+    check(rules.shield==0 and rules.breaks==1 and owl_scene.motion.row==4,"droop")
     await shot("owl_tired")
     await move(KEY_3,1)
-    check(rules.phase==2 and rules.shield==5 and battle.awakening_count==1 and score.rise>.99,"midnight")
+    check(rules.phase==2 and rules.shield==5 and owl_scene.awakening_count==1 and score.rise>.99,"midnight")
     await shot("owl_midnight")
     if failed:return done("OWL")
     await move(KEY_X)
@@ -121,7 +121,7 @@ func run():
     await move(KEY_8)
     if failed:return done("OWL")
     check(rules.reflected>0 and rules.state=="victory" and score.rise<.01,"counter finish")
-    check(battle.motion.used_rows.size()==6 and seen.size()==9,"poses "+str(seen))
+    check(owl_scene.motion.used_rows.size()==6 and seen.size()==9,"poses "+str(seen))
     await frames(57)
     await shot("owl_reward")
     game.victory(rules)
@@ -131,7 +131,7 @@ func run():
     await arrive("Ridge")
     bind_field()
     await frames(16)
-    check(actor.is_on_floor() and absf(actor.position.y-5.76)<.03 and field().nearby=="owl","summit safe return")
+    check(actor.is_on_floor() and absf(field().here().y-5.76)<.03 and field().nearby=="owl","summit safe return")
     if not rendered and not failed:
         game.hp=1
         await key(KEY_E)

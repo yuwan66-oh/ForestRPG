@@ -97,7 +97,15 @@ func reached(id):
     return current_scene.name==id or (current_scene.name=="Overworld" and current_scene.region==id)
 
 func arrive(name_id):
-    var ok=await wait_for(reached.bind(name_id),180)
+    # 180 physical ticks (three seconds of simulated time). An uncapped
+    # empty viewport can render hundreds of frames before the initial fade.
+    var ok=false
+    for tick in 180:
+        if reached(name_id):
+            ok=true
+            break
+        if "--fixed-fps" in OS.get_cmdline_args():await process_frame
+        else:await physics_frame
     if not check(ok,"arrive "+name_id):return
     check(travel.shade.modulate.a==0,"transition fade")
     print("Arrived ",name_id," at ",ticks)

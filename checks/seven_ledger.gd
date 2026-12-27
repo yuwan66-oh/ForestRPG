@@ -5,7 +5,7 @@ func height():
     await key(KEY_SPACE)
     for i in 56:
         await physics_frame
-        peak=maxf(peak,actor.position.y)
+        peak=maxf(peak,field().here().y)
     check(actor.is_on_floor(),"jump landed")
     return peak
 
@@ -58,9 +58,9 @@ func run():
         kit.buy(item,game.bag)
         check(cost==kit.coins and (kit.meals if item=="feast" else game.bag[item])==9,"purchase cap "+item)
     game.checkpoint()
-    check(game.write_trip(path),"write v3")
+    check(game.write_trip(path),"write v4")
     var current=ConfigFile.new()
-    check(current.load(path)==OK and current.get_value("adventure","version")==3 and current.get_value("adventure","camp").growth.xp==game.hero.xp,"new schema")
+    check(current.load(path)==OK and current.get_value("adventure","version")==4 and current.get_value("adventure","camp").has("world_z") and current.get_value("adventure","camp").growth.xp==game.hero.xp,"new schema")
     check(previous.load(path+".bak")==OK and previous.get_value("adventure","camp")==legacy,"v1 backup still intact")
     check(game.write_trip(path),"write twice with backup")
     check(game.read_trip(path) and game.saved.kit==kit.snapshot(),"new slot complete")

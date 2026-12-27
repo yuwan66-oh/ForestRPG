@@ -66,13 +66,13 @@ func migration():
     game.checkpoint()
     check(game.write_trip(path),"new profile")
     var before=hero.snapshot()
-    check(game.read_trip(path) and game.saved.growth==before and not game.saved.has("inherited"),"v3 marker")
+    check(game.read_trip(path) and game.saved.growth==before and not game.saved.has("inherited"),"migrated slot marker")
     check(config.load(path+".bak")==OK and config.get_value("adventure","camp")==camp,"old profile intact")
     game.resume_trip()
     await arrive("Main")
     bind_field()
     await frames(9)
-    check(game.hero.snapshot()==before and game.mp==46,"v3 repeat load")
+    check(game.hero.snapshot()==before and game.mp==46,"migrated repeat load")
     print("MIGRATE ",earned," EXP / ",hero.rank," level / ",hero.points()," points")
 
 func run():
@@ -86,7 +86,7 @@ func run():
     await reset_to(guard.position.x,guard.position.z)
     await arrive("BossArena")
     if failed:return done("GROWTH")
-    var arena=current_scene
+    var arena=battle()
     check(arena.rules.rank==1 and arena.rules.species=="acorn","starter fight")
     await fight_step(0)
     check(arena.rules.hp==202 and arena.rules.shield==2,"nonweak opening and incoming damage")

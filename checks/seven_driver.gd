@@ -19,19 +19,19 @@ func jump_to(target:Vector3,capture=""):
     var delta=target-pos
     var d=Vector2(delta.x,delta.z)
     var forward=d.normalized()
-    var action=("move_right" if d.x>0 else "move_left") if absf(d.x)>absf(d.y) else ("move_down" if d.y>0 else "move_up")
     var falls=actor.rescues
     var launches=actor.launches
     var apex=0.
     var xz=Vector2(target.x,target.z)
     Input.action_press("sprint")
-    Input.action_press(action)
+    for pair in [["move_right",forward.x],["move_left",-forward.x],["move_down",forward.y],["move_up",-forward.y]]:
+        if pair[1]>.0001:Input.action_press(pair[0],pair[1])
     await key(KEY_SPACE)
     for i in 69:
         await physics_frame
         apex=maxf(actor.position.y,apex)
         var remaining=xz-Vector2(actor.position.x,actor.position.z)
-        if remaining.dot(forward)<=.06:Input.action_release(action)
+        if remaining.dot(forward)<=.06:release()
         if i==15 and not capture.is_empty():
             await shot(capture+"_flight")
         if actor.rescues!=falls:break
@@ -74,23 +74,46 @@ func zone(place):
     await frames(6)
     check(actor.is_on_floor() and is_equal_approx(cam.rotation_degrees.x,-29.),place+" safe spawn & camera")
 
-func move_gate(place):
-    var from=String(current_scene.name)
-    for link in Atlas.LINKS[from]:
-        if link[3]!=place:continue
-        var offset=Vector2(link[1],link[2])
-        var d=Vector2(0,signf(offset.y)) if link.size()>6 else Vector2(signf(offset.x),0)
-        var start=offset-d*2.9
-        await reset_to(start.x,start.y)
-        await walk_to(offset.x,offset.y,true,130)
-        if failed:return
-        await arrive(place)
-        bind_field()
-        check(actor.position.distance_to(Vector3(link[4],0,link[5]))<.16,place+" gate spawn "+str(actor.position))
-        await frames(8)
-        check(actor.is_on_floor() and not travel.busy,"grounded and no ping pong")
-        return
-    check(false,"no gate "+from+" > "+place)
+func traverse(place):
+    # Former gates are now ordinary roads. Place the traveller at the approach,
+    # walk across the complete pass via physics and check continuity in both directions.
+    var before=current_scene
+    var threshold=travel.fades
+    var visits=before.visits
+    var old=String(district().name)
+    var roads=[
+        ["Main","Harbor",[[0,26],[0,42]]],
+        ["Main","Windward",[[35,3],[49,4]]],
+        ["Windward","Ridge",[[78,-28],[79,-36],[86,-42],[88,-47]]]
+    ]
+    var path=[]
+    for line in roads:
+        if [old,place]==line.slice(0,2):path=line[2]
+        if [place,old]==line.slice(0,2):
+            path=line[2].duplicate()
+            path.reverse()
+    if not check(path.size()>1,"pass "+old+" to "+place):return
+    var origin=Vector3(path[0][0],0,path[0][1])-district().position
+    await reset_to(origin.x,origin.z)
+    var recoveries=actor.rescues
+    Input.action_press("sprint")
+    for dest in path.slice(1):
+        var goal=Vector2(dest[0],dest[1])
+        for t in 235:
+            var delta=goal-Vector2(actor.position.x,actor.position.z)
+            if delta.length()<.12:break
+            var dir=delta.normalized()
+            for pair in [["move_right",dir.x],["move_left",-dir.x],["move_down",dir.y],["move_up",-dir.y]]:
+                if pair[1]>.001:Input.action_press(pair[0],pair[1])
+                else:Input.action_release(pair[0])
+            await physics_frame
+            if not check(before==current_scene and not travel.busy and travel.shade.modulate.a==0.,"continuous travel"):return
+        if not check(goal.distance_to(Vector2(actor.position.x,actor.position.z))<.15,"road to "+place+" at "+str(actor.position)):break
+    release()
+    Input.action_release("sprint")
+    await frames(8)
+    check(actor.is_on_floor() and actor.rescues==recoveries and travel.fades==threshold,"safe uncut crossing")
+    check(before.region==place and before.visits==visits+1,"exactly one new region "+place)
 
 func step_in(id,place):
     check(field().nearby==id,"action "+id+" got "+field().nearby)

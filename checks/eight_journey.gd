@@ -13,7 +13,7 @@ var checkpoint_count=0
 
 func remember(tag):
     var h=game.hero
-    var record={"event":tag,"frame":ticks,"xp":h.xp,"sheet":h.sheet(),"coins":game.kit.coins,"points":h.points(),"items":h.stock.duplicate(),"place":String(current_scene.name)}
+    var record={"event":tag,"frame":ticks,"xp":h.xp,"sheet":h.sheet(),"coins":game.kit.coins,"points":h.points(),"items":h.stock.duplicate(),"place":String(district().name)}
     print("ROUTE8 ",tag," ",record.place," Lv.",h.rank," xp ",h.xp," gear ",h.forge.worn," money ",record.coins," stock ",record.items)
     milestones.append(record)
 
@@ -68,7 +68,7 @@ func kill(index,first=false):
     else:await run_line(mob.position,.003,true)
     await enter("BossArena")
     if failed:return
-    var a=current_scene
+    var a=battle()
     var r=a.rules
     if not check(game.ambush and r.sentinel==watch and r.species==kind and r.rank==game.hero.rank,"foe "+kind):return
     if first:check(r.rank==1 and r.hp==220 and r.mp==60 and r.bp==2,"fresh Lv.1")
