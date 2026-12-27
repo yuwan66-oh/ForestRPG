@@ -60,7 +60,7 @@ func refresh(id:String):
                 node.set_surface_override_material(i,stone)
 
 func can_forge()->bool:
-    var pos=field.player.position
+    var pos=field.here()
     if field.place=="Main":return pos.distance_to(SMITH)<=2.65
     return field.place=="Harbor" and pos.distance_to(field.objects.seven_trader.pos)<=2.4
 

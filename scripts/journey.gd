@@ -3,6 +3,7 @@ extends Node
 ## of consumables so a failed attempt never spends its retry's provisions.
 const Atlas=preload("res://scripts/overland/atlas.gd")
 const MAPS=Atlas.NAMES
+const Geo=preload("res://scripts/overworld/geography.gd")
 const NAMES={"bread":"暖麦面包","dew":"星露草","wind":"林风护符","song":"旧歌残页","ember":"萤火祝福"}
 const ITEMS=["bread","dew"]
 const Growth=preload("res://scripts/growth/progression.gd")
@@ -58,12 +59,22 @@ func _process(delta):
 
 func on_map():
     var world=get_tree().current_scene
-    if not world or not MAPS.has(String(world.name)):return
-    var here=Atlas.home(String(world.name))
+    if not world:return
+    if world.name=="Overworld":
+        world.mount()
+        return
+    if not MAPS.has(String(world.name)):return
+    enter_region(String(world.name))
+    mount_field(world)
+
+func enter_region(id:String):
+    var here=Atlas.home(id)
     if here!=last_region:
         if not last_region.is_empty():recall_roamers(last_region)
         last_region=here
-    mark("visit_"+String(world.name))
+    mark("visit_"+id)
+
+func mount_field(world):
     var layer=CanvasLayer.new()
     layer.name="JourneyUI"
     layer.layer=12
@@ -71,6 +82,7 @@ func on_map():
     var overlay=load("res://scripts/ui/field.gd").new()
     overlay.name="Field"
     layer.add_child(overlay)
+    return overlay
 
 func fresh(trial:=false,difficult:=false):
     relay.stop()
@@ -214,13 +226,16 @@ func checkpoint():
     # Added only at stable field locations. A direct battle is a separate trial.
     if quick:return
     var world=get_tree().current_scene
-    if not world or not MAPS.has(String(world.name)):return
+    if not world or not (world.name=="Overworld" or MAPS.has(String(world.name))):return
     var actor=world.get_node("Player")
     if actor.airborne or actor.recovering:return
     var p=actor.position
     if actor.ground_ray.is_colliding() and not actor.ground_ray.get_collider().get_meta("safe",true):
         p=actor.safe_spot
-    snapshot(String(world.name),p)
+    if world.name=="Overworld":
+        var district=Geo.region(p,world.region)
+        snapshot(district,p-Geo.HOME[district])
+    else:snapshot(String(world.name),p)
 
 func snapshot(place:String,p:Vector3):
     if quick:return
@@ -228,7 +243,13 @@ func snapshot(place:String,p:Vector3):
     saved={"growth":hero.snapshot(),"place":place,"x":p.x,"y":p.y,"z":p.z,"hp":hp,"mp":mp,"bag":bag.duplicate(),
            "flags":flags.duplicate(),"opened":opened.duplicate(),"medals":medals.duplicate(),"clock":clock,
            "pin_place":pin_place,"pin_id":pin_id,"bells":best_laps.duplicate(),"kit":kit.snapshot()}
+    if place in Geo.HOME:save_world_point(saved,Geo.location(place,p))
     save_profile()
+
+func save_world_point(data:Dictionary,p:Vector3):
+    data.world_x=p.x
+    data.world_y=p.y
+    data.world_z=p.z
 
 func begin_battle():
     result={}
@@ -330,7 +351,7 @@ func save_profile():
 func write_trip(path:String) -> bool:
     # Write a complete snapshot before retiring the previous good slot.
     var config=ConfigFile.new()
-    config.set_value("adventure","version",3)
+    config.set_value("adventure","version",4)
     config.set_value("adventure","dawn",unlocked)
     config.set_value("adventure","best",best)
     config.set_value("adventure","relay",relay.history())
@@ -349,7 +370,7 @@ func restore_profile():
 
 func read_trip(path:String) -> bool:
     var config=ConfigFile.new()
-    if config.load(path)!=OK or config.get_value("adventure","version",0) not in [1,2,3]:return false
+    if config.load(path)!=OK or config.get_value("adventure","version",0) not in [1,2,3,4]:return false
     var data=config.get_value("adventure","camp",{})
     if not data is Dictionary:return false
     if not data.is_empty():
@@ -361,12 +382,21 @@ func read_trip(path:String) -> bool:
         for id in ITEMS:
             if not data.bag.get(id) is int:return false
         var height=data.get("y",0.)
-        if not (height is int or height is float) or not is_finite(height) or height<-.12 or height>8.:return false
-        var limit=Atlas.EXTENT.get(data.place,Vector2(10,8))
-        if absf(data.x)>limit.x or absf(data.z)>limit.y:return false
-        # Match the real_t precision used by snapshot positions. A text value
-        # such as 0.11 otherwise loads as a double unlike the original Vector3.
+        var revision=config.get_value("adventure","version")
+        if not (height is int or height is float) or not is_finite(height):return false
         var point=Vector3(data.x,height,data.z)
+        if revision>=4 and data.place in Geo.HOME:
+            for key in ["world_x","world_y","world_z"]:
+                if not (data.get(key) is int or data.get(key) is float) or not is_finite(float(data[key])):return false
+            var p=Vector3(data.world_x,data.world_y,data.world_z)
+            if not Geo.BOUNDS.grow(.4).has_point(Vector2(p.x,p.z)) or p.y<-.56 or p.y>16.:return false
+            if p.distance_to(Geo.location(data.place,point))>.002 or Geo.region(p,data.place)!=data.place:return false
+            point=p-Geo.HOME[data.place]
+        else:
+            var limit=Atlas.EXTENT.get(data.place,Vector2(10,8))
+            if absf(data.x)>limit.x or absf(data.z)>limit.y or height<-.12 or height>8.:return false
+            if data.place in Geo.HOME:save_world_point(data,Geo.location(data.place,point))
+        # Keep the old point too, for local quest and interior coordinates.
         data.x=point.x
         data.z=point.z
         if data.has("y"):data.y=point.y

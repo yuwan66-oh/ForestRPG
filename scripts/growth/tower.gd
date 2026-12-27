@@ -22,7 +22,7 @@ func open():
     field.mode="tower"
     field.lock(true)
     timer=0.
-    close_by=field.place=="Main" and field.player.position.distance_to(Spire.GATE)<2.94
+    close_by=field.place=="Main" and field.here().distance_to(Spire.GATE)<2.94
     ready_now=Spire.eligible(Journey)
     needs=Spire.requirements(Journey)
     admit=false
@@ -53,7 +53,7 @@ func accept():
     elif not admit:
         admit=true
         Score.cue("eight_node",-6.)
-    elif Journey.zenith.start(Journey,field.player.safe_spot):
+    elif Journey.zenith.start(Journey,field.world.to_local(field.player.safe_spot)):
         field.mode="travel"
         if Journey.pin_id=="zenith":
             Journey.pin_id=""

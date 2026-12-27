@@ -6,6 +6,8 @@ var stride := .37
 var steps := 0
 var last_surface := ""
 var terrain:Image
+var mainland
+const Coast=preload("res://scripts/overworld/geography.gd")
 var lantern:OmniLight3D
 var sheen:MeshInstance3D
 var staff_tier:=0
@@ -41,6 +43,9 @@ var protection:=0.
 var north_drop:=0.
 
 func _ready():
+    if get_parent().name=="Overworld":
+        mainland=get_parent()
+        floor_constant_speed=true
     floor_snap_length=.105
     safe_margin=.001
     floor_stop_on_slope=true
@@ -113,15 +118,14 @@ func _process(delta):
     p.y=p.y*sprite.scale.y+sprite.position.y
     var energy=1.0+.066*sin(clock*7.6)+.04*sin(clock*16.)
     lantern.position=p
-    var cave=get_parent().name=="Tidevault"
-    var festival=get_parent().name=="Harbor" and Journey.has("starlit")
+    var local_light=mainland.light_mix if mainland else Vector3(float(get_parent().name=="Tidevault"),float(get_parent().name=="Harbor" and Journey.has("starlit")),float(get_parent().name=="ForestTrail"))
     var tier=Journey.hero.forge.worn[0]
     if staff_tier!=tier:
         staff_tier=tier
         lantern.light_color=Color(Smith.COLORS[tier-1])
         tune_wick(sheen,tier)
-    lantern.omni_range=(4.76 if cave else (3.51 if festival else 2.45))+.39*(tier-1)
-    lantern.light_energy=energy*(2.69 if cave else (.98 if festival or get_parent().name=="ForestTrail" else .43))*(1.+.12*(tier-1))
+    lantern.omni_range=2.45+2.31*local_light.x+1.06*local_light.y+.39*(tier-1)
+    lantern.light_energy=energy*(.43+local_light.dot(Vector3(2.26,.55,.55)))*(1.+.12*(tier-1))
     sheen.position=p
     sheen.scale=Vector3.ONE*energy*(1.+.12*(tier-1))
     if tier==5:sheen.material_override.set_shader_parameter("swing",clock if Score.motion else 0.)
@@ -133,6 +137,7 @@ static func tune_wick(lamp:MeshInstance3D,tier:int):
 
 func surface(at:Vector3)->String:
     if not ground_kind.is_empty() and position.distance_squared_to(at)<.01:return ground_kind
+    if mainland:return mainland.step_at(at)
     if not terrain:return "timber"
     if get_parent().name=="Ridge":return "grass"
     var trail=get_parent().name=="ForestTrail"
@@ -240,7 +245,23 @@ func update_shadow():
             if shape.shape is BoxShape3D:
                 var half=shape.shape.size*.5
                 is_safe=absf(inset.x)<half.x-.22 and absf(inset.z)<half.z-.22
+            if shape.shape is ConcavePolygonShape3D:
+                is_safe=surrounded(collider,point)
             if is_safe:safe_spot=position
+
+func surrounded(floor_body:StaticBody3D,point:Vector3)->bool:
+    # A hit in the middle of a triangle says nothing about a precipice a
+    # boot-width away. Check all cardinal offsets against the same dry floor.
+    var space=get_world_3d().direct_space_state
+    var ray=PhysicsRayQueryParameters3D.new()
+    ray.collision_mask=2
+    for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+        var foot=point+direction*.27
+        ray.from=foot+Vector3.UP*.28
+        ray.to=foot-Vector3.UP*.28
+        var support=space.intersect_ray(ray)
+        if support.is_empty() or support.collider!=floor_body:return false
+    return true
 
 func pose(delta):
     var h=1.
@@ -276,14 +297,15 @@ func recall():
     velocity=Vector3.ZERO
     Score.cue("rescue",-6.)
     Travel.clear_caption()
-    await create_tween().tween_property(Travel.shade,"modulate:a",1.,.18).finished
+    var curtain=Travel.gleam if mainland else Travel.shade
+    await create_tween().tween_property(curtain,"modulate:a",.48 if mainland else 1.,.18).finished
     mark_spawn(safe_spot)
     get_parent().get_node("Camera3D").snap()
-    await create_tween().tween_property(Travel.shade,"modulate:a",0.,.26).finished
+    await create_tween().tween_property(curtain,"modulate:a",0.,.26).finished
     recovering=false
     protection=.74
     washback=Input.get_vector("move_left","move_right","move_up","move_down").normalized()
-    var ui=get_parent().get_node_or_null("JourneyUI/Field")
+    var ui=mainland.field if mainland else get_parent().get_node_or_null("JourneyUI/Field")
     if ui:ui.notify("提灯照亮了归路   ·   已回到安全落脚处")
 
 func _physics_process(delta:float):
@@ -320,8 +342,9 @@ func _physics_process(delta:float):
     buffered=maxf(0.,buffered-delta)
     var before=position
     move_and_slide()
-    position.x=clampf(position.x,-limits.x,limits.x)
-    position.z=clampf(position.z,-limits.y-north_drop,limits.y)
+    if not mainland:
+        position.x=clampf(position.x,-limits.x,limits.x)
+        position.z=clampf(position.z,-limits.y-north_drop,limits.y)
     var previous_air=airborne
     airborne=not is_on_floor()
     if airborne:
@@ -329,7 +352,9 @@ func _physics_process(delta:float):
         hang+=delta
         if previous_air:grace=maxf(0.,grace-delta)
     update_shadow()
-    if position.y<-.73 or hang>2.6:
+    if mainland:mainland.after_stride()
+    var submerged=ground_ray.is_colliding() and ground_ray.get_collider().collision_layer==4 and position.y<ground_ray.get_collision_point().y-.025
+    if position.y<-.73 or hang>2.6 or (mainland and airborne and (submerged or (not ground_ray.is_colliding() and position.y<safe_spot.y-2.6))):
         recall()
         return
     if not airborne:

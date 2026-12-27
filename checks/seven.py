@@ -65,7 +65,7 @@ def mirror():
         if src.relative_to(ROOT).parts[0] == 'assets':
             changed_assets = True
         shutil.copy2(src, target)
-    for name in ('journey', 'stag', 'arena', 'seven', 'eight'):
+    for name in ('journey', 'stag', 'arena', 'seven', 'eight', 'nine'):
         (QA/'checks'/name).mkdir(parents=True, exist_ok=True)
     return changed_assets
 
@@ -156,8 +156,8 @@ def main():
     parser.add_argument('--opts', nargs='*', default=[])
     args = parser.parse_args()
     if args.disable_vsync and (not args.real_time or not args.display or
-                               any(t not in ('seven_perf', 'eight_perf') for t in args.display)):
-        parser.error('--disable-vsync requires --real-time --display seven_perf or eight_perf')
+                               any(t not in ('seven_perf', 'eight_perf', 'nine_perf') for t in args.display)):
+        parser.error('--disable-vsync requires --real-time --display seven_perf, eight_perf or nine_perf')
     if not re.fullmatch(r'[\w-]+', args.label):
         parser.error('Use a short test label')
     dest = RESULTS/args.label

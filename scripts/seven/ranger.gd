@@ -66,7 +66,7 @@ func daze():
 
 func _physics_process(dt):
     if Travel.busy or field.mode!="free" or Score.ending:return
-    var p=field.player.position
+    var p=field.here()
     if not visible:
         sleeping-=dt
         if sleeping>0. or position.distance_to(p)<4.:return
@@ -105,18 +105,18 @@ func engage():
     Journey.sentinel=sentinel
     Journey.ambush=dazed>0.
     Journey.wild_region=field.place
-    Journey.respawn=field.player.safe_spot
+    Journey.respawn=field.world.to_local(field.player.safe_spot)
     Score.cue("parry",-6.)
     Travel.change(Travel.ARENA)
 
 func banner():
     if not close_enough():return
-    var p=field.cam.unproject_position(position+Vector3.UP*(3.65 if sentinel else 2.34))
+    var p=field.project(position+Vector3.UP*(3.65 if sentinel else 2.34))
     var c=field.GOLD if dazed>0 else Guide.threat(rank,Journey.hero.rank)
     var msg="守望精英" if sentinel else "触碰迎战"
     if dazed>0:msg="偷袭  %.1fs"%dazed
     var text="Lv.%d   %s   ·   %s"%[rank,data.name,msg]
-    if absf(p.x-640)<98 and field.player.position.z<position.z:p.y-=92
+    if absf(p.x-640)<98 and field.here().z<position.z:p.y-=92
     if p.x<0 or p.x>1280 or p.y>685:return
     var top=85 if p.x<409 else (142 if p.x>741 else 15)
     var rect=Rect2(clampf(round(p.x)-119,12,1030),clampf(round(p.y)-28,top,601),238,33)
@@ -126,4 +126,4 @@ func banner():
     if dazed>0:
         for k in 3:
             var a=clock*4.+k*TAU/3.
-            field.rhomb(field.cam.unproject_position(position+Vector3.UP*1.98)+Vector2(cos(a)*43,sin(a)*11),5.,field.GOLD)
+            field.rhomb(field.project(position+Vector3.UP*1.98)+Vector2(cos(a)*43,sin(a)*11),5.,field.GOLD)

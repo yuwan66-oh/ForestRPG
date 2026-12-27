@@ -9,11 +9,12 @@ var trace=[]
 func reset_to(x,z,h=0.):
     release()
     Input.action_release("sprint")
-    actor.mark_spawn(Vector3(x,h+.038,z))
+    actor.mark_spawn(point_in_scene(Vector3(x,h+.038,z)))
     cam.snap()
     await frames(8)
 
 func jump_to(target:Vector3,capture=""):
+    target=point_in_scene(target)
     var pos=actor.position
     var delta=target-pos
     var d=Vector2(delta.x,delta.z)
@@ -53,7 +54,7 @@ func jump_to(target:Vector3,capture=""):
 func chain(first:int,n:int,start:Vector2,tag=""):
     await reset_to(start.x,start.y)
     for i in n:
-        var a=Atlas.LEDGES[String(current_scene.name)][first+i]
+        var a=Atlas.LEDGES[String(district().name)][first+i]
         if not await jump_to(Vector3(a[0],a[2],a[1]),tag if i==n-1 else ""):break
 
 var book

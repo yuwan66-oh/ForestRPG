@@ -55,7 +55,7 @@ func seek(point):
     circle.position=point+Vector3.UP*.033
 
 func near_start():
-    var delta=player.position-origin
+    var delta=field.here()-origin
     return absf(delta.x)<1.23 and absf(delta.z)<1.23 and absf(delta.y)<.14 and not player.airborne
 
 func toggle():
@@ -115,7 +115,7 @@ func _physics_process(_delta):
     var ground=player.ground_ray.get_collider()
     var valid=false
     if zone=="ForestTrail" and placed==2:
-        valid=ground!=null and ground.collision_layer==2 and player.position.z<=3. and absf(player.position.x-20.)<1.47 and absf(player.position.y)<.07
+        valid=ground!=null and ground.collision_layer==2 and field.here().z<=3. and absf(field.here().x-20.)<1.47 and absf(field.here().y)<.07
     else:
         valid=ground==field.world.frontier.plates[run[1]+placed][0]
     if not valid:
@@ -130,12 +130,12 @@ func _process(dt):
     t+=dt
     score_time=maxf(0.,score_time-dt)
     circle.material_override.set_shader_parameter("beat",t*3.2)
-    circle.visible=(active or player.position.distance_squared_to(origin)<81.) and not field.cam.scenic
+    circle.visible=(active or field.here().distance_squared_to(origin)<81.) and not field.cam.scenic
     if stars.is_empty():return
     pulse-=dt
-    if player.can_act() and player.running and Score.motion and pulse<=0:
+    if field.mode=="free" and player.can_act() and player.running and Score.motion and pulse<=0:
         var at=stars[star_index]
-        at[0].position=player.position+Vector3(.28*sin(t*5.),.22,.09)
+        at[0].position=field.here()+Vector3(.28*sin(t*5.),.22,.09)
         at[1]=.43
         at[0].show()
         star_index=(star_index+1)%stars.size()

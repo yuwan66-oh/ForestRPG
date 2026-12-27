@@ -4,9 +4,10 @@ render_mode unshaded, cull_disabled, fog_disabled;
 uniform float age;
 uniform float night = 0.;
 uniform vec3 boats = vec3(0.);
+uniform vec3 port = vec3(0.);
 varying vec2 lake;
 void vertex() {
-    lake = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+    lake = (MODEL_MATRIX*vec4(VERTEX,1.)).xz - port.xz;
 }
 
 vec2 hull(vec2 offset, float angle, float size, float t) {

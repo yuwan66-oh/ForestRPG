@@ -94,7 +94,8 @@ func _process(dt):
     if not field or Travel.busy:return
     clock+=dt
     cue_timer=maxf(0.,cue_timer-dt)
-    var center=field.player.position
+    var center=field.here()
+    var weight_here=field.world.continent.climate.weights[zone] if field.joined else 1.
     for info in wildlife:
         var actor=info.actor
         var dst=actor.position.distance_squared_to(center)
@@ -129,7 +130,8 @@ func _process(dt):
         if at.distance_squared_to(center)>556.:
             s.visible=false
             continue
-        s.visible=true
+        s.visible=weight_here>.02
+        s.modulate.a=minf(1.,weight_here*1.38)
         var a=pair[2]+clock
         var lift=0.
         var turn=1.-smoothstep(.6,3.1,at.distance_to(center))
@@ -138,6 +140,7 @@ func _process(dt):
         s.frame=int(a*16)%6
     var count=96 if zone in ["Tidevault","ForestTrail"] else 59
     if Score.quality==0:count=33
+    count=roundi(count*weight_here)
     motes.visible_instance_count=count
     for i in count:
         var t=clock*(.66 if Score.motion else .23)+i*17.45

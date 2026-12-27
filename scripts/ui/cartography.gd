@@ -120,7 +120,7 @@ func plot(region:String,r:Rect2,selected="",compact=false):
             rhomb(q,size+3.,LIGHT,true)
             draw_circle(q,rad+2.,GOLD,false,1.4,true)
     if Atlas.home(field.place)==region:
-        var pos=field.player.position
+        var pos=field.here()
         if field.place=="HearthInn":pos=Vector3(-9,0,-5)
         if field.place=="Bakehouse":pos=Vector3(8,0,-6)
         if field.place=="Watchroom":pos=Vector3(-19,0,-14)

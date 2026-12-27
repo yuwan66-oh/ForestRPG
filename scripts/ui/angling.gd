@@ -40,10 +40,10 @@ func cast():
     field.mode="fish"
     field.lock(true)
     field.cam.scenic=false
-    var diff=spot[1]-field.player.position
-    var focus=field.player.position.lerp(spot[1],.57)+Vector3(0,.23,0)
+    var diff=spot[1]-field.here()
+    var focus=field.here().lerp(spot[1],.57)+Vector3(0,.23,0)
     if diff.z>0.:focus+=Vector3(0,-.24,1.52)
-    field.cam.study(focus,.7 if Score.motion else .48)
+    field.cam.study(field.absolute(focus),.7 if Score.motion else .48)
     field.player.face(Vector2(diff.x,diff.z))
     fish=Journey.kit.fish_at(field.place)
     rarity=Ledger.FISH[fish][1]
@@ -157,9 +157,8 @@ func _input(e):
     get_viewport().set_input_as_handled()
 
 func cast_line():
-    var cam=field.cam
-    var hand=cam.unproject_position(field.player.position+Vector3(.25,.89,0))
-    var cork=cam.unproject_position(spot[1])
+    var hand=field.project(field.here()+Vector3(.25,.89,0))
+    var cork=field.project(spot[1])
     var bill=.53 if phase=="reel" else (.78 if phase=="bite" else .12)
     var tip=hand+Vector2(117.-bill*25.,-119.+29.*bill+6.*sin(age*5.))
     var elbow=hand+Vector2(47,-99)

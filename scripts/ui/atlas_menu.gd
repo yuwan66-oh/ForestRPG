@@ -263,7 +263,7 @@ func region_detail():
 
 func footer():
     rule(77,1198,608,Color(RIM,.65))
-    var p=field.player.position
+    var p=field.here()
     text("%s   X%+.1f   Z%+.1f   高 %.1f m"%[Atlas.NAMES[field.place],p.x,p.z,p.y],79,636,15,LIGHT)
     text("世界 %d%%    灯芯 %d/8    共鸣 +%d%%"%[Book.percent(),Book.shards(),floori(Book.shards()*.5)*4],79,662,15,TEAL)
     text("← →   切区",410,636,15,ASH)

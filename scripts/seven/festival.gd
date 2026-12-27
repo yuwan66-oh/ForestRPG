@@ -30,8 +30,8 @@ func setup(parent):
     f=parent
     land=f.world.frontier
     f.world.add_child(self)
-    var weather=f.world.get_node("WorldEnvironment")
-    weather.environment=weather.environment.duplicate()
+    var weather=(f.world.get_parent() if f.joined else f.world).get_node("WorldEnvironment")
+    if not f.joined:weather.environment=weather.environment.duplicate()
     env=weather.environment
     origin={"fog":env.fog_light_color,"sun":land.keylight.light_color,"ambient":env.ambient_light_color}
     rng.seed=70752
@@ -60,7 +60,7 @@ func toggle():
     else:
         Journey.flags.erase("starlit")
         f.notify("晚风吹散星光，渔船又赶上了落日")
-    Score.play_theme("seven_lanterns" if evening else "seven_amber")
+    if not f.joined:Score.play_theme("seven_lanterns" if evening else "seven_amber")
     Score.cue("seven_toll_e",-8.,.92 if evening else 1.14)
     Journey.checkpoint()
 
@@ -151,20 +151,21 @@ func pulse():
 
 func blend():
     var v=smoothstep(0.,1.,shade)
-    env.ambient_light_color=origin.ambient.lerp(Color("79a0f3"),v)
-    env.ambient_light_energy=lerpf(.69,.62,v)
-    env.fog_light_color=origin.fog.lerp(Color("43377c"),v)
-    env.fog_density=lerpf(.0052,.0081,v)
-    env.volumetric_fog_albedo=Color("ffab6a").lerp(Color("6c63e2"),v)
-    land.keylight.light_color=origin.sun.lerp(Color("798ce2"),v)
-    land.keylight.light_energy=lerpf(1.37,.48,v)
+    if not f.joined:
+        env.ambient_light_color=origin.ambient.lerp(Color("79a0f3"),v)
+        env.ambient_light_energy=lerpf(.69,.62,v)
+        env.fog_light_color=origin.fog.lerp(Color("43377c"),v)
+        env.fog_density=lerpf(.0052,.0081,v)
+        env.volumetric_fog_albedo=Color("ffab6a").lerp(Color("6c63e2"),v)
+        land.keylight.light_color=origin.sun.lerp(Color("798ce2"),v)
+        land.keylight.light_energy=lerpf(1.37,.48,v)
     land.stream.set_shader_parameter("night",v)
     for shaft in land.sky:shaft.set_shader_parameter("color",Color("ffd08e").lerp(Color("856bb8"),v))
     for b in land.birds:b.visible=v<.79
     event.visible=shade>0.
 
 func volley():
-    var hero=f.player.position
+    var hero=f.here()
     burst+=1
     since=0.
     var side=1. if burst%2 else -1.
@@ -193,7 +194,7 @@ func volley():
 func shower(dt):
     if evening and Journey.has("regatta") and Score.motion and f.mode=="free":
         next-=dt
-        if next<=0. and f.player.position.z>=3.9:
+        if next<=0. and f.here().z>=3.9:
             volley()
             next=rng.randf_range(2.53,4.2)
     since+=dt
@@ -247,7 +248,7 @@ func _process(dt):
         var pos=Vector3(p.x+sin(k+time*1.27)*.41,h+.51,p.z)
         var size=shade*row[2]*smoothstep(0.,1.5,h)*(1.-smoothstep(7.9,10.7,h))
         if not Journey.has("regatta") and k%2==0:size=0.
-        if absf(pos.x-f.player.position.x)<1.42 and pos.z>f.player.position.z-1.:size*=.07
+        if absf(pos.x-f.here().x)<1.42 and pos.z>f.here().z-1.:size*=.07
         ob.visible=size>.09
         if not ob.visible:continue
         ob.position=pos

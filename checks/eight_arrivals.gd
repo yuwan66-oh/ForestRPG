@@ -30,11 +30,11 @@ func old_camp(version:int,place:String,p:Vector3):
     if failed:return
     bind_field()
     await frames(14)
-    var spot=actor.position
+    var spot=field().here()
     var moved=spot.distance_to(p)
     print("CAMP ",version," ",place," from ",p," to ",spot," moved ",moved)
     check(moved>.5 and moved<2.5,place+" nearest clear patch")
-    check(actor.safe_spot.distance_to(spot)<.025 and actor.is_on_floor(),"safe landing")
+    check(actor.safe_spot.distance_to(point_in_scene(spot))<.025 and actor.is_on_floor(),"safe landing")
     check(actor.ground_ray.is_colliding() and actor.ground_ray.get_collider().collision_layer==2,"walkable ground")
     check(is_equal_approx(cam.rotation_degrees.x,-29.) and actor.can_act(),"camera and control")
     check(game.hero.snapshot()==baseline and game.hp==121 and game.mp==35 and game.bag.bread==2,"preserve resources")
@@ -44,9 +44,9 @@ func old_camp(version:int,place:String,p:Vector3):
     var before=actor.launches
     await key(KEY_SPACE)
     await frames(15)
-    check(actor.airborne and actor.position.y>1. and actor.launches==before+1,"free to jump")
+    check(actor.airborne and field().here().y>1. and actor.launches==before+1,"free to jump")
     await frames(49)
-    check(actor.is_on_floor() and not actor.rescues and actor.position.distance_to(spot)<.05,"same landing")
+    check(actor.is_on_floor() and not actor.rescues and field().here().distance_to(spot)<.05,"same landing")
     var away=Vector2(spot.x-p.x,spot.z-p.z)
     var axis="move_down" if away.y>0 else "move_up"
     if absf(away.x)>absf(away.y):axis="move_right" if away.x>0 else "move_left"
@@ -54,10 +54,10 @@ func old_camp(version:int,place:String,p:Vector3):
     await frames(7)
     release()
     await frames(9)
-    check(actor.is_on_floor() and not actor.rescues and actor.position.distance_to(spot)>.28,"able to depart")
+    check(actor.is_on_floor() and not actor.rescues and field().here().distance_to(spot)>.28,"able to depart")
     game.checkpoint()
-    var after=actor.position
-    check(game.write_trip(FILE) and game.read_trip(FILE),"write and reopen format 3")
+    var after=field().here()
+    check(game.write_trip(FILE) and game.read_trip(FILE),"write and reopen current format")
     check(not game.saved.has("inherited") and game.saved.growth==baseline,"no double payment")
     check(after.distance_to(Vector3(game.saved.x,game.saved.y,game.saved.z))<.03,"new checkpoint")
     results.append([version,place,str(p),str(spot),str(after)])

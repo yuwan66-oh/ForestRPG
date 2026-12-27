@@ -77,7 +77,7 @@ func wait_for(fn:Callable,n=180):
     return false
 
 func arrive(name_id):
-    var ok=await wait_for(func():return current_scene!=null and current_scene.name==name_id and not travel.busy,180)
+    var ok=await wait_for(func():return current_scene!=null and (current_scene.name==name_id or (current_scene.name=="Overworld" and current_scene.region==name_id)) and not travel.busy,180)
     if not check(ok,"arrive "+name_id):return
     check(travel.shade.modulate.a==0,"transition fade")
     print("Arrived ",name_id," at ",ticks)
@@ -91,12 +91,20 @@ func shot(label):
     check(img.save_png("res://checks/journey/"+label+".png")==OK,label)
     print("Captured ",label)
 
+func district():
+    if current_scene.name=="Overworld":return current_scene.zones[current_scene.region]
+    return current_scene
+
+func point_in_scene(at:Vector3)->Vector3:
+    return district().to_global(at) if current_scene.name=="Overworld" else at
+
 func field():
+    if current_scene.name=="Overworld":return current_scene.field
     return current_scene.get_node("JourneyUI/Field")
 
 func plant(x,z):
     var p=current_scene.get_node("Player")
-    p.position=Vector3(x,0,z)
+    p.position=point_in_scene(Vector3(x,0,z))
     p.velocity=Vector3.ZERO
     current_scene.get_node("Camera3D").snap()
     await frames(5)
@@ -107,7 +115,7 @@ func release():
 
 func walk_to(x,z,exit_map:=false,limit:=700):
     var hero=current_scene.get_node("Player")
-    var target=Vector3(x,0,z)
+    var target=point_in_scene(Vector3(x,0,z))
     var start_pos=hero.position
     var from=current_scene
     for i in limit:

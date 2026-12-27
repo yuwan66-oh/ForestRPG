@@ -58,11 +58,26 @@ var souvenir:=""
 var orientation:=false
 var homing:=-1.
 
+var joined:=false
+
+# The player, sun and lens are unique. Authored points remain local to their
+# sector, so items, HUD labels and old save positions share one conversion.
+func here()->Vector3:
+    return world.to_local(player.global_position)
+
+func absolute(p:Vector3)->Vector3:
+    return world.to_global(p)
+
+func project(p:Vector3)->Vector2:
+    return cam.unproject_position(absolute(p))
+
 func _ready():
     super()
     world=get_parent().get_parent()
-    player=world.get_node("Player")
-    cam=world.get_node("Camera3D")
+    joined=world.has_meta("sector")
+    var rig=world.get_parent() if joined else world
+    player=rig.get_node("Player")
+    cam=rig.get_node("Camera3D")
     place=String(world.name)
     orientation=place=="Main" and Journey.clock<.92 and not Journey.quick and not Journey.has("oath")
     actors=Node3D.new()
@@ -118,6 +133,12 @@ func _ready():
             roamers.append(roamer)
         sentinel=preload("res://scripts/seven/ranger.gd").new()
         sentinel.setup(self,2)
+    pack=load("res://scripts/ui/pack.gd").new()
+    pack.name="Pack"
+    add_child(pack)
+    if not joined:arrive()
+
+func arrive():
     if Journey.celebration and place=="Main":
         Journey.celebration=false
         homecoming=0.
@@ -127,9 +148,6 @@ func _ready():
     if not Journey.warm_reward.is_empty():
         notify(Journey.warm_reward)
         Journey.warm_reward=""
-    pack=load("res://scripts/ui/pack.gd").new()
-    pack.name="Pack"
-    add_child(pack)
 
 func refresh_wildlife(sounded:bool):
     Journey.recall_roamers(place)
@@ -178,7 +196,7 @@ func open_desk(id):
     desk.open(id)
 
 func can_cook():
-    return place in ["HearthInn","SnowInn","Bakehouse"] or (place=="ForestTrail" and player.position.distance_to(objects.camp.pos)<3.34)
+    return place in ["HearthInn","SnowInn","Bakehouse"] or (place=="ForestTrail" and here().distance_to(objects.camp.pos)<3.34)
 
 func open_atlas(waypoint=false):
     if not chart:
@@ -220,12 +238,12 @@ func identify():
         if foundry and not foundry.available(id):continue
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
-        if extras.kinds.has(id) and absf(obj.pos.y-player.position.y)>.38:continue
-        var d=player.position.distance_to(obj.pos)
+        if extras.kinds.has(id) and absf(obj.pos.y-here().y)>.38:continue
+        var d=here().distance_to(obj.pos)
         if d<=obj.r and d<best:
             nearby=id
             best=d
-    cam.inspect_at=objects[nearby].pos if nearby!="" else null
+    cam.inspect_at=absolute(objects[nearby].pos) if nearby!="" else null
 
 func lock(value:bool):
     if value:
@@ -261,14 +279,14 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
     waiting=.13
     Score.cue("page",-9.)
     var p:Vector3=objects[id].pos
-    var diff=p-player.position
+    var diff=p-here()
     if diff.length()>.25:player.face(Vector2(diff.x,diff.z))
     if id in ["elder","bard","baker","seven_fisher","seven_trader"]:
         cam.frame_pair(diff)
-    var center=player.position.lerp(p,.57)+Vector3(0,1.07,-.07)
+    var center=here().lerp(p,.57)+Vector3(0,1.07,-.07)
     if id=="camp":
-        center=player.position.lerp(p,.65)+Vector3(0,1.12,-.47)
-    cam.study(center,focus if Score.motion else focus*.52)
+        center=here().lerp(p,.65)+Vector3(0,1.12,-.47)
+    cam.study(absolute(center),focus if Score.motion else focus*.52)
 
 func interact(id):
     if mode!="free" or Travel.busy or not objects.has(id):return
@@ -562,7 +580,7 @@ func _input(e):
             get_viewport().set_input_as_handled()
 
 func point(obj)->Vector2:
-    return cam.unproject_position(obj.pos+Vector3.UP*obj.h)
+    return project(obj.pos+Vector3.UP*obj.h)
 
 func hint_rect(id):
     var p=point(objects[id])
@@ -575,7 +593,7 @@ func tips():
     for enemy in roamers:enemy.banner()
     if sentinel:sentinel.banner()
     if patrol and patrol.proximity<4.85 and nearby=="":
-        var p=cam.unproject_position(patrol.position+Vector3.UP*1.98)
+        var p=project(patrol.position+Vector3.UP*1.98)
         var msg="Lv.2   萤孢灵   ·   "+("触碰偷袭" if patrol.dazed>0 else "触碰迎战")
         var r=Rect2(round(p.x)-105,round(p.y)-28,210,33)
         cut_panel(r,Color("0c202be2"),TEAL,7)
@@ -587,7 +605,7 @@ func tips():
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
         var p=point(obj)
-        if cam.is_position_behind(obj.pos) or p.x<25 or p.x>1250 or p.y<32 or p.y>702:continue
+        if cam.is_position_behind(absolute(obj.pos)) or p.x<25 or p.x>1250 or p.y<32 or p.y>702:continue
         if id==nearby:
             var r=hint_rect(id)
             var tint=Journey.Guide.threat(sentinel.rank,Journey.hero.rank) if id=="watch" else GOLD
@@ -596,10 +614,10 @@ func tips():
             text(obj.label,r.position.x+48,r.position.y+24,17,tint if id=="watch" else PAPER)
             var q=r.get_center()+Vector2(0,23+sin(clock*4.)*1.6)
             rhomb(q,4,GOLD)
-        elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(player.position)<5.3:
+        elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(here())<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(player.position)<11.4:
+        elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(here())<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
@@ -627,14 +645,14 @@ func objective():
     var guide=""
     if place in Atlas.OUTDOORS and not Travel.busy and ttl<=0 and Travel.title.modulate.a<.01:
         for link in Atlas.LINKS[place]:
-            if player.position.distance_to(Vector3(link[1],0,link[2]))<6.5:
+            if here().distance_to(Vector3(link[1],0,link[2]))<6.5:
                 guide=Atlas.heading(link)+"  ·  "+Atlas.NAMES[link[3]]
         if extras.near_station():guide="R   路标传送     U   引怪铃     K   猎记     Y   深渊"
         elif guide.is_empty() and not player.airborne:
             var w=Atlas.WATER[place]
             if player.ground_kind=="ice":
                 guide="冰面滑行    ·    反向按键可制动"
-            elif minf(absf(w.x-player.position.z),absf(w.y-player.position.z))<2.2 and absf(player.position.x)>5:
+            elif minf(absf(w.x-here().z),absf(w.y-here().z))<2.2 and absf(here().x)>5:
                 guide="Shift   助跑      空格   跳跃"
         if orientation and age<10. and guide=="" and not Journey.has("oath"):
             guide="WASD  移动     Shift  跑     空格  跳跃     V  观景     P  拍照"
@@ -708,7 +726,7 @@ func tracking():
         else:
             for gate in Atlas.LINKS[place]:
                 if gate[3]==leg:at=Vector3(gate[1],0,gate[2])
-    var offset=at-player.position
+    var offset=at-here()
     var delta=Vector2(offset.x,offset.z)
     var heading=delta.normalized()
     if delta.length()<.5:heading=Vector2.UP

@@ -110,7 +110,7 @@ func unveil(id,info,marker,animate):
         f.chest(id,pos)
         chest=f.objects[id].node
         chest_body=chest.find_children("*","StaticBody3D",true,false)[0]
-        if actor.position.distance_to(pos)<1.24:
+        if f.here().distance_to(pos)<1.24:
             displaced=true
             chest_body.collision_layer=0
         if Journey.has(id):chest.open(false)
@@ -156,7 +156,7 @@ func summit():
 
 func interact(id)->bool:
     if id=="owl":
-        if not Journey.has("toll_n") or actor.position.y<5.61:return true
+        if not Journey.has("toll_n") or f.here().y<5.61:return true
         f.mode="travel"
         f.lock(true)
         Journey.checkpoint()
@@ -185,7 +185,7 @@ func interact(id)->bool:
     return true
 
 func reaches(p:Vector3,reach:=0.)->bool:
-    return actor.position.distance_squared_to(p)<=pow(reach if reach>0 else radius,2)
+    return f.here().distance_squared_to(p)<=pow(reach if reach>0 else radius,2)
 
 func bridge_near()->bool:
     for part in slabs:
@@ -228,7 +228,7 @@ func ring_bells():
     for id in CODES:
         var at=Survey.SITE.Ridge[id][2]
         if Journey.has(id) or not reaches(at,3.28):continue
-        if not actor.is_on_floor() or actor.position.y<at.y-.08:
+        if not actor.is_on_floor() or f.here().y<at.y-.08:
             f.notify("登上铜钟所在的高台，再释放脉冲")
             continue
         if id=="toll_n" and not (Journey.has("toll_w") and Journey.has("toll_e")):
@@ -248,7 +248,7 @@ func activate():
     cooldown=interval
     age=0.
     activations+=1
-    ring.position=actor.position+Vector3.UP*(.28 if actor.airborne else .15)
+    ring.position=f.here()+Vector3.UP*(.28 if actor.airborne else .15)
     ring.scale=Vector3.ONE*radius
     ring.material_override.set_shader_parameter("age",0.)
     ring.material_override.set_shader_parameter("intensity",(.68 if place=="Ridge" else 1.)*(1. if Score.motion else .66))
@@ -303,7 +303,7 @@ func hud():
         f.bar(Rect2(311,688,75,3),1.-cooldown/interval,f.GOLD)
 
 func _physics_process(dt):
-    if Travel.busy or f.mode!="free":return
+    if Travel.busy or f.mode not in ["free","asleep"]:return
     if save_on_landing and actor.can_act():
         Journey.checkpoint()
         save_on_landing=false
@@ -314,7 +314,7 @@ func _physics_process(dt):
             keep_bridge(false)
         elif remaining<2.25:
             for part in slabs:part[3].transparency=.22+.21*cos(19.*remaining)
-    if displaced and actor.position.distance_to(chest.position)>1.32:
+    if displaced and f.here().distance_to(chest.position)>1.32:
         displaced=false
         chest_body.collision_layer=1
 

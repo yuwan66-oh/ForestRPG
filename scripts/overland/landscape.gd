@@ -55,20 +55,24 @@ func _ready():
     world=get_parent()
     place=String(world.name)
     name="Frontier"
-    hero=world.get_node("Player")
-    cam=world.get_node("Camera3D")
-    keylight=world.get_node("Sun")
+    var rig=world.continent if world.continent else world
+    hero=rig.get_node("Player")
+    cam=rig.get_node("Camera3D")
+    keylight=rig.get_node("Sun")
     rng.seed=4976+Map.OUTDOORS.find(place)*531
     bounds=Map.EXTENT[place]
     channel=Map.WATER[place]
-    hero.limits=bounds-Vector2(.12,.12)
-    cam.low=-bounds+Vector2(1.75,1.25)
-    cam.high=bounds-Vector2(1.75,3.55)
-    if not Engine.is_editor_hint():
-        cam.snap()
+    if not world.continent:
+        hero.limits=bounds-Vector2(.12,.12)
+        cam.low=-bounds+Vector2(1.75,1.25)
+        cam.high=bounds-Vector2(1.75,3.55)
+        if not Engine.is_editor_hint():
+            cam.snap()
     build_ground()
     for row in Map.LEDGES[place]:platform(row)
-    for link in Map.LINKS[place]:gate(link)
+    if not world.continent:
+        for link in Map.LINKS[place]:waymarker(link)
+    elif place=="ForestTrail":deck(34.,6.)
     var sign=Map.STATIONS[place]
     var post=prop("sign",sign.x,sign.z)
     world.obstacle(post,Vector3(.32,2.89,0),Vector3(0,1.445,0),true)
@@ -78,16 +82,17 @@ func _ready():
     furnish()
     for tree in world.trees:
         for mesh in tree.find_children("*","MeshInstance3D",true,false):
-            mesh.visibility_range_end=64.
+            mesh.visibility_range_end=161. if world.continent else 64.
             mesh.visibility_range_end_margin=3.
     if not Engine.is_editor_hint():
         view()
         _process(0.)
 
 func build_ground():
-    prop(Map.GROUND[place],0,0)
-    Floors.soil(self,-bounds.x,-bounds.y,bounds.x,channel.x)
-    Floors.soil(self,-bounds.x,channel.y,bounds.x,bounds.y)
+    if not world.continent:
+        prop(Map.GROUND[place],0,0)
+        Floors.soil(self,-bounds.x,-bounds.y,bounds.x,channel.x)
+        Floors.soil(self,-bounds.x,channel.y,bounds.x,bounds.y)
     Floors.pad(self,"Water",0,channel.x+(channel.y-channel.x)/2.,-.16,bounds.x*2.,channel.y-channel.x,"water",.15,false,true)
     for bridge in Map.DOCKS[place]:
         deck(bridge[0],bridge[1],place=="ForestTrail")
@@ -96,9 +101,10 @@ func build_ground():
     if place=="Windward":
         pier(31,-4.82)
         pier(31,-9.18)
-        hero.north_drop=11.0
-        Floors.pad(self,"Valley",0,-40,-3.65,bounds.x*2,12.,"fall",.16,false,true)
-        add_child(preload("res://scripts/overland/valley.gd").new())
+        if not world.continent:
+            hero.north_drop=11.0
+            Floors.pad(self,"Valley",0,-40,-3.65,bounds.x*2,12.,"fall",.16,false,true)
+            add_child(preload("res://scripts/overland/valley.gd").new())
     if place=="Tidevault":
         pier(24,3.29)
         pier(24,-3.29)
@@ -147,17 +153,7 @@ func platform(row):
     if h>=1.5:
         silhouette(visual,Vector3(0,-h*.5/visual.scale.y,0),Vector3(size.x,h/visual.scale.y,size.y))
 
-func gate(row):
-    var area=Area3D.new()
-    area.name=row[0]
-    area.position=Vector3(row[1],1.71,row[2])
-    area.set_meta("route",row)
-    var shape=CollisionShape3D.new()
-    shape.shape=BoxShape3D.new()
-    shape.shape.size=Vector3(4.6,4.12,1.74) if row.size()>6 else Vector3(1.74,4.12,4.6)
-    area.add_child(shape)
-    world.add_child(area)
-    if not Engine.is_editor_hint():area.body_entered.connect(Travel.cross.bind(area))
+func waymarker(row):
     if row.size()>6:
         var toward=signf(row[2])
         for side in [-1.,1.]:
@@ -266,8 +262,6 @@ func mushrooms(x,z,s=1.):
     garden("caps",x,z,3.6,3.5,5,0,.87)
 
 func village():
-    # The old northern lane ends in a gate. Its backstop only covers the lane.
-    world.obstacle(self,Vector3(4.46,4.4,.38),Vector3(0,2.17,-14.15))
     windmill(25,-17.28,3.64,.814)
     lightpost(22.14,-12.76,3.64,.86)
     lightpost(-30.78,-19.13,3.63,.82)
@@ -388,26 +382,27 @@ func crag(x,z,s=1.,outside=false):
 
 func frontier():
     for side in [-1,1]:
-        for i in range(-int(bounds.x)-4,int(bounds.x)+4,4):
-            var z=(bounds.y+rng.randf_range(2.39,4.79))*side
-            var x=i+rng.randf_range(-.53,.53)
-            if side<0 and place=="Windward":continue
-            if place=="Main" and side>0 and absf(x)<3.2:continue
-            if place=="Tidevault":crag(x,z+3.75*side,rng.randf_range(.86,1.73),true)
-            elif place=="Windward":
-                crag(x,z+side*4.35,rng.randf_range(.65,1.29),true)
-                if i%3:world.oak(x,z,rng.randf_range(.89,1.28))
-            else:
-                world.oak(x,z,rng.randf_range(.93,1.42))
-                world.oak(x+1.96,z+side*4.41,rng.randf_range(1.12,1.68))
-            if side<0:crag(x,z+side*12.,rng.randf_range(1.56,2.84),true)
-        for z in range(-int(bounds.y),int(bounds.y)+2,4):
-            if z>channel.x-1 and z<channel.y+1:continue
-            if absf(z-Map.LINKS[place][0 if side<0 else 1][2])<3:continue
-            if z< -29 and place=="Windward":continue
-            var x=(bounds.x+rng.randf_range(1.16,2.9))*side
-            if place!="Tidevault":world.oak(x,z,rng.randf_range(.98,1.48))
-            crag(x+side*5.42,z,rng.randf_range(1.1,1.57),true)
+        if not world.continent:
+            for i in range(-int(bounds.x)-4,int(bounds.x)+4,4):
+                var z=(bounds.y+rng.randf_range(2.39,4.79))*side
+                var x=i+rng.randf_range(-.53,.53)
+                if side<0 and place=="Windward":continue
+                if place=="Main" and side>0 and absf(x)<3.2:continue
+                if place=="Tidevault":crag(x,z+3.75*side,rng.randf_range(.86,1.73),true)
+                elif place=="Windward":
+                    crag(x,z+side*4.35,rng.randf_range(.65,1.29),true)
+                    if i%3:world.oak(x,z,rng.randf_range(.89,1.28))
+                else:
+                    world.oak(x,z,rng.randf_range(.93,1.42))
+                    world.oak(x+1.96,z+side*4.41,rng.randf_range(1.12,1.68))
+                if side<0:crag(x,z+side*12.,rng.randf_range(1.56,2.84),true)
+            for z in range(-int(bounds.y),int(bounds.y)+2,4):
+                if z>channel.x-1 and z<channel.y+1:continue
+                if absf(z-Map.LINKS[place][0 if side<0 else 1][2])<3:continue
+                if z< -29 and place=="Windward":continue
+                var x=(bounds.x+rng.randf_range(1.16,2.9))*side
+                if place!="Tidevault":world.oak(x,z,rng.randf_range(.98,1.48))
+                crag(x+side*5.42,z,rng.randf_range(1.1,1.57),true)
         for x in range(-int(bounds.x),int(bounds.x),2):
             if abs(x)<2 or (place=="Main" and abs(x+26)<2):continue
             if x in [10,20,-24,24,30,-18,-16] and place!="Main":continue
@@ -416,6 +411,7 @@ func frontier():
             if place=="ForestTrail" and side>0 and absf(x+6.35)<1.7:z+=1.76
             bank_plant(x,z)
             if place=="Tidevault":garden("caps",x,z,1.,.86,2,0,.49)
+        if world.continent:continue
         # A low, irregular bank of pebbles and flowers blends into the outer tree belts.
         for x in range(-int(bounds.x),int(bounds.x)+1,3):
             if place=="Windward" and side==-1 and (abs(x-9)<5 or abs(x+12)<3):continue
@@ -440,7 +436,7 @@ func pane(shader:Shader,at:Vector3,dims:Vector2,rot=Vector3.ZERO):
 
 func river():
     if place!="ForestTrail":
-        stream=pane(preload("res://scripts/water.gdshader"),Vector3(0,-.157,(channel.y+channel.x)*.5),Vector2(bounds.x*2+48,channel.y-channel.x),Vector3(-90,0,0))
+        stream=pane(preload("res://scripts/water.gdshader"),Vector3(0,-.157,(channel.y+channel.x)*.5),Vector2(bounds.x*2 if world.continent else bounds.x*2+48,channel.y-channel.x),Vector3(-90,0,0))
     var shafts={"Main":[[25,-12,4.1],[-26,3,3.62],[-21.,25.,4.],[19.,15.,2.8],[-26.,-16.,3.7]],
         "ForestTrail":[[19.,7.,2.1],[20.,-8.,3.9],[-22.,-20.,3.5],[-16.,17.,3.]],
         "Windward":[[-23.,2.,3.6],[12.,-22.,4.3],[28.,18.,3.4],[-11.,23.,3.7],[-24.,-23.,3.4],[34.,7.,3.5],[-14.,-5.,3.5]],
@@ -452,7 +448,7 @@ func river():
 
 func view():
     quality=Score.quality
-    if place in ["Windward","Tidevault"]:
+    if not world.continent and place in ["Windward","Tidevault"]:
         var env=world.get_node("WorldEnvironment").environment
         env.volumetric_fog_enabled=quality==2
         env.volumetric_fog_density=.00182 if place=="Tidevault" else .00087
@@ -470,13 +466,13 @@ func _process(dt):
     for n in sky.size():sky[n].set_shader_parameter("age",elapsed+n*3.7)
     if stream:stream.set_shader_parameter("age",elapsed)
     for n in wheels:n.rotation.z=.42+elapsed*.39
-    var head=hero.position+Vector3.UP*.63
+    var head=hero.global_position+Vector3.UP*.63
     for slot in veils:
         var ob=slot[0]
         var mesh=slot[1]
         var blocked=false
-        if slot[3].distance_squared_to(head)<365.:
-            var test=slot[2].intersects_segment(ob.to_local(cam.position),ob.to_local(head))
+        if ob.global_position.distance_squared_to(head)<365.:
+            var test=slot[2].intersects_segment(ob.to_local(cam.global_position),ob.to_local(head))
             blocked=test!=null
         if blocked or mesh.transparency>0.:
             mesh.transparency=move_toward(mesh.transparency,.81 if blocked else 0.,dt*5.41)

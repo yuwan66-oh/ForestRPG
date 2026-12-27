@@ -26,6 +26,7 @@ var near_water:=0.0
 var effects:Array[AudioStreamPlayer]=[]
 var next_fx:=0
 var last_sound:=""
+var landscape
 var quiet:=false
 var audible:=DisplayServer.get_name()!="headless" or OS.has_feature("movie")
 var ending:=false
@@ -141,6 +142,24 @@ func scene_music():
     var world=get_tree().current_scene
     if not world:return
     apply_view(world)
+    if world.name=="Overworld":
+        if not landscape:
+            retire(weather)
+            weather=null
+            retire(ambient)
+            ambient=voice("Foley")
+            ambient.stream=bank.brook
+            ambient.volume_db=-80.
+            if audible:ambient.play()
+            if theme not in THEMES.values() or theme in ["antlers","six_luna","seven_hours"]:
+                retire(current)
+                current=null
+            landscape=preload("res://scripts/overworld/soundscape.gd").new()
+            landscape.attach(self,world)
+        return
+    if landscape:
+        landscape.release(self)
+        landscape=null
     var name_id=String(world.name)
     var song=THEMES.get(name_id,"")
     if song=="seven_amber" and Journey.has("starlit") and Journey.has("cape") and Journey.has("chart_table"):song="seven_lanterns"
@@ -192,16 +211,19 @@ func _process(delta):
     if not ambient:return
     var world=get_tree().current_scene
     var target=0.
+    if landscape and world and world.name=="Overworld":landscape.tick(self,world,delta)
     if world and world.name=="Title":target=.10
     elif world and world.has_node("Player"):
         var p=world.get_node("Player").position
-        if world.name=="ForestTrail":
+        var id=world.region if world.name=="Overworld" else String(world.name)
+        if world.name=="Overworld":p-=world.Geo.HOME[id]
+        if id=="ForestTrail":
             target=.49*smoothstep(12.,2.,abs(p.z-6))
-        elif world.name in [&"HearthInn",&"Bakehouse",&"SnowInn",&"Watchroom"]:
+        elif id in [&"HearthInn",&"Bakehouse",&"SnowInn",&"Watchroom"]:
             target=.45
-        elif world.name=="Tidevault":target=.4*smoothstep(14.,2.,abs(p.z))
-        elif world.name=="Harbor":target=.48*smoothstep(17.,4.,abs(p.z-13.))
-        elif world.name=="Windward":target=.46*smoothstep(13.,2.,abs(p.z+7))
+        elif id=="Tidevault":target=.4*smoothstep(14.,2.,abs(p.z))
+        elif id=="Harbor":target=.48*smoothstep(17.,4.,abs(p.z-13.))
+        elif id=="Windward":target=.46*smoothstep(13.,2.,abs(p.z+7))
         else:target=maxf(.34*smoothstep(9.,1.,p.length()),.45*smoothstep(10.,2.,abs(p.z-17.)))
     near_water=lerpf(near_water,target,1-exp(-delta*4))
     ambient.volume_linear=near_water*(.58 if quiet else 1.)

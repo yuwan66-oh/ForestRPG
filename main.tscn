@@ -1,13 +1,9 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scripts/weather.gd" id="6_wind"]
-[ext_resource type="Script" path="res://scripts/gate.gd" id="5_gate"]
 [ext_resource type="Script" path="res://scripts/follow.gd" id="4_follow"]
 [ext_resource type="Script" path="res://scripts/village.gd" id="1_village"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
 [ext_resource type="SpriteFrames" path="res://assets/characters/hero/hero.tres" id="3_hero"]
-
-[sub_resource type="BoxShape3D" id="Gate"]
-size = Vector3(3, 3, 1.4)
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.26
@@ -92,10 +88,3 @@ position = Vector3(0, 0, -11.2)
 
 [node name="Weather" type="Node3D" parent="."]
 script = ExtResource("6_wind")
-
-[node name="NorthExit" type="Area3D" parent="."]
-position = Vector3(0, 1, -13.6)
-script = ExtResource("5_gate")
-
-[node name="Hit" type="CollisionShape3D" parent="NorthExit"]
-shape = SubResource("Gate")

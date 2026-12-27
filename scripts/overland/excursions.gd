@@ -120,9 +120,9 @@ func available(id)->bool:
 
 func near_station()->bool:
     if not place in Atlas.OUTDOORS or field.player.airborne or field.player.recovering:return false
-    if field.player.position.distance_to(Atlas.STATIONS[place])<2.52:return true
-    if place=="ForestTrail" and field.player.position.distance_to(Vector3(3,0,-4))<2.46:return true
-    return place=="Windward" and Journey.has("orrery") and field.player.position.distance_to(local.orrery[2])<2.32
+    if field.here().distance_to(Atlas.STATIONS[place])<2.52:return true
+    if place=="ForestTrail" and field.here().distance_to(Vector3(3,0,-4))<2.46:return true
+    return place=="Windward" and Journey.has("orrery") and field.here().distance_to(local.orrery[2])<2.32
 
 func apply_labels():
     for key in kinds:
@@ -339,7 +339,7 @@ func _process(dt):
         var a=pair[2]+elapsed*.89
         pair[0].position=pair[1]+Vector3(.18*sin(a),.44*sin(a*1.67),.18*cos(a))
     if place!="Tidevault" or Travel.busy or field.mode!="free" or not field.player.can_act():return
-    var p=field.player.position
+    var p=field.here()
     for id in Book.TIDE:
         if not Journey.has(id) and p.distance_to(local[id][2])<.82:
             Journey.mark(id)

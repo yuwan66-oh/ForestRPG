@@ -118,7 +118,7 @@ func source(item):
         var best=INF
         for id in ["ore_0","ore_1"]:
             var at=Book.location(home,id)[2]
-            var cost=field.player.position.distance_to(at)
+            var cost=field.here().distance_to(at)
             if hero.seams.get(home+id,0.)>Journey.clock:cost+=200
             if cost<best:
                 best=cost

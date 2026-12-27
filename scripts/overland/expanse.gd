@@ -25,9 +25,10 @@ func art(id:String,x:float,z:float,y:=0.,yaw:=0.,s:=1.) -> Node3D:
 
 func build_ground():
     snow=place=="Ridge"
-    art(Map.GROUND[place],0,0)
-    Floors.soil(self,-bounds.x,-bounds.y,bounds.x,channel.x)
-    Floors.soil(self,-bounds.x,channel.y,bounds.x,bounds.y)
+    if not world.continent:
+        art(Map.GROUND[place],0,0)
+        Floors.soil(self,-bounds.x,-bounds.y,bounds.x,channel.x)
+        Floors.soil(self,-bounds.x,channel.y,bounds.x,bounds.y)
     if snow:
         # Real ice-fishing opening. The outline on the lake is 1.85 m wide.
         frozen=Floors.soil(self,-bounds.x,channel.x,bounds.x,4.01,"ice")
@@ -39,6 +40,7 @@ func build_ground():
     else:
         Floors.pad(self,"Water",0,13,-.16,84,14,"water",.15,false,true)
         stream=pane(preload("res://scripts/overland/sunset.gdshader"),Vector3(0,-.157,13),Vector2(260,14),Vector3(-90,0,0))
+        stream.set_shader_parameter("port",world.global_position)
         quay(-18,13,4)
         quay(0,10,2)
         quay(26,7,1)
@@ -110,20 +112,21 @@ func house(x,z):
 
 func decorate():
     for side in [-1,1]:
-        for i in range(-47,49,4):
-            var x=i+rng.randf_range(-1.,1.)
-            if (snow and side==1 or not snow and side==-1) and absf(x)<3.:continue
-            var z=(bounds.y+rng.randf_range(2.8,4.9))*side
-            grove(x,z,rng.randf_range(.84,1.51),false)
-            if side<0:
-                var hill=art("massif" if snow else "bluff",x,z-8.,-.36,rng.randf_range(-18.,18.),rng.randf_range(1.46,2.84))
-                hill.scale.y*=1.11 if snow else 1.58
-        for j in range(-36,37,4):
-            if j>channel.x-1. and j<channel.y+1. and not snow:continue
-            var x=(bounds.x+rng.randf_range(2.8,4.26))*side
-            if j>channel.x and j<channel.y or j%3==0:
-                art("massif" if snow else "bluff",x+side*2.3,j,-.47,0.,1.33)
-            else:grove(x,j,rng.randf_range(.94,1.42),false)
+        if not world.continent:
+            for i in range(-47,49,4):
+                var x=i+rng.randf_range(-1.,1.)
+                if (snow and side==1 or not snow and side==-1) and absf(x)<3.:continue
+                var z=(bounds.y+rng.randf_range(2.8,4.9))*side
+                grove(x,z,rng.randf_range(.84,1.51),false)
+                if side<0:
+                    var hill=art("massif" if snow else "bluff",x,z-8.,-.36,rng.randf_range(-18.,18.),rng.randf_range(1.46,2.84))
+                    hill.scale.y*=1.11 if snow else 1.58
+            for j in range(-36,37,4):
+                if j>channel.x-1. and j<channel.y+1. and not snow:continue
+                var x=(bounds.x+rng.randf_range(2.8,4.26))*side
+                if j>channel.x and j<channel.y or j%3==0:
+                    art("massif" if snow else "bluff",x+side*2.3,j,-.47,0.,1.33)
+                else:grove(x,j,rng.randf_range(.94,1.42),false)
         for j in 45:
             var x=rng.randf_range(-41.,41.)
             if absf(x)<3.5 or absf(x+18.)<3. or absf(x-26.)<3. or (snow and absf(x-11.)<2.):continue
@@ -223,13 +226,14 @@ func precipitation():
 
 func view():
     super()
-    var env=world.get_node("WorldEnvironment").environment
-    env.volumetric_fog_enabled=quality==2
-    env.volumetric_fog_density=.00131 if snow else .00119
-    env.volumetric_fog_albedo=Color("788fde" if snow else "ffab6a")
-    env.volumetric_fog_length=45
-    env.volumetric_fog_ambient_inject=.14
-    keylight.light_volumetric_fog_energy=1.16
+    if not world.continent:
+        var env=world.get_node("WorldEnvironment").environment
+        env.volumetric_fog_enabled=quality==2
+        env.volumetric_fog_density=.00131 if snow else .00119
+        env.volumetric_fog_albedo=Color("788fde" if snow else "ffab6a")
+        env.volumetric_fog_length=45
+        env.volumetric_fog_ambient_inject=.14
+        keylight.light_volumetric_fog_energy=1.16
     windfall.multimesh.visible_instance_count=roundi(weather_seeds.size()*[.36,.72,1.][quality])
 
 func _process(dt):
@@ -250,8 +254,12 @@ func _process(dt):
         var a=elapsed*.31+i*3.14
         birds[i].position=Vector3((i-4.5)*7.37+6.21*cos(a),3.02+sin(a*1.46),12.+3.88*sin(a))
         birds[i].rotation=Vector3(0,PI-a,.37*cos(3.*a))
-    var center=hero.position
+    var center=world.to_local(hero.global_position)
     var field=windfall.multimesh
+    if world.continent:
+        var weight=world.continent.climate.weights.get(place,0.)
+        field.visible_instance_count=roundi(weather_seeds.size()*[.36,.72,1.][quality]*weight)
+        if not field.visible_instance_count:return
     for i in field.visible_instance_count:
         var seed=weather_seeds[i]
         var t=seed.w*elapsed

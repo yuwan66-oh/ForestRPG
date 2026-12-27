@@ -7,6 +7,7 @@ var rng := RandomNumberGenerator.new()
 var houses := []
 var trees := []
 var forest: Node3D
+var continent:Node3D
 var frontier
 var modules:Dictionary={}
 

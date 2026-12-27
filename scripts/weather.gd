@@ -15,7 +15,7 @@ var quality:=-1
 var rng:=RandomNumberGenerator.new()
 var mounted:=false
 @onready var world=get_parent()
-@onready var cam:Camera3D=$"../Camera3D"
+@onready var cam:Camera3D=(world.continent if world.continent else world).get_node("Camera3D")
 
 func _ready():
     build.call_deferred()
@@ -59,7 +59,7 @@ func build():
         var power=.0085 if asset=="oak.glb" else .071 if asset=="shrub.glb" else .14
         wind.append([meshes[0],meshes[0].basis,item.position,.42*item.position.x+.35*item.position.z,power])
     var pos=Vector3(0,-.16,6) if trail else Vector3(0,.637,0)
-    water=veil(preload("res://scripts/water.gdshader"),pos,Vector2(93,6) if trail else Vector2(2.56,2.56),Vector3(-90,0,0))
+    water=veil(preload("res://scripts/water.gdshader"),pos,Vector2(72 if world.continent else 93,6) if trail else Vector2(2.56,2.56),Vector3(-90,0,0))
     water.set_shader_parameter("creek",trail)
     drops=bunch(DROP,84 if trail else 112,"Ripples" if trail else "Splash")
     leaves=bunch(LEAF,75 if trail else 112,"Leaves")
@@ -77,14 +77,15 @@ func build():
 
 func view_changed():
     quality=Score.quality
-    var env=world.get_node("WorldEnvironment").environment
-    env.volumetric_fog_enabled=quality==2
-    env.volumetric_fog_density=.00105 if trail else .00086
-    env.volumetric_fog_albedo=Color("5179a2" if trail else "ffffc9")
-    env.volumetric_fog_length=39
-    env.volumetric_fog_detail_spread=2
-    env.volumetric_fog_ambient_inject=.1
-    world.get_node("Sun").light_volumetric_fog_energy=1.67
+    if not world.continent:
+        var env=world.get_node("WorldEnvironment").environment
+        env.volumetric_fog_enabled=quality==2
+        env.volumetric_fog_density=.00105 if trail else .00086
+        env.volumetric_fog_albedo=Color("5179a2" if trail else "ffffc9")
+        env.volumetric_fog_length=39
+        env.volumetric_fog_detail_spread=2
+        env.volumetric_fog_ambient_inject=.1
+        world.get_node("Sun").light_volumetric_fog_energy=1.67
     for ray in skies:ray.set_shader_parameter("intensity",(.072 if trail else .085) if quality>0 else .043)
     leaves.visible_instance_count=int(leaves.instance_count*[.38,.72,1.][quality])
 
@@ -121,7 +122,7 @@ func _process(delta):
     water.set_shader_parameter("age",age)
     if trail:creek()
     else:fountain()
-    var center=cam.position-cam.basis.z*19.5
+    var center=world.to_local(cam.global_position)-cam.basis.z*19.5
     for entry in wind:
         if entry[2].distance_squared_to(center)>450:continue
         var sway=sin(age*1.46+entry[3])*.6+sin(age*.95-entry[3]*.6)*.4

@@ -31,7 +31,7 @@ func _physics_process(delta):
     var t=clock*1.31
     position=CENTER+Vector3(.58*cos(t),0,.83*sin(t))
     spirit.flip_h=sin(t)>.0
-    proximity=position.distance_to(field.player.position)
+    proximity=position.distance_to(field.here())
     if grace<=0 and proximity<=RADIUS and field.player.can_act():
         field.mode="travel"
         field.lock(true)
