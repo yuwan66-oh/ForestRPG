@@ -44,6 +44,7 @@ func run():
             check(trophies.size()==60 and fights.size()==8 and gates>=39,"one trip")
             check(checked==134 and near_misses.is_empty() and game.best_laps.size()==6,"all landings")
             check(game.kit.casts.size()==4 and game.kit.catches.size()==10,"complete album")
+            if not failed:await walk_to_library()
             for id in Atlas.PATH.keys()+["Title"]:check(visited.has(id),"required map "+id)
         await shot("home")
     release()
@@ -58,6 +59,52 @@ func run():
     file.close()
     print("TREK ",ticks," ticks ",roundi(walked),"m on foot, ",checked," leaps ",trophies.size()," discoveries ",book.percent(),"% ",gates," verified arrivals ",game.best_laps," ",fights)
     done("TREK")
+
+# Extend both historic playthroughs after their original save-and-continue
+# assertions. Earn all three letters by walking, then enter the fifth room.
+# The 60 old discoveries, four older interiors and exact jump counts still apply.
+func walk_to_library():
+    var stops=preload("res://scripts/post/roads.gd").DEST
+    if not check(field().place=="Main" and game.letters.count("mail",12)==0,"begin detour on the original route"):return
+    var before=checked
+    await cross("Harbor")
+    if failed:return
+    for i in [9,0,1]:
+        if i==0:await cross("Main")
+        if failed:return
+        var id="ten_mail%d"%i
+        var at=stops[id][2]+Vector3(-.87,0,.89)
+        await goto_xz(at.x,at.z)
+        if failed:return
+        await ring()
+        await frames(28)
+        await chat(id)
+        if not check(game.letters.has("mail%d"%i),"detour post "+str(i)):return
+        log_step("receive "+id)
+    var gate=stops.ten_folio[2]+Vector3(.34,0,1.69)
+    await goto_xz(gate.x,gate.z)
+    if failed:return
+    await ring()
+    await frames(22)
+    var f=field()
+    if not check(f.nearby=="ten_folio" and game.letters.has("library"),"detour door"):return
+    await key(KEY_E)
+    await frames(88)
+    if not check(f.post.choosing(),"visit the library"):return
+    await key(KEY_1)
+    await enter("Archive")
+    if failed:return
+    await frames(45)
+    check(score.theme=="ten_pages","book music")
+    await shot("detour")
+    await walk_to(0.,6.11,false,140)
+    if not check(field().nearby=="ten_exit","detour return prompt"):return
+    await key(KEY_E)
+    await enter("Main")
+    if failed:return
+    check(game.letters.count("mail",12)==3 and book.percent()==100 and checked==before,"archive preserves survey")
+    check(actor.is_on_floor() and field().here().distance_to(stops.ten_folio[2])<2.03,"back on the same doorstep")
+    log_step("library round trip")
 
 func log_step(label):
     var at=actor.position if is_instance_valid(actor) else Vector3.ZERO

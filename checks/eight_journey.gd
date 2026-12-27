@@ -344,6 +344,7 @@ func run():
         check(game.kit.casts.size()==4 and game.kit.catches.size()==10 and game.kit.guild==3,"ten catches")
         check(game.hero.wins==17 and fights.size()==8 and extra_fights.size()==9 and climbs.size()==4,"21 battles")
         check(forged.size()==8 and scans.size()==1 and game.hero.ascents==1 and game.hero.nodes==Strategy.DUET,"gear, ore, record and talents")
+        if not failed:await walk_to_library()
         for id in Atlas.PATH.keys()+["Title","BossArena"]:check(visited.has(id),"places "+id)
     release()
     Input.action_release("sprint")
