@@ -166,14 +166,14 @@ func progress(i:int)->String:
         0:return ["镇上面包坊的墙根有几枚黑脚印。","煤球往西南跑了。镇南桥北边，木栅栏旁，听听有没有铃声。","它绕过了旅店，正往更西边的废邮袋去。"][m.count("soot",3)]
         1:return "备一条普通鱼，或两块暖麦面包。海盐不收珍稀鱼。"
         2:return "去林道南岸的雨铃庭。对准旧铃按 G，再用 E 听雨。"
-        3:return "向南逐层跳上三只浮舟和最上方的邮船。" if m.has("mooring") else "去高地西南的云笺渡。用 G 唤出藏在风里的浮舟。"
+        3:return "向北逐层跳上三只浮舟和最上方的邮船。" if m.has("mooring") else "去高地西南的云笺渡。用 G 唤出藏在风里的浮舟。"
         4:return "秘谷北岸有座镜厅。靠近按 G，转动镜片引光入池。"
     return "在霜星雪岭战胜一次霜狐，或交给北枝两份霜狐绒毛。"
 
 func say(lines:Array,replies:=[],title:=""):
     options=replies
     choice=0
-    var art=subject if subject in Roads.PEOPLE else ""
+    var art=subject if subject in Roads.PEOPLE else ("ten_cat" if subject.begins_with("ten_soot") else "")
     f.talk(subject,Roads.PEOPLE.get(subject,"旧邮路") if title=="" else title,lines,.72,art)
 
 func choosing()->bool:

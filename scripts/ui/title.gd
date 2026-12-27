@@ -8,6 +8,8 @@ var cursor=0
 var ready_for_input=false
 var phase=0.
 var stars=[]
+var flock=[]
+const Scribe=preload("res://scripts/folk.gd")
 @onready var town=$"../../Town"
 @onready var cam=$"../../Town/Camera3D"
 @onready var settings=$"../Settings"
@@ -23,7 +25,23 @@ func _ready():
     if not Journey.saved.is_empty():order.push_front(4)
     mouse_filter=MOUSE_FILTER_STOP
     town.get_node("Player").set_physics_process(false)
-    town.get_node("Player").face(Vector2.RIGHT)
+    town.get_node("Player").position=Vector3(-1.08,0,4.44)
+    town.get_node("Player").face(Vector2.LEFT)
+    # Frame the letter box above the foreground canopy in this title-only town.
+    for tree in town.trees:
+        if tree.position.z>9. and tree.position.x>-9. and tree.position.x<0.:tree.scale*=.46
+    var box=town.place("ten_post",-4.26,4.09,12.,.88)
+    var lamp=OmniLight3D.new()
+    box.add_child(lamp)
+    lamp.position.y=1.96
+    town.warm(lamp,1.48,2.7)
+    var courier=Scribe.new().configure("ten_scribe")
+    town.add_child(courier)
+    courier.position=Vector3(-3.24,0,4.92)
+    var trail=[Vector3(-3.23,2.72,4.4),Vector3(-2.19,3.69,3.1),Vector3(-.71,4.23,2.71),Vector3(1.54,4.4,1.03),Vector3(2.81,4.98,.42)]
+    for i in trail.size():
+        var bird=town.place("ten_crane",trail[i].x,trail[i].z,-19.+i*7.,.6 if i<3 else .46)
+        flock.append([bird,trail[i]])
     cam.set_process(false)
     cam.attributes.dof_blur_far_distance=26
     cam.attributes.dof_blur_near_distance=14.
@@ -41,7 +59,11 @@ func _initial_score():
 func _process(delta):
     tick(delta)
     phase+=delta*(1. if Score.motion else .27)
-    var p=Vector3(-4.48+1.92*sin(phase*.112),1.41,-.96-.94*sin(phase*.085))
+    for i in flock.size():
+        var s=phase*1.34-i*.75
+        flock[i][0].position=flock[i][1]+Vector3(.32*sin(s*.49),.24*sin(s),.19*cos(s*.48))
+        flock[i][0].rotation.z=.21*sin(s*1.69)
+    var p=Vector3(-5.24+1.27*sin(phase*.112),1.41,.75-.55*sin(phase*.085))
     cam.rotation_degrees=Vector3(-29,-7.8+4.3*sin(phase*.101),0)
     cam.position=p+cam.basis.z*(23.35+1.04*cos(phase*.096))
 
@@ -144,7 +166,7 @@ func _draw():
     lantern(Vector2(xmid,ymid),1.2)
     text("提灯旅人",xmid+2,239,86,Color("543b21"),serif,1,6)
     text("提灯旅人",xmid,235,86,LIGHT,serif,1,1)
-    text("苍  林  之  歌",xmid,283,22,GOLD,serif,1)
+    text("第  七  封  信",xmid,283,22,GOLD,serif,1)
     rule(125,207,275)
     rule(389,471,275)
     for j in order.size():
@@ -176,7 +198,7 @@ func _draw():
     text(hint,298,650 if order.size()>=6 else 633,15,ASH,ui,1)
     text("森 荫 镇",1202,658,18,PAPER,serif,2)
     rule(1077,1200,670,Color(GOLD,.82))
-    text("山海同途     /    09",1200,689,15,LIGHT,serif,2,1)
+    text("苍林之歌     /    10",1200,689,15,LIGHT,serif,2,1)
     if confirm_new:
         draw_rect(Rect2(0,0,1280,720),Color("051019c4"))
         cut_panel(Rect2(350,252,580,213),INK,GOLD,15)

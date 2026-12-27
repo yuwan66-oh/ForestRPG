@@ -773,7 +773,7 @@ func tracking():
 
 func portrait(id,x,y):
     if id in Folk.NAMES:
-        var art=objects[id].node.texture
+        var art=objects[chosen if id=="ten_cat" else id].node.texture
         draw_texture_rect_region(art,Rect2(x-70,y-66,144,144),Rect2(0,0,72,72))
     elif id!="":
         var art=ICONS[id]
