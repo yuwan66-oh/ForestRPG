@@ -288,7 +288,9 @@ func follow(p:Vector3,delta:float):
     elif partner==3:
         var idle=path_length<.2 or p.distance_to(target)<.55
         var bob=.19*sin(t*2.1) if Score.motion else 0.
-        var offset=Vector3(-1.16 if idle else -.36,1.78+bob,-.14)
+        var flank=-1.
+        if f.nearby in Roads.PEOPLE and f.objects[f.nearby].pos.x<=p.x:flank=1.
+        var offset=Vector3((1.36 if idle else .36)*flank,1.78+bob,-.14)
         target+=offset
         passenger.frame=int(t*(8.5 if Score.motion else 3.))%8
         if absf(target.x-passenger.position.x)>.17:passenger.flip_h=target.x<passenger.position.x

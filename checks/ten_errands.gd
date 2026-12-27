@@ -38,7 +38,7 @@ func run():
     await converse("ten_cook",0)
     check(game.kit.basket[0]==1 and game.bag.bread==2 and game.kit.basket[8]==1 and game.kit.meals==2,"donate one")
     var old=game.hero.xp
-    await converse("ten_cook")
+    await converse("ten_cook",1)
     check(game.hero.xp==old and game.kit.meals==2,"one payment")
     await converse("ten_nurse",0)
     game.hero.stock.fur=2

@@ -69,12 +69,13 @@ func update_pin():
     if tab==0:
         if item==m.phase() and not (item==2 and m.has("seal%d"%witness)):pointing=m.next_main(Journey,witness)
         if item==5 and post.bonus():pointing="ten_scribe"
-    elif tab==1:pointing=m.next_side(Journey,item)
+    elif tab==1:pointing=Roads.SIDES[item] if m.has("done%d"%item) else m.next_side(Journey,item)
     elif tab==2 and not m.has("mail%d"%item) and m.has("done4"):pointing="ten_mail%d"%item
 
 func action()->String:
     if pointing!="":
         if Journey.pin_id==pointing:return "取消此处追踪"
+        if tab==1 and m.has("done%d"%item):return "约棋    ·    "+Roads.subject(pointing)
         return "追踪  ·  "+Roads.subject(pointing)
     if tab==0:
         if item>m.phase():return "尚未抵达"
@@ -184,7 +185,7 @@ func title_at(i)->String:
 func status(i)->String:
     match tab:
         0:return "已寄达" if i<m.phase() else ("在途" if i==m.phase() else "")
-        1:return "已完成" if m.has("done%d"%i) else ("已接取" if m.has("start%d"%i) else f.Atlas.NAMES[Roads.zone(Roads.SIDES[i])])
+        1:return "已获棋印" if m.has("won%d"%i) else ("已完成" if m.has("done%d"%i) else ("已接取" if m.has("start%d"%i) else f.Atlas.NAMES[Roads.zone(Roads.SIDES[i])]))
         2:return ""
     if i<4:return "生效中" if m.ink==i else ("%d 封"%Roads.INKS[i][2] if not m.can_wear(i) else "可加盖")
     return "同行中" if m.companion==i-3 else ("可同行" if m.can_bring(i-3) else "未结识")
@@ -206,9 +207,13 @@ func details()->Array:
             if m.has(k):return [["桥上有一块浅色的木板。那晚，\n看桥人和鹿神曾一起救起落水的人。","槐音把自己在吊篮里的座位让给了栖风，\n还留下了一条红围巾。","那条空舟载走了最后一位送信人。\n她往钟声的方向去了。"][witness],""]
             if m.has("ask%d"%witness):return [m.goal(Journey) if Journey.pin_id==pointing else ("前往"+Roads.subject(pointing)+"，找回这段记忆。"),""]
         return [EXCERPTS[item],["锁了十年的邮筒  ·  森荫镇","会飞的鱼  ·  琥珀湖畔","","三枚邮印已齐","建议 Lv.12 以上    ·    拂晓之前","你可以决定谁来听这封信"][item]]
-    if tab==1:return [post.progress(item),Roads.BOONS[item]+"    ·    "+Roads.AWARDS[item]]
+    if tab==1:
+        if m.has("done%d"%item):
+            var score="    ·    最佳 %d 盏"%m.scores[item] if m.scores[item] else ""
+            return [post.progress(item),"邮路棋    ·    棋印 %d / 6"%m.count("won",6)+score+"    ·    "+Roads.BOONS[item]]
+        return [post.progress(item),Roads.BOONS[item]+"    ·    "+Roads.AWARDS[item]]
     if tab==2:
-        if m.has("mail%d"%item):return [Roads.STAMPS[item][1],Roads.STAMPS[item][2]]
+        if m.has("mail%d"%item):return [Roads.STAMPS[item][1],Roads.STAMPS[item][2]+"    ·    邮票「"+preload("res://scripts/post/lamps.gd").TITLES[item+4]+"」"]
         var v=Roads.DEST["ten_mail%d"%item][2]
         var dir=("西" if v.x<0 else "东")+("北" if v.z<0 else "南")
         return ["在"+f.Atlas.NAMES[place()]+"的"+dir+"方，收听提灯的回声。\n看见封蜡闪光时按 G 显影，再用 E 拾取。","完成磨镜师的委托后，可追踪未找到的信笺"]
@@ -264,7 +269,7 @@ func _draw():
         var p=r.get_center()
         var active=i==item
         var s=status(i)
-        var c=TEAL if s in ["已寄达","已完成","同行中","生效中"] else (LIGHT if active else ASH)
+        var c=TEAL if s in ["已寄达","已完成","同行中","生效中","已获棋印"] else (LIGHT if active else ASH)
         cut_panel(r,Color("413325") if active else Color("162f3b"),GOLD if active else Color("375059"),6.,1.5 if active else 1.)
         if tab==0:
             rhomb(Vector2(152,p.y),17,GOLD if active else RIM,true)

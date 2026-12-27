@@ -9,6 +9,8 @@ var choice:=0
 var book
 var sites
 var puzzle
+var duel
+var voices=preload("res://scripts/post/voices.gd").new()
 var subject:=""
 var side:=-1
 
@@ -21,6 +23,7 @@ func setup(field):
         if Roads.zone(id)!=f.place:continue
         f.person(id,Roads.DEST[id][2],1.93)
         f.objects[id].label=Roads.subject(id)
+    voices.bind(f)
 
 func available(id)->bool:
     return sites.available(id)
@@ -58,7 +61,8 @@ func read_book():
         f.add_child(book)
     book.open(self)
 
-func step(_dt):
+func step(dt):
+    if sites:voices.step(f,m,dt)
     if sites and f.mode=="free" and sites.subjects:
         for id in sites.subjects:
             if sites.subjects[id].visible!=sites.available(id):sites.refresh_cats()
@@ -129,7 +133,7 @@ func errand(i:int):
         var lines=[Story.AFTER[i]]
         if m.has("end"):
             lines.append(["她读到那碗粥时，全镇最会起哄的孩子也安静了下来。","笺禾在码头订了六桶粥。要亲自送到六地去呢。","那天广场的声音，够我听一辈子。","明年要在邮筒上放一百个风筝！","笺禾把信举得很高，我在井底也能看见。","镇上最大的病，是想家。那封信倒是一剂好药。"][i] if m.has("public") else "笺禾现在会笑着和我打招呼了。信里写了什么，我不问。")
-        say(lines)
+        say(lines,[[("再来一局邮路棋" if m.has("won%d"%i) else "坐下来，下盘邮路棋"),"duel"],["下次再会","back"]])
     elif m.next_side(Journey,i)!=subject:
         var tip=progress(i)
         say([tip],[["记下地点","track_side"],["待会儿见","back"]])
@@ -215,6 +219,13 @@ func track(id:String):
     f.notify("已追踪    ·    "+f.Atlas.NAMES[Roads.zone(id)]+"    "+Roads.subject(id)+"    ·    L 信册")
 
 func resolve(action:String):
+    if action=="duel":
+        f.end_talk()
+        if not duel:
+            duel=load("res://scripts/ui/lamps.gd").new()
+            f.add_child(duel)
+        duel.open(self,side)
+        return
     if action=="wing":
         f.end_talk()
         Journey.checkpoint()
@@ -297,8 +308,10 @@ func finish_side(action:String):
     if side==0:m.companion=1
     if side==3:m.companion=2
     sites.refresh()
+    if Journey.pin_id==subject:m.pin(Journey,"")
     Journey.checkpoint()
     var lines=Story.REPLIES[side].duplicate()
     if side==1:lines.push_front("把面包撕开，撒上香草。今晚整条街都是麦香。" if m.has("shelter") else "鱼入锅时，第一声汽笛正好响起来。")
     lines.append("委托完成 · "+Roads.BOONS[side]+"。"+Roads.AWARDS[side]+"。")
+    lines.append("得闲了再来，咱们下一局邮路棋。漂流信上印的邮票，我全都认得。")
     say(lines)

@@ -12,23 +12,39 @@ var marks:={}
 var ink:=-1
 var companion:=0
 var best:=0
+var pack:=[0,1,2,3]
+var scores:=[0,0,0,0,0,0]
 
 func has(id:String)->bool:
     return marks.has(id)
 
 func snapshot()->Dictionary:
-    return {"edition":1,"marks":marks.keys(),"ink":ink,"companion":companion,"best":best}
+    return {"edition":1,"marks":marks.keys(),"ink":ink,"companion":companion,"best":best,"pack":pack.duplicate(),"scores":scores.duplicate()}
 
 func restore(data):
     if not data is Dictionary or data.get("edition")!=1 or not data.get("marks") is Array:return
     var allow=EVENTS.duplicate()
-    for i in 6:allow.append_array(["start%d"%i,"done%d"%i])
+    for i in 6:allow.append_array(["start%d"%i,"done%d"%i,"won%d"%i])
     for i in 12:allow.append_array(["mail%d"%i,"seen%d"%i])
     for key in data.marks:
         if key is String and key in allow:marks[key]=true
     if data.get("ink") is int and can_wear(data.ink):ink=data.ink
     if data.get("companion") is int and can_bring(data.companion):companion=data.companion
     if data.get("best") is int and has("wing"):best=clampi(data.best,0,9999)
+
+    if valid_pack(data.get("pack")):pack=data.pack.duplicate()
+    if data.get("scores") is Array and data.scores.size()==6:
+        for i in 6:
+            if data.scores[i] is int and has("done%d"%i):scores[i]=clampi(data.scores[i],0,12)
+
+func owns(stamp:int)->bool:
+    return stamp>=0 and stamp<16 and (stamp<4 or has("mail%d"%(stamp-4)))
+
+func valid_pack(hand)->bool:
+    if not hand is Array or hand.size()!=4:return false
+    for stamp in hand:
+        if not stamp is int or not owns(stamp) or hand.count(stamp)!=1:return false
+    return true
 
 func can_bring(id:int)->bool:
     return id==0 or (id==1 and has("done0")) or (id==2 and has("done3")) or (id==3 and has("nightwatch"))
@@ -104,6 +120,7 @@ func refresh_pin(game):
         if has(key.substr(4)):pin(game,"")
         return
     var i=Roads.SIDES.find(key)
+    if i>=0 and has("done%d"%i):return
     if i<0:i=TASKS.find(key)
     if key.begins_with("ten_soot"):i=0
     if key=="ten_tail":i=3
@@ -129,6 +146,7 @@ func goal(game)->String:
         "ten_lyre","ten_kite","ten_lens":return "在"+Roads.subject(key)+"用 G 唤醒旧邮路"
         "ten_tail":return "逐层跃上云笺渡，取下尾穗"
         "ten_wing":return "前往夜航灯台，唤醒折夜"
+    if key in Roads.SIDES and has("done%d"%Roads.SIDES.find(key)):return "去找"+Roads.subject(key)+"下盘邮路棋"
     if key in Roads.WITNESS:return "沿旧邮路取印    %d / 3   ·   "%count("seal",3)+Roads.subject(key)
     return "前往拜访"+Roads.subject(key)
 

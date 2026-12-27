@@ -4,7 +4,7 @@ extends RefCounted
 const PEOPLE={
     "ten_scribe":"新任邮差 · 笺禾","ten_boat":"修船匠 · 芦婆","ten_scout":"看桥人 · 砚青",
     "ten_pilot":"风筝师 · 栖风","ten_diver":"采珠人 · 澈","ten_warden":"守钟人 · 冬弦",
-    "ten_paws":"毛线铺的 · 小桃","ten_cook":"夜摊掌勺 · 海盐","ten_reed":"采音师 · 青栎",
+    "ten_paws":"毛线铺 · 小桃","ten_cook":"夜摊掌勺 · 海盐","ten_reed":"采音师 · 青栎",
     "ten_flock":"追风童子 · 阿朔","ten_glass":"磨镜师 · 昙","ten_nurse":"巡山医师 · 北枝",
     "ten_cat":"煤球"
 }

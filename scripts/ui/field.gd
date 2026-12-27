@@ -248,7 +248,8 @@ func identify():
         if d<=obj.r and d<best:
             nearby=id
             best=d
-    cam.inspect_at=absolute(objects[nearby].pos) if nearby!="" else null
+    var watching=nearby if nearby!="" else post.voices.chosen
+    cam.inspect_at=absolute(objects[watching].pos) if watching!="" and not cam.scenic else null
 
 func lock(value:bool):
     if value:
@@ -642,6 +643,7 @@ func tips():
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             if nearby!="" and hint_rect(nearby).grow(16).has_point(q):continue
+            if post.voices.speech(self,id,p):continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
             if id.begins_with("ten_"):quest=post.expects(id)
             var c=GOLD if quest else ASH
