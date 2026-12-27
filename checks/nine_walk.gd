@@ -46,6 +46,8 @@ var crossed_air=0
 var route_launches=0
 var errors=[]
 var monitor=false
+var film=false
+var first_frame=0
 
 func press(code):
     for down in [true,false]:
@@ -151,7 +153,17 @@ func start_at_beacon():
     await enter("Harbor",Atlas.bell_landing("Harbor",5))
     if failed:return
     check(actor.is_on_floor() and absf(actor.position.y-5.77)<.025,"summit")
-    await frames(96)
+    if film:
+        await key(KEY_V)
+        await frames(142)
+        first_frame=ticks
+        print("TAKE_IN ",first_frame)
+        check(cam.scenic and cam.panorama>1.18,"opening lighthouse pan")
+        if capture:await shot("film_open")
+        await frames(50)
+        await key(KEY_V)
+        await frames(142)
+    else:await frames(96)
     if capture:await shot("beacon")
     await physics_frame
     last=actor.position
@@ -189,8 +201,17 @@ func itinerary():
         check(world.fields.Harbor.pulse.activations>0,"pulse bridge")
         if not monitor:check(peaks.light<.08 and peaks.fog<.00046 and peaks.angle<1.9 and peaks.music<.031,"environment and sound continuity")
         if capture:await shot("arrival")
+    var ended=ticks
+    if film and not failed:
+        await key(KEY_V)
+        for j in 111:
+            await physics_frame
+            check(changes==serial and travel.fades==black and current_scene==world and not actor.recovering,"one take")
+        print("TAKE_OUT ",ticks)
+        check(cam.scenic and cam.vista>10.7 and ticks-first_frame<5400,"closing view")
+        if capture:await shot("film_close")
     var report={"stamps":region_ticks,"peak":peaks,"coverage":terrain_coverage,"labels":nameplate,"air":crossed_air,
-        "start":began,"end":ticks,"ticks":steps,"metres":traveled,"jumps":actor.launches-route_launches,
+        "start":began,"end":ended,"ticks":steps,"metres":traveled,"jumps":actor.launches-route_launches,
         "rescues":actor.rescues,"fades":travel.fades-black,"scene_changes":changes-serial,"warps":travel.warps,
         "fields":travel.field_battles,"samples":trace_rows}
     save_report("hike" if not monitor else "hike_"+str(quality),report)
@@ -202,5 +223,6 @@ func _process(dt):
 func run():
     cutoff=11500
     capture=rendered and not in_movie
+    film=in_movie or "dress" in OS.get_cmdline_user_args()
     await itinerary()
     done("HIKE")
