@@ -17,7 +17,7 @@ func _draw():
     cut_panel(Rect2(141,165,492,410),Color("11242c"),RIM,9.)
     var region=Atlas.home(field.place)
     plot(region,Rect2(150,179,474,322),"",true)
-    var p=field.here()
+    var p=world_here()
     text("%s  ·  %d%%     X %+.1f    Z %+.1f    高 %.1f m"%[Atlas.NAMES[region],Book.percent(region),p.x,p.z,p.y],159,527,16,LIGHT)
     keycap("M",174,552,GOLD)
     text("大地图与路标传送",200,558,16,TEAL)

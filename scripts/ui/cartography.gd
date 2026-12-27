@@ -1,22 +1,90 @@
 extends "res://scripts/ui/ink.gd"
-## The journal and the quick map share a scale, drawing order, and coordinate transform.
+## All pages sample the same chart, including the pocket map in the pack.
+## One coordinate transform also drives hit testing, tracking and zoom.
 const Book=preload("res://scripts/overland/survey.gd")
 const Atlas=preload("res://scripts/overland/atlas.gd")
-const MAPS={"Main":preload("res://assets/ui/frontier/Main.png"),
-    "ForestTrail":preload("res://assets/ui/frontier/ForestTrail.png"),
-    "Windward":preload("res://assets/ui/frontier/Windward.png"),
-    "Tidevault":preload("res://assets/ui/frontier/Tidevault.png"),
-    "Harbor":preload("res://assets/ui/seven/Harbor.png"),"Ridge":preload("res://assets/ui/seven/Ridge.png")}
-const SCALE={"Main":3.31,"ForestTrail":3.76,"Windward":3.04,"Tidevault":3.38,"Harbor":3.17,"Ridge":3.04}
+const Geo=preload("res://scripts/overworld/geography.gd")
+const Roads=preload("res://scripts/overworld/passes.gd")
+const PAPER_MAP=preload("res://assets/ui/nine/mainland.png")
+const PAPER_METRES=Rect2(-56,-123,288,236)
+const MID=Vector2(.5,.5)
+const DOORS={"HearthInn":Vector3(-9,0,-5),"Bakehouse":Vector3(8,0,-6),"Watchroom":Vector3(-19,0,-14),"SnowInn":Vector3(-7,0,15.7)}
 const DOT={"box":Color("ffc15e"),"harvest":Color("a2ef99"),"shard":Color("fff3a8"),"rune":Color("8bf5ff"),"light":Color("ff9861"),"elite":Color("e5a7ff"),"camp":Color("ffab62"),"echo":Color("a3d3ff"),"craft":Color("ffc47b"),"scope":Color("ffc37c"),"way":Color("66f2dd"),
     "room":Color("fab377"),"vista":Color("ffd482"),"bell":Color("92f3ff"),"mural":Color("c396ff"),"veil":Color("ffb658"),"owl":Color("ffabe2")}
 var field
 var inside:Rect2
 var area=""
 var ratio=1.
+var goal=1.
+var center=MID
+var target=MID
+var drag_start=Vector2.INF
+var dragging=false
+
+func uv(p:Vector3)->Vector2:
+    return (Vector2(p.x,p.z)-PAPER_METRES.position)/PAPER_METRES.size
+
+func world_here()->Vector3:
+    if field.place in DOORS:return Geo.location(Atlas.home(field.place),DOORS[field.place])
+    return Geo.location(field.place,field.here())
+
+func screen(p:Vector3)->Vector2:
+    return inside.get_center()+(uv(p)-center)*ratio*inside.size
 
 func project(pos:Vector3)->Vector2:
-    return (inside.get_center()+Vector2(pos.x,pos.z)*SCALE[area]*ratio).round()
+    return screen(Geo.location(area,pos))
+
+func clamp_center(p:Vector2,scale_factor:float)->Vector2:
+    var low=MID/scale_factor
+    return p.clamp(low,Vector2.ONE-low)
+
+func focus(point:Vector3,factor:float,snap=false):
+    goal=factor
+    target=clamp_center(uv(point),goal)
+    if snap:
+        center=target
+        ratio=goal
+
+func zoom_at(p:Vector2,factor:float):
+    var rel=(p-inside.get_center())/inside.size
+    var pivot=center+rel/ratio
+    goal=clampf(goal*factor,1.,6.)
+    target=clamp_center(pivot-rel/goal,goal)
+
+func slide(dt):
+    var t=1.-exp(-16.*dt) if Score.motion else 1.
+    ratio=lerpf(ratio,goal,t)
+    center=clamp_center(center.lerp(target,t),ratio)
+    if absf(ratio-goal)<.0004:ratio=goal
+    if center.distance_squared_to(target)<.00000001:center=target
+
+func paper(r:Rect2):
+    inside=r
+    var src=Rect2((center-MID/ratio)*PAPER_MAP.get_size(),PAPER_MAP.get_size()/ratio)
+    draw_texture_rect_region(PAPER_MAP,r,src)
+    draw_rect(r,Color(RIM,.95),false,1.5)
+    for i in Roads.Data.LAMPS.size():
+        var p=screen(Roads.at(Roads.Data.LAMPS[i]))
+        if not inside.grow(-10.).has_point(p):continue
+        var lit=Roads.lit(i)
+        rhomb(p,8.,INK)
+        rhomb(p,5.,GOLD if lit else Color("92f6fc"),not lit)
+        if lit:rhomb(p,2.5,LIGHT)
+
+func you(radius:float):
+    var p=screen(world_here())
+    if not inside.grow(-radius-6.).has_point(p):return
+    draw_circle(p,radius+4.,INK)
+    draw_circle(p,radius+3.,LIGHT,false,1.6,true)
+    draw_circle(p,radius+5.+1.4*sin(clock*3.1),Color(LIGHT,.71),false,1.18,true)
+    lantern(p+Vector2(0,.5),radius/18.,Color("ffcf6f"))
+
+func cursor(at:Vector2,rad:float):
+    if not inside.grow(-rad-7.).has_point(at):return
+    rhomb(at,rad+5.,INK,true)
+    rhomb(at,rad+5.,LIGHT,true)
+    draw_circle(at,rad+sin(clock*3.),GOLD,false,1.55,true)
+
 func pin(p:Vector2,kind:String,cleared:bool,r=10.):
     var c=Color("84bcb0") if cleared else DOT[kind]
     draw_circle(p,r+1,Color("07171f"))
@@ -63,6 +131,7 @@ func fishing_spot():
     var spots=preload("res://scripts/seven/ledger.gd").SPOTS
     if not area in spots:return
     var p=project(spots[area][0])
+    if not inside.grow(-13.).has_point(p):return
     draw_circle(p,10.,INK)
     draw_circle(p,10.,TEAL,false,1.3,true)
     draw_circle(p+Vector2(-2.,0.),4.,TEAL)
@@ -70,63 +139,21 @@ func fishing_spot():
     draw_colored_polygon(PackedVector2Array([p,p+Vector2(6.,-4.),p+Vector2(6.,4.)]),TEAL)
     sticker("冰钓" if area=="Ridge" else "钓鱼",p+Vector2(35.,0),TEAL)
 
-func places():
-    fishing_spot()
-    for link in Atlas.LINKS[area]:
-        var q=project(Vector3(link[1],0,link[2]))
-        var dir=-1 if link[1]<0 else 1
-        var label=Atlas.NAMES[link[3]]
-        if link.size()>6:sticker(("↑ " if link[2]<0 else "↓ ")+label,q+Vector2(48,0))
-        else:sticker(("‹ "+label) if dir<0 else (label+" ›"),q+Vector2(42*dir,0))
-    if area=="Harbor":
-        sticker("市集",project(Vector3(0,0,-10.6)))
-        sticker("守灯屋",project(Vector3(-19.,0,-18.61)))
-        sticker("灯塔",project(Vector3(10.,0,24.5)))
-    if area=="Ridge":
-        sticker("驿站",project(Vector3(-12.8,0,15.7)))
-        sticker("古钟塔",project(Vector3(-6.7,0,-26.68)))
-    if area=="Main":
-        sticker("↑ 荧光林道",project(Vector3(0,0,-13.6)))
-        sticker("旅店",project(Vector3(-11.,0,-9.5)),PAPER)
-        sticker("工坊",project(Vector3(10.3,0,-10.4)),PAPER)
-    if area=="ForestTrail":
-        sticker("↑ 古树遗迹",project(Vector3(0,0,-16.9)))
-        sticker("↓ 森荫镇",project(Vector3(0,0,19.8)))
-    var p=inside.position+Vector2(31,35)
-    draw_arc(p,14,0.,TAU,24,RIM,1.,true)
-    draw_colored_polygon(PackedVector2Array([p-Vector2(0,21),p+Vector2(7,10),p+Vector2(0,5),p+Vector2(-7,10)]),GOLD)
-    text("北",p.x,p.y+39,14,LIGHT,serif,1)
-
 func plot(region:String,r:Rect2,selected="",compact=false):
     area=region
-    inside=r
-    ratio=r.size.x/352.
-    var rad=7.0 if compact else 10.
-    draw_texture_rect(MAPS[area],inside,false)
-    draw_rect(inside,Color(RIM,.74),false,1.5)
-    if not compact:places()
+    if compact:focus(world_here(),2.82,true)
+    paper(r)
+    var rad=6.0 if compact else (7. if ratio<1.75 else 10.)
+    if not compact:fishing_spot()
     for id in Book.SITE[area]:
         var row=Book.SITE[area][id]
         if compact and not Book.found(id) and row[0] in ["echo","harvest"]:continue
-        pin(project(row[2]),row[0],Book.found(id),rad)
-    pin(project(Atlas.STATIONS[area]),"way",false,rad)
+        var pt=project(row[2])
+        if inside.grow(-rad-2.).has_point(pt):pin(pt,row[0],Book.found(id),rad)
+    var station=project(Atlas.STATIONS[area])
+    if inside.grow(-rad-2.).has_point(station):pin(station,"way",false,rad)
     if selected!="" or Journey.pin_place==area:
         var id=selected if selected!="" else Journey.pin_id
         var info=Book.location(area,id)
-        if not info.is_empty():
-            var q=project(info[2])
-            var size=rad+5.+sin(clock*3.)
-            rhomb(q,size+3.,INK,true)
-            rhomb(q,size+3.,LIGHT,true)
-            draw_circle(q,rad+2.,GOLD,false,1.4,true)
-    if Atlas.home(field.place)==region:
-        var pos=field.here()
-        if field.place=="HearthInn":pos=Vector3(-9,0,-5)
-        if field.place=="Bakehouse":pos=Vector3(8,0,-6)
-        if field.place=="Watchroom":pos=Vector3(-19,0,-14)
-        if field.place=="SnowInn":pos=Vector3(-7,0,15.7)
-        var you=project(pos)
-        draw_circle(you,rad+1,Color("312517"))
-        draw_circle(you,rad+1,LIGHT,false,1.44,true)
-        draw_circle(you,rad*.64,Color("fff7d9"))
-        draw_circle(you,rad+4.+1.4*sin(clock*3.1),Color(LIGHT,.66),false,1.18,true)
+        if not info.is_empty():cursor(project(info[2]),rad+4.)
+    you(rad)

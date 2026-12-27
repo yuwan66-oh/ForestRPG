@@ -1,94 +1,93 @@
 extends "res://scripts/ui/cartography.gd"
-## A schematic route map. Island centers use integer coordinates on the original
-## 396x239 texture. Roads between them follow the same graph as field arrows.
-const PAPER_MAP=preload("res://assets/ui/seven/world.png")
+## Labels and waypoints on the same continuous relief as the field.
 const REGIONS=Rect2(78,119,792,478)
 const WORLD=Rect2(515,613,116,46)
 const DETAIL=Rect2(894,542,302,49)
-const CENTERS=[Vector2(94,128),Vector2(55,46),Vector2(252,137),Vector2(188,46),Vector2(166,200),Vector2(328,48)]
-const EDGES={
-    Vector2i(0,1):[Vector2(71,104),Vector2(57,89),Vector2(59,62)],
-    Vector2i(0,2):[Vector2(144,126),Vector2(164,117),Vector2(199,133)],
-    Vector2i(0,4):[Vector2(95,145),Vector2(86,181),Vector2(111,193)],
-    Vector2i(1,3):[Vector2(97,45),Vector2(114,36),Vector2(147,46)],
-    Vector2i(2,3):[Vector2(219,118),Vector2(199,96),Vector2(195,60)],
-    Vector2i(2,5):[Vector2(283,122),Vector2(326,107),Vector2(328,64)]
-}
+const EDGES=[Vector2i(0,1),Vector2i(0,2),Vector2i(0,4),Vector2i(1,2),Vector2i(1,5),
+    Vector2i(2,3),Vector2i(2,5),Vector2i(3,5),Vector2i(2,4)]
+const OFFSET=[-21.,-23.,-20.,-20.,-20.,16.]
+
+func label(i):
+    var loc=Geo.HOME[Atlas.OUTDOORS[i]]
+    var p=screen(loc+Vector3(0,0,OFFSET[i]/ratio))
+    return Rect2(p.round()-Vector2(68,16),Vector2(136,32))
 
 func island_rect(i):
-    return Rect2(REGIONS.position+CENTERS[i]*2.-Vector2(98,69),Vector2(196,133))
+    var points=[screen(world_here())]
+    if Journey.pin_id!="":
+        var s=Book.location(Journey.pin_place,Journey.pin_id)
+        if not s.is_empty():points.append(screen(Geo.location(Journey.pin_place,s[2])))
+    var block=label(i)
+    for offset in [Vector2.ZERO,Vector2(0,-23),Vector2(0,-54),Vector2(0,30),Vector2(86,0),Vector2(-82,0),Vector2(0,68)]:
+        var rect=Rect2(block.position+offset,block.size)
+        if not inside.grow(-3.).encloses(rect):continue
+        var free=true
+        for pt in points:
+            if rect.grow(23.).has_point(pt):free=false
+        for j in Atlas.OUTDOORS.size():
+            if i!=j and label(j).grow(12.).intersects(rect):free=false
+        if free:return rect
+    return Rect2()
 
 func service_rect(i):
     return Rect2(894,238+i*44,302,39)
 
 func offshore(a,b):
-    var links=[]
-    var src=Atlas.OUTDOORS[a]
-    var dest=Atlas.OUTDOORS[b]
-    for j in 6:
-        if src==dest:break
-        var nxt=Atlas.next_leg(src,dest)
-        if nxt==src:break
-        var first=Atlas.OUTDOORS.find(src)
-        var last=Atlas.OUTDOORS.find(nxt)
-        links.append(Vector2i(mini(first,last),maxi(first,last)))
-        src=nxt
-    return links
+    var queue=[[a,[]]]
+    var visited=[a]
+    while not queue.is_empty():
+        var head=queue.pop_front()
+        if head[0]==b:return head[1]
+        for edge in EDGES:
+            if head[0]!=edge.x and head[0]!=edge.y:continue
+            var peer=edge.x+edge.y-head[0]
+            if peer not in visited:
+                queue.append([peer,head[1]+[edge]])
+                visited.append(peer)
+    return []
 
 func ports(index,found,colors):
-    draw_texture_rect(PAPER_MAP,REGIONS,false)
-    draw_rect(REGIONS,RIM,false,1.5)
+    paper(REGIONS)
     var here=Atlas.OUTDOORS.find(Atlas.home(field.place))
-    var selected=offshore(here,index)
-    for edge in EDGES:
-        var points=EDGES[edge]
-        var hot=edge in selected
-        var steps=11 if edge.y==4 or edge.y==5 else 8
-        for j in steps:
-            var t=(j+.5)/steps
-            var pt=REGIONS.position+2.*points[0].bezier_interpolate(points[1],points[1],points[2],t)
-            draw_circle(pt,3,DARK_SEA)
-            draw_circle(pt,2.2 if hot else 1.63,LIGHT if hot else Color("b39566"))
-    for j in range(11):
-        var a=clock*(.37 if Score.motion else 0.)+j*8.7
-        var c=Color(PAPER,.33+.28*sin(a*3.))
-        var pt=REGIONS.position+Vector2(320+sin(a*.12+j)*302,227+sin(a)*196)
-        rhomb(pt,1.86,c)
     var region=Atlas.OUTDOORS[index]
     for j in Atlas.OUTDOORS.size():
         var name_id=Atlas.OUTDOORS[j]
         var chosen=index==j
         var tint=colors[j]
-        var tag=REGIONS.position+CENTERS[j]*2.+Vector2(0,44)
+        var rect=island_rect(j)
+        if not rect.has_area():continue
+        var tag=rect.get_center()
         var status="%d%%"%Book.percent(name_id) if found.call(name_id) else "未至"
-        var rect=Rect2(tag.x-81,tag.y-18,162,36)
-        if chosen:cut_panel(rect.grow(4.),Color(INK,.52),Color(GOLD,.68),10.)
-        cut_panel(rect,Color("533924") if chosen else Color("0a1a23ef"),GOLD if chosen else Color(tint,.79),7.)
-        if here==j:lantern(tag+Vector2(-63.,2.),.43,GOLD)
-        else:rhomb(tag+Vector2(-63.,0.),4.5,tint,not found.call(name_id))
-        text(Atlas.NAMES[name_id],tag.x-48,tag.y+6,18,LIGHT if chosen else PAPER,serif)
-        text(status,tag.x+69,tag.y+6,15,tint,ui,2)
-        if chosen:
-            var loc=REGIONS.position+CENTERS[j]*2.+Vector2(-80.,-34.)
-            draw_circle(loc,11.,INK)
-            rhomb(loc,7.+sin(clock*4.)*.88,GOLD,true)
-            rhomb(loc,3.,GOLD)
+        if chosen:cut_panel(rect.grow(3.),Color(INK,.63),GOLD,9.)
+        cut_panel(rect,Color("553922") if chosen else Color("081922f0"),GOLD if chosen else Color(tint,.79),6.)
+        rhomb(tag-Vector2(54.,0.),4.5,GOLD if chosen else tint,not found.call(name_id))
+        text(Atlas.NAMES[name_id],tag.x-43,tag.y+6,17,LIGHT if chosen else PAPER,serif)
+        text(status,tag.x+59,tag.y+5,14,tint,ui,2)
+    if Journey.pin_id!="":
+        var s=Book.location(Journey.pin_place,Journey.pin_id)
+        if not s.is_empty():
+            var pt=screen(Geo.location(Journey.pin_place,s[2]))
+            if inside.grow(-17.).has_point(pt):
+                pin(pt,"way",false,8.)
+                cursor(pt,10.)
+    you(10.)
+    var plaque=Rect2(432,540,420,39)
+    if screen(world_here()).y<plaque.position.y-14. or screen(world_here()).x<plaque.position.x-14.:
+        cut_panel(plaque,Color("0a1923de"),Color(RIM,.82),7.)
+        rhomb(Vector2(452,560),4.5,Color("8ff2ff"),true)
+        text("引路灯  %d / 9"%Roads.count(),466,565,15,LIGHT)
+        text("滚轮或 ± 缩放    拖动    %.1f×"%ratio,832,565,15,ASH,ui,2)
     var r=Book.ratio(region)
     text(Atlas.NAMES[region],896,149,24,LIGHT,serif)
     text(Journey.Guide.band(region),1026,148,17,GOLD,num)
     text("%02d / %02d"%[r.x,r.y],1190,148,19,colors[index],num,2)
     bar(Rect2(894,168,301,5),r.x/float(r.y),colors[index])
-    var advice="已在这里   ·   选择去处，沿箭头前行"
+    var advice="你在这里    ·    选取下方目的地"
     if here!=index:
-        var src=Atlas.OUTDOORS[here]
-        var next=Atlas.next_leg(src,region)
-        var toward=""
-        for link in Atlas.LINKS[src]:
-            if link[3]==next:toward=Atlas.heading(link)
-        if src=="Main" and next=="ForestTrail":toward="北行"
-        if src=="ForestTrail" and next=="Main":toward="南行"
-        advice="先%s至%s    ·    %d 段路"%[toward,Atlas.NAMES[next],selected.size()]
-    if field.place not in Atlas.OUTDOORS:advice="从南门回到"+Atlas.NAMES[Atlas.OUTDOORS[here]]
+        var v=Geo.HOME[region]-world_here()
+        var heading=["东","东南","南","西南","西","西北","北","东北"][posmod(roundi(atan2(v.z,v.x)*4./PI),8)]
+        advice="%s方   ·   直线 %.0f m   ·   %d 段路"%[heading,Vector2(v.x,v.z).length(),offshore(here,index).size()]
+    if field.place not in Atlas.OUTDOORS:advice="出门后回到"+Atlas.NAMES[Atlas.OUTDOORS[here]]
     text(advice,896,200,16,PAPER)
     text("追踪目的地",895,228,15,GOLD)
     text("数字键或点击",1191,228,15,ASH,ui,2)
@@ -119,5 +118,3 @@ func ports(index,found,colors):
     cut_panel(DETAIL,Color("473828"),GOLD,8.)
     keycap("E",926,566,LIGHT)
     text("展开地区手记",1059,574,19,PAPER,serif,1)
-
-const DARK_SEA=Color("0c2027")

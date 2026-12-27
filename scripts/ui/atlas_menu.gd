@@ -38,6 +38,9 @@ func open(fast=false):
     var here=Atlas.home(field.place)
     set_area(Atlas.OUTDOORS.find(here))
     if mode=="travel":next_visit()
+    recenter(true)
+    drag_start=Vector2.INF
+    dragging=false
     show()
     Score.cue("page",-7.)
 
@@ -70,11 +73,29 @@ func set_area(i):
         for j in sequence.size():
             if not Book.found(sequence[j]):row=j;break
     set_row(row)
+    recenter()
 
 func set_row(i):
     row=posmod(i,sequence.size())
     cursor_id=sequence[row]
     start=clampi(row-2,0,sequence.size()-5)
+    if mode=="journal":
+        var mark=Geo.location(area,Book.SITE[area][cursor_id][2])
+        var offset=((uv(mark)-target)*goal).abs()
+        if maxf(offset.x,offset.y)>.42:
+            focus(mark,goal)
+
+func recenter(snap=false):
+    if mode in ["travel","world"]:
+        focus(Geo.HOME[area],1. if snap or mode=="travel" else goal,snap)
+    elif mode=="bells":
+        var run=Atlas.BELLS[area]
+        var middle=run[3].lerp(Atlas.bell_landing(area,run[2]-1),.5)
+        focus(Geo.location(area,middle),3.9,true)
+    else:
+        var at=Geo.HOME[area]
+        if here() and Geo.distance_to(area,world_here())>0.:at=world_here()
+        focus(at,2.78,snap)
 
 func complain(s):
     info=s
@@ -92,16 +113,19 @@ func toggle():
         mode="travel"
         info=""
         if here():next_visit()
+    recenter(true)
     Score.cue("page",-7.)
 
 func bells_page():
     mode="journal" if mode=="bells" else "bells"
     info=""
+    recenter(true)
     Score.cue("page",-6.,1.08)
 
 func overview():
     mode="journal" if mode=="world" else "world"
     info=""
+    recenter(true)
     Score.cue("page",-7.,.92)
 
 func choose():
@@ -146,9 +170,31 @@ func entry(i):
 
 func _input(event):
     if not visible or launching or Travel.busy:return
+    if event is InputEventMouseMotion and drag_start!=Vector2.INF:
+        if drag_start.distance_to(event.position)>4.:dragging=true
+        if dragging:
+            target=clamp_center(target-event.relative/(inside.size*goal),goal)
+            get_viewport().set_input_as_handled()
+        return
+    if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+        if event.pressed and inside.has_point(event.position) and mode in ["world","journal"]:
+            drag_start=event.position
+            dragging=false
+            get_viewport().set_input_as_handled()
+            return
+        if not event.pressed:
+            if drag_start==Vector2.INF:return
+            drag_start=Vector2.INF
+            get_viewport().set_input_as_handled()
+            if dragging or not inside.has_point(event.position):return
     if event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
             KEY_H:overview()
+            KEY_PLUS,KEY_EQUAL,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT:
+                if mode in ["world","journal"]:
+                    var anchor=screen(Geo.HOME[area]) if mode=="world" else project(Book.SITE[area][cursor_id][2])
+                    zoom_at(anchor if inside.has_point(anchor) else inside.get_center(),.8 if event.keycode in [KEY_MINUS,KEY_KP_SUBTRACT] else 1.25)
+            KEY_HOME:recenter(true)
             KEY_1,KEY_2,KEY_3,KEY_4:
                 if mode=="world":track("@"+str(event.keycode-KEY_1))
             KEY_J:
@@ -172,12 +218,13 @@ func _input(event):
             _:pass
         if event.keycode in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:Score.cue("letter",-11.,1.12)
         get_viewport().set_input_as_handled()
-    if event is InputEventMouseButton and event.pressed:
+    if event is InputEventMouseButton and (event.pressed or event.button_index==MOUSE_BUTTON_LEFT):
         var p=event.position
         if event.button_index==MOUSE_BUTTON_RIGHT or EXIT.has_point(p):close()
         elif event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
             var delta=-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1
-            if mode!="journal":set_area(index+delta)
+            if inside.has_point(p) and mode in ["world","journal"]:zoom_at(p,.8 if delta>0 else 1.25)
+            elif mode!="journal":set_area(index+delta)
             else:set_row(row+delta)
         elif ALBUM.has_point(p):
             close()
@@ -216,6 +263,7 @@ func _input(event):
 
 func _process(dt):
     if visible:
+        slide(dt)
         tick(dt)
         timeout-=dt
         if timeout<=0.:info=""
@@ -226,7 +274,7 @@ func _draw():
     cut_panel(SHEET,Color("091720fd"),GOLD,21.,1.75)
     cut_panel(SHEET.grow(-7),Color.TRANSPARENT,Color(RIM,.74),16.,.99)
     lantern(Vector2(100,76),.7)
-    text({"world":"六地总图","journal":"旅途手记","travel":"路标传送","bells":"风铃连跳"}[mode],129,86,27,LIGHT,serif)
+    text({"world":"苍林全图","journal":"旅途手记","travel":"路标传送","bells":"风铃连跳"}[mode],129,86,27,LIGHT,serif)
     for i in Atlas.OUTDOORS.size():
         var rect=tab(i)
         var place=Atlas.OUTDOORS[i]
@@ -242,7 +290,14 @@ func _draw():
     footer()
 
 func region_detail():
-    plot(area,MAP,cursor_id if mode=="journal" else "")
+    if mode=="travel":
+        paper(MAP)
+        for key in Atlas.OUTDOORS:
+            var at=screen(Geo.location(key,Atlas.STATIONS[key]))
+            pin(at,"way",false,9.)
+            sticker(Atlas.NAMES[key],at-Vector2(0,26.),LIGHT if key==area else (PAPER if known(key) else ASH))
+        you(9.)
+    else:plot(area,MAP,cursor_id if mode=="journal" else "")
     var progress=Book.ratio(area)
     text(Atlas.NAMES[area],817,151,25,LIGHT,serif)
     text(Journey.Guide.band(area),953,149,18,GOLD,num)
@@ -263,7 +318,7 @@ func region_detail():
 
 func footer():
     rule(77,1198,608,Color(RIM,.65))
-    var p=field.here()
+    var p=world_here()
     text("%s   X%+.1f   Z%+.1f   高 %.1f m"%[Atlas.NAMES[field.place],p.x,p.z,p.y],79,636,15,LIGHT)
     text("世界 %d%%    灯芯 %d/8    共鸣 +%d%%"%[Book.percent(),Book.shards(),floori(Book.shards()*.5)*4],79,662,15,TEAL)
     text("← →   切区",410,636,15,ASH)
@@ -287,6 +342,7 @@ func footer():
 func trial():
     var course=Atlas.BELLS[area]
     var start_pos=course[3]
+    var global_start=Geo.location(area,start_pos)
     var start_dot=project(start_pos)
     var last=start_dot
     for i in course[2]:
@@ -307,7 +363,7 @@ func trial():
     rule(817,1194,329,Color(RIM,.54))
     text("到风铃木架旁按 C，起跳时开始计时。",819,366,17,PAPER)
     text(("朝西" if area=="Harbor" else "朝北")+"逐个落上标记平台，中途可按 C 退出。",819,398,17,PAPER)
-    text("起点    X %+.1f    Z %+.1f"%[start_pos.x,start_pos.z],819,438,16,GOLD)
+    text("起点    X %+.1f    Z %+.1f"%[global_start.x,global_start.z],819,438,16,GOLD)
     text("任选四地完赛，让星屑跟随你的脚步。",819,473,16,ASH)
     for i in Atlas.OUTDOORS.size():
         var key=Atlas.OUTDOORS[i]
@@ -336,8 +392,8 @@ func journal():
     stroke(Vector2(1201,240),Vector2(1201,450),Color(FAINT,.48),1.)
     stroke(Vector2(1201,240+slider),Vector2(1201,281+slider),GOLD,2.)
     var d=Book.SITE[area][cursor_id]
-    var q:Vector3=d[2]
-    var h="地面" if q.y==0 else "高 %.1f m"%q.y
+    var q=Geo.location(area,d[2])
+    var h="海拔 %.1f m"%q.y
     text("第 %02d 项   ·   %s     X %+.1f   Z %+.1f"%[row+1,h,q.x,q.z],819,482,16,GOLD)
     var clues={"box":"听见木匣声后，靠近按 E 开启。","light":"从小径助跑连跳，靠近灯盏按 E。","shard":"每两枚灯芯使攻击增强 4%。","camp":"按 E 休整，在篝火旁按 R 传送。","rune":"踏上圆形符文，唤回水下的石桥。","elite":"踏亮三道潮印，寻找月下守望者。","craft":"收集金穗麦与香苹果，送至镇上的炉边。","echo":"靠近星点按 E，可再次回味此处的记忆。","scope":"点亮三盏古灯，登上六重石阶。","harvest":"寻找摇曳的金色灯芯，靠近后按 E。"}
     clues.merge({"room":"按 E 推门，进屋后查看海图或在炉边休整。","vista":"从东面向西跳上灯塔，按 E 看海。","bell":"登上高台用 G 敲钟。先敲两侧，再敲主钟。","owl":"在钟塔的星盘前与古鸮决斗。","mural":"用 G 照出画中的记忆。","veil":"向水面施放 G，循星光寻找隐匣。"})
