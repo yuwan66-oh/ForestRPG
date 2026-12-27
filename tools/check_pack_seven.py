@@ -10,7 +10,7 @@ def stub(key):
     path=PROBE/(key+'.gd')
     data=(SRC/'checks'/(key+'.gd')).read_text('utf8')
     text=data.replace('res://checks/seven/',JS).replace('res://checks/journey/',JS)
-    text=text.replace('res://checks/eight/',JS)
+    text=text.replace('res://checks/eight/',JS).replace('res://checks/nine/',JS)
     text=text.replace('res://checks/arena','user://arena').replace('res://checks/stag/','user://stag/')
     text=re.sub(r'res://checks/([^"]+?\.gd)"',lambda m:(PROBE/m[1]).as_posix()+'"',text)
     if key=='matte':
@@ -40,9 +40,19 @@ def mounted(keys,show=False):
     assert digest(DELIVERY/ZIP_NAME)==meta['zip_sha']
     for name in ['driver','sightlines','stems','rgb','seven_driver','seven_duel','seven_path','seven_pulse']:
         stub(name)
-    if VERSION==8:
+    if VERSION>=8:
         for name in ['seven_trek','eight_plan','eight_route']:stub(name)
         if 'eight_grind' in keys:stub('eight_journey')
+    if VERSION>=9:
+        needed=list(keys)
+        visited=set()
+        while needed:
+            key=needed.pop()
+            if key in visited:continue
+            visited.add(key)
+            stub(key)
+            src=(SRC/'checks'/(key+'.gd')).read_text('utf8')
+            needed.extend(re.findall(r'res://checks/([a-z0-9_]+)\.gd',src))
     for key in keys:
         label=key.split('/')[-1]+('_render' if show else '')
         home=WORK/'mounted'/label

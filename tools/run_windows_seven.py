@@ -57,6 +57,28 @@ def compare(a,b,minimum):
     d=float(np.abs(np.array(a,dtype='float32')-np.array(b,dtype='float32')).mean())
     print('view change',round(d,3))
     assert d>minimum,d
+def entered(w,name,minimum=40):
+    """Wait out an allowed title/arena transition, never an outdoor crossing.
+
+    Compiling a cold shader cache can keep the screen black beyond a fixed
+    delay. Two stable samples followed by a live capture make the recorded
+    entry and the very next keypress observably belong to the new scene.
+    """
+    if VERSION!=9:return w.shot(name)
+    previous=None
+    for _ in range(80):
+        image=w.frame()
+        pixels=np.asarray(image)[::6,::6,:3]
+        level=float(pixels.mean())
+        if previous is not None and level>minimum and pixels.std()>23 and abs(level-previous)<3:
+            time.sleep(.32)
+            shot=w.shot(name)
+            assert np.asarray(shot)[::6,::6,:3].mean()>minimum,name
+            return shot
+        previous=level
+        time.sleep(.14)
+    raise RuntimeError('Scene never settled '+name)
+
 def boot(home):
     with win.Window('fresh',EXE,bare=True,home=home) as w:
         with GameAudio(w,'pid') as audio:
@@ -66,7 +88,7 @@ def boot(home):
             title=w.shot('title')
             audio.mark('start')
             w.key('enter',delay=2.9)
-            town=w.shot('town')
+            town=entered(w,'town',95)
             compare(title,town,14.)
             audio.mark('jump')
             w.send('space',True)
@@ -107,7 +129,7 @@ def boot(home):
         w.ready()
         w.shot('title')
         w.key('enter',delay=2.7)
-        w.shot('continue')
+        entered(w,'continue',95)
         w.key('tab')
         w.shot('inventory')
         w.key('right')
@@ -143,7 +165,7 @@ def import_old(home,case):
         assert digest(slot)==digest(fixture)
         assert digest(profile(home)/'lantern_options.cfg')==digest(previous/'lantern_options.cfg')
         w.key('enter',delay=3.1)
-        w.shot('legacy')
+        entered(w,'legacy')
         w.key('h')
         w.shot('atlas')
         w.key('esc')
@@ -178,7 +200,7 @@ def play(home,area):
             audio.mark('continue')
             front=w.shot('title')
             w.key('enter',delay=3.3)
-            here=w.shot('arrival')
+            here=entered(w,'arrival')
             compare(front,here,12.)
             audio.mark('pulse')
             w.key('g',delay=.17)
@@ -187,7 +209,7 @@ def play(home,area):
             if area=='Summit':
                 audio.mark('boss')
                 w.key('e',delay=3.85)
-                owl=w.shot('guardian')
+                owl=entered(w,'guardian')
                 compare(here,owl,14.)
                 w.key('7',delay=.51)
                 w.shot('lightning')
@@ -232,7 +254,7 @@ def extras(home,mode):
             w.key('right')
             w.shot('presets')
         w.key('enter',delay=3.04)
-        start=w.shot('fight')
+        start=entered(w,'fight',22)
         w.key('e',delay=.09)
         w.shot('boost')
         w.key('1',delay=.27)
