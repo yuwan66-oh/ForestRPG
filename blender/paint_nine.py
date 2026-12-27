@@ -116,7 +116,13 @@ def roads(image, mask):
                     dx, dz = abs(X+px/T-cx)-w, abs(Z+pz/T-cz)-d
                     dist = hypot(max(0., dx), max(0., dz))+min(0., max(dx, dz))
                     weights.append(1/(1+max(0., 6+dist)*.21)**3)
-                lane = rng.choices(lanes, weights=weights)[0]
+                # A warm stone carries a little of the next valley's colour.
+                # Keep variation between chips but avoid alternating stripes
+                # of pure orange and violet along a descending road.
+                pigment = rng.choices(lanes, weights=weights)[0]
+                total = sum(weights)
+                lane = [tuple(round(.27*c + .73*sum(w*zone[k][s] for zone, w in zip(lanes, weights))/total)
+                              for s, c in enumerate(tone)) for k, tone in enumerate(pigment)]
                 for h in range(9):
                     m, q = px+round(rng.gauss(0, 10)), pz+round(rng.gauss(0, 9))
                     if mask[q//T, m//T] != 1:
