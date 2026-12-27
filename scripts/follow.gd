@@ -153,13 +153,13 @@ func _process(delta):
         var lookout=village.lookout() if scenic and emphasis==0. else Vector2.ZERO
         panorama=lerpf(panorama,lookout.x,1.-exp(-delta*2.84))
         yaw+=lookout.y*panorama
-        if panorama>.001 and lookout.x==0.:yaw=lerpf(rotation.y,dialog_yaw,1.-exp(-delta*3.))
+        if panorama>.001 and lookout.x==0.:yaw=lerp_angle(dialog_yaw,rotation.y,panorama*.58)
     rotation.y=lerp_angle(rotation.y,yaw,1.-exp(-delta*6.2))
     zoom=lerpf(zoom,emphasis,1.-exp(-delta*3.9))
     focus = focus.lerp(target(),1.0-exp(-(4.5 if emphasis>0 else 7.8)*delta))
     position = focus + basis.z * distance()
     attributes.dof_blur_near_distance=(15.8 if room else 14.5)-zoom*3.68+vista*.84+panorama*41.
-    attributes.dof_blur_far_distance=(23.6 if room else 24.5)-zoom*6.2+vista*1.46+panorama*113.
+    attributes.dof_blur_far_distance=(23.6 if room else 24.5)-zoom*6.2+vista*1.46+panorama*137.
     attributes.dof_blur_amount=(.044 if room else .033)+zoom*.021
     var sprite = player.sprite
     var mat = outline.material_override

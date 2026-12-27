@@ -259,6 +259,7 @@ func activate():
     Score.cue("seven_pulse",-6.)
     if bridge_near():awaken_stones()
     if f.festival:f.festival.pulse()
+    if f.joined:f.world.continent.passes.pulse(f)
     if place=="Windward":light_wind()
     elif place=="Ridge":ring_bells()
     for slot in artifacts:

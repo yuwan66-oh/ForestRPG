@@ -6,6 +6,7 @@ const Atlas=Geo.Atlas
 const Relief=preload("res://scripts/overworld/terrain.gd")
 const Climate=preload("res://scripts/overworld/climate.gd")
 var terrain:=Relief.new()
+var passes:=preload("res://scripts/overworld/passes.gd").new()
 var climate:=Climate.new()
 var streaming:=preload("res://scripts/overworld/streaming.gd").new()
 var zones:={}
@@ -40,6 +41,8 @@ func _ready():
         add_child(sector)
         trees.append_array(sector.trees)
         houses.append_array(sector.houses)
+    passes.name="Passes"
+    add_child(passes)
     if Travel.destination in zones:region=Travel.destination
     climate.update(self,true)
 
@@ -123,8 +126,8 @@ func lookout()->Vector2:
     var lift=smoothstep(2.3,5.46,p.y)
     match region:
         "Windward":return Vector2(lift,.14)
-        "Ridge":return Vector2(lift,-2.76)
-        "Harbor":return Vector2(lift,-.47)
+        "Ridge":return Vector2(lift,2.54)
+        "Harbor":return Vector2(lift*1.21,-.195)
     return Vector2(lift*.51,-.42)
 
 func _process(_delta):

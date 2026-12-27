@@ -1,6 +1,8 @@
 extends "res://checks/driver.gd"
 func run():
-    await load_at(travel.TRAIL)
+    await load_outdoor("ForestTrail")
+    var surface=current_scene
+    var fades=travel.fades
     await plant(0,3)
     var initial=field().patrol.position
     await walk_to(0,-1.42)
@@ -15,7 +17,8 @@ func run():
     await walk_to(-3.35,-1.4,true)
     await arrive("BossArena")
     if failed:done("WARM");return
-    var a=current_scene
+    var a=battle()
+    check(a==travel.skirmish and current_scene==surface and travel.fades==fades,"embedded field fight")
     var r=a.rules
     check(r.warm and r.stag_hp==264 and r.shield==2 and a.deer.hframes==6,"spirit")
     await frames(75)
@@ -45,7 +48,8 @@ func run():
     await arrive("ForestTrail")
     if failed:done("WARM");return
     check(field().patrol==null and r.hp==184 and r.mp==44 and game.hp==236 and game.mp==63 and game.hero.rank==2 and game.encounter=="","persist battle costs")
-    check(field().player.position.distance_to(game.respawn)<.075,"respawn north of bridge")
+    check(current_scene==surface and not travel.skirmish and travel.fades==fades,"same world on return")
+    check(field().here().distance_to(game.respawn)<.075,"respawn north of bridge")
     check(field().ttl>0 and travel.title.modulate.a>.9 and not field().toast_area().intersects(travel.title.get_global_rect()),"separate reward and map captions")
     await shot("reentry")
     await frames(67)

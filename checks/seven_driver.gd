@@ -68,7 +68,8 @@ func bind_field():
     cam=field().cam
 
 func zone(place):
-    await load_at(Atlas.PATH[place])
+    if place in Atlas.OUTDOORS:await load_outdoor(place)
+    else:await load_at(Atlas.PATH[place])
     bind_field()
     await frames(6)
     check(actor.is_on_floor() and is_equal_approx(cam.rotation_degrees.x,-29.),place+" safe spawn & camera")

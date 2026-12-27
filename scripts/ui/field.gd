@@ -644,7 +644,8 @@ func objective():
     text("手记",197,684,16,PAPER)
     var guide=""
     if place in Atlas.OUTDOORS and not Travel.busy and ttl<=0 and Travel.title.modulate.a<.01:
-        for link in Atlas.LINKS[place]:
+        if joined:guide=world.continent.passes.hint()
+        for link in [] if joined else Atlas.LINKS[place]:
             if here().distance_to(Vector3(link[1],0,link[2]))<6.5:
                 guide=Atlas.heading(link)+"  ·  "+Atlas.NAMES[link[3]]
         if extras.near_station():guide="R   路标传送     U   引怪铃     K   猎记     Y   深渊"
@@ -718,6 +719,8 @@ func tracking():
     if place not in Atlas.OUTDOORS:
         at=Vector3(0,0,4.6)
         msg="前往南门"
+    elif place!=region and joined:
+        at+=world.continent.Geo.HOME[region]-world.position
     elif place!=region:
         var leg=Atlas.next_leg(place,region)
         msg="经由 "+Atlas.NAMES[leg]

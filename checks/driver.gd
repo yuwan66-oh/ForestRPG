@@ -62,6 +62,18 @@ func click(x,y,button=MOUSE_BUTTON_LEFT):
         Input.parse_input_event(e)
     await frames(2)
 
+func load_outdoor(id:String):
+    # Unit probes enter via the production overworld, including all neighbours.
+    # Read the authored default spawn rather than duplicating it in the tests.
+    var sample=load(game.Atlas.PATH[id]).instantiate()
+    var point=sample.get_node("Player").position
+    sample.free()
+    travel.destination=id
+    if not check(change_scene_to_file(travel.OVERWORLD)==OK,"open continental probe"):return
+    await scene_changed
+    current_scene.arrive(id,point_in_scene(point),Vector2.DOWN)
+    await frames(5)
+
 func load_at(path):
     if not check(change_scene_to_file(path)==OK,"load "+str(path)):
         quit(2)
@@ -76,8 +88,16 @@ func wait_for(fn:Callable,n=180):
         await process_frame
     return false
 
+func battle():
+    return travel.skirmish if travel.skirmish else current_scene
+
+func reached(id):
+    if not current_scene or travel.busy:return false
+    if travel.skirmish:return id=="BossArena" and current_scene.name=="Overworld"
+    return current_scene.name==id or (current_scene.name=="Overworld" and current_scene.region==id)
+
 func arrive(name_id):
-    var ok=await wait_for(func():return current_scene!=null and (current_scene.name==name_id or (current_scene.name=="Overworld" and current_scene.region==name_id)) and not travel.busy,180)
+    var ok=await wait_for(reached.bind(name_id),180)
     if not check(ok,"arrive "+name_id):return
     check(travel.shade.modulate.a==0,"transition fade")
     print("Arrived ",name_id," at ",ticks)
@@ -135,7 +155,7 @@ func walk_to(x,z,exit_map:=false,limit:=700):
         check(current_scene==from and hero.position.distance_to(target)<.15,"walking "+str(start_pos)+" -> "+str(target)+" ended "+str(hero.position if is_instance_valid(hero) else null))
 
 func wait_turn(cap:=670):
-    var arena=current_scene
+    var arena=battle()
     if not check(arena.busy,"command accepted on turn %d"%arena.rules.turn):return
     var ok=await wait_for(func():return not arena.busy,cap)
     check(ok and arena.hud.active and arena.rules.state in ["choose","defeat","victory"],"turn completed")

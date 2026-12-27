@@ -7,6 +7,8 @@ const EARTH=preload("res://assets/models/nine_land.glb")
 const INK=preload("res://assets/models/nine_land_IXEarth.png")
 static var relief:ConcavePolygonShape3D
 static var texels:Image
+static var heights=PackedFloat32Array()
+const STRIDE=273
 var sea:MeshInstance3D
 var blocks:=0
 
@@ -23,6 +25,11 @@ func _ready():
     if not relief:
         relief=ConcavePolygonShape3D.new()
         relief.set_faces(faces)
+        heights.resize(STRIDE*(int(Geo.BOUNDS.size.y)+1))
+        heights.fill(NAN)
+        for v in faces:
+            var index=roundi(v.x-Geo.BOUNDS.position.x)+STRIDE*roundi(v.z-Geo.BOUNDS.position.y)
+            heights[index]=v.y
     var base=StaticBody3D.new()
     base.name="Watershed"
     base.collision_layer=2
@@ -40,6 +47,15 @@ func _ready():
     sea.material_override.shader=preload("res://scripts/overworld/tide.gdshader")
     sea.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(sea)
+
+# Only for roots of flowers. Gameplay never infers support from this lattice.
+static func altitude(p:Vector3)->float:
+    var q=Vector2(p.x,p.z)-Geo.BOUNDS.position
+    if q.x<0 or q.y<0 or q.x>=Geo.BOUNDS.size.x or q.y>=Geo.BOUNDS.size.y:return NAN
+    var i=floori(q.x)+STRIDE*floori(q.y)
+    var a=q.x-floorf(q.x)
+    var b=q.y-floorf(q.y)
+    return lerpf(lerpf(heights[i],heights[i+1],a),lerpf(heights[i+STRIDE],heights[i+STRIDE+1],a),b)
 
 func step(p:Vector3,id:String)->String:
     var local=p-Geo.HOME[id]

@@ -27,7 +27,7 @@ float noise(vec2 p) {
 }
 void fragment(){
     // A reflection broken into two-pixel ripples, projected along the bay.
-    vec2 p=floor(UV*vec2(2600.,197.));
+    vec2 p=floor(vec2(lake.x*10.+1300.,UV.y*197.));
     float row=p.y;
     float x=(p.x-1300.)*.1;
     float t=age*.73;

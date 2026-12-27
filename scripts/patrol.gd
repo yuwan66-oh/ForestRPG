@@ -37,6 +37,8 @@ func _physics_process(delta):
         field.lock(true)
         Journey.encounter="spirit"
         Journey.ambush=dazed>0.
+        dazed=0.
+        spirit.modulate=Color.WHITE
         Journey.respawn=Vector3(-.53,0,-1.56)
         Score.cue("parry",-6.)
         Travel.change(Travel.ARENA)

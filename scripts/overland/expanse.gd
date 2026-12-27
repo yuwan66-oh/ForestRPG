@@ -39,7 +39,7 @@ func build_ground():
         frozen.name="FrozenLake"
     else:
         Floors.pad(self,"Water",0,13,-.16,84,14,"water",.15,false,true)
-        stream=pane(preload("res://scripts/overland/sunset.gdshader"),Vector3(0,-.157,13),Vector2(260,14),Vector3(-90,0,0))
+        stream=pane(preload("res://scripts/overland/sunset.gdshader"),Vector3(0,-.157,13),Vector2(84 if world.continent else 260,14),Vector3(-90,0,0))
         stream.set_shader_parameter("port",world.global_position)
         quay(-18,13,4)
         quay(0,10,2)

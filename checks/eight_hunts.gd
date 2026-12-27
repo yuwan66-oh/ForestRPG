@@ -45,13 +45,13 @@ func fallback_watch(place):
     var p=Vector3(target.x+1.99,0,target.z+1.13)
     await reset_to(p.x,p.z)
     await frames(36)
-    check(actor.position.distance_to(p)<.09 and actor.is_on_floor() and field().nearby=="watch","approach "+place+" "+str(actor.position))
+    check(field().here().distance_to(p)<.09 and actor.is_on_floor() and field().nearby=="watch","approach "+place+" "+str(actor.position))
     check(field().sentinel.visible and not travel.busy and field().sentinel.rank==Watch.RANKS[place][2],"guardian")
     var space=current_scene.get_world_3d().direct_space_state
     for j in 18:
         var q=target+Vector3(cos(j*TAU/18.),0,sin(j*TAU/18.))*1.62
-        var ray=space.intersect_ray(PhysicsRayQueryParameters3D.create(q+Vector3.UP*4,q-Vector3.UP,6))
-        check(ray and ray.collider.collision_layer==2 and absf(ray.position.y)<.05,place+" stable halo "+str(q))
+        var ray=space.intersect_ray(PhysicsRayQueryParameters3D.create(point_in_scene(q)+Vector3.UP*4,point_in_scene(q)-Vector3.UP,6))
+        check(ray and ray.collider.collision_layer==2 and absf(ray.position.y-district().position.y)<.05,place+" stable halo "+str(q))
     await shot("near_"+place)
 
 func challenge(place,repeated=false):
@@ -72,11 +72,12 @@ func challenge(place,repeated=false):
     await key(KEY_E)
     await arrive("BossArena")
     if failed:return
-    var r=current_scene.rules
+    var r=battle().rules
+    check(travel.skirmish and current_scene.name=="Overworld","in-place elite")
     check(game.sentinel and r.sentinel and r.bp==1+int(ambush) and r.foe_rank==rank,"elite ambush")
     check(r.enemy==enemy.name and r.max_stag==enemy.hp and r.shield==enemy.ward,"elite scaling")
     check(r.hp==g.sheet().hp and r.mp==g.sheet().mp,"full start")
-    materials(current_scene)
+    materials(battle())
     await frames(68)
     if not repeated:await shot("elite_"+place)
     for i in 19:

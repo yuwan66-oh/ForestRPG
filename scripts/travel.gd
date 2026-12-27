@@ -6,6 +6,8 @@ var destination:=""
 var gleam:=ColorRect.new()
 var fades:=0
 var warps:=0
+var skirmish
+var field_battles:=0
 const TOWN = "res://main.tscn"
 const TITLE = "res://scenes/title.tscn"
 const INN = "res://scenes/hearth_inn.tscn"
@@ -70,13 +72,13 @@ func cross(body, gate):
     body.set_physics_process(false)
     await change(GATES[String(gate.name)],true)
 
-func caption_at(id:String):
+func caption_at(id:String,fade_time:=.32):
     clear_caption()
     title.offset_top=-106
     title.offset_bottom=-46
     title.text=Geo.LABELS[id]
     caption=create_tween()
-    caption.tween_property(title,"modulate:a",1.,.32)
+    caption.tween_property(title,"modulate:a",1.,fade_time)
     caption.tween_interval(1.18)
     caption.tween_property(title,"modulate:a",0.,.56)
 
@@ -105,10 +107,68 @@ func clear_caption():
     if caption and caption.is_valid():caption.kill()
     title.modulate.a=0.0
 
+# Patrol fights temporarily own the viewport. The overworld and its physics
+# stay mounted; no SceneTree change, black shutter or re-building of sectors.
+func field_battle(world,path:String,spawn,look):
+    busy=true
+    clear_caption()
+    await create_tween().tween_property(gleam,"modulate:a",.82,.145).finished
+    var f=world.field
+    if skirmish:
+        skirmish.get_parent().remove_child(skirmish)
+        skirmish.queue_free()
+        skirmish=null
+    if path==ARENA:
+        field_battles+=1
+        world.hide()
+        f.get_parent().hide()
+        world.get_node("WorldEnvironment").environment=null
+        skirmish=cached(ARENA).instantiate()
+        add_child(skirmish)
+        skirmish.cam.make_current()
+        skirmish.cam.snap()
+        var intro=Journey.MAPS[f.place]+("    ·    偷袭成功" if Journey.ambush else ("    ·    守望精英" if Journey.sentinel else "    ·    巡游遭遇"))
+        if Journey.encounter=="spirit":intro="林间遭遇"
+        title.offset_top=-219
+        title.offset_bottom=-159
+        title.text=intro
+        title.modulate.a=1.
+        caption=create_tween()
+        caption.tween_interval(.92)
+        caption.tween_property(title,"modulate:a",0.,.31)
+    else:
+        world.get_node("WorldEnvironment").environment=world.climate.env
+        world.show()
+        world.cam.make_current()
+        if f.patrol and Journey.has("spirit"):
+            f.patrol.queue_free()
+            f.patrol=null
+        for mob in f.roamers+[f.sentinel]:
+            mob.sleeping=maxf(0.,Journey.sleep_until.get(mob.id,0.)-Journey.clock)
+            mob.armed=false
+            if mob.sleeping>0.:
+                mob.hide()
+                mob.glow.hide()
+        var local=spawn if spawn is Vector3 else Vector3(.55,0,3.6)
+        world.arrive(destination,Geo.location(destination,local),look)
+        world.field.get_parent().show()
+        caption_at(destination,.14)
+        world.field.arrive()
+        world.field.lock(false)
+        Journey.checkpoint()
+    Score.scene_music()
+    Score.quiet=false
+    await create_tween().tween_property(gleam,"modulate:a",0.,.19).finished
+    busy=false
+
 func change(path:String, at_gate:=false, spawn=null, look:=Vector2.DOWN, restoring:=false, at_black:Callable=Callable()):
     if busy or not TITLES.has(path):return
     destination=Geo.from_path(path)
     var source=get_tree().current_scene
+    var wild=Journey.encounter=="spirit" or Journey.encounter in Journey.Guide.SPECIES
+    if source and source.name=="Overworld" and (skirmish or (path==ARENA and wild and not Journey.zenith.active and not Journey.relay.active)):
+        await field_battle(source,path,spawn,look)
+        return
     if not restoring and source and source.name=="Overworld" and not destination.is_empty():
         await fast_travel(source,destination,spawn,look)
         return

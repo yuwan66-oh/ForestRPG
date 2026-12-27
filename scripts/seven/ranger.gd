@@ -104,6 +104,9 @@ func engage():
     Journey.encounter=kind
     Journey.sentinel=sentinel
     Journey.ambush=dazed>0.
+    dazed=0.
+    sprite.modulate=Color.WHITE
+    glow.light_color=Color(data.tint)
     Journey.wild_region=field.place
     Journey.respawn=field.world.to_local(field.player.safe_spot)
     Score.cue("parry",-6.)

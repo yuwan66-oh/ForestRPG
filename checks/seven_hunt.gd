@@ -4,6 +4,8 @@ var wins=0
 
 func duel(i,ambush):
     var place=field().place
+    var surface=current_scene
+    var fades=travel.fades
     var mob=field().roamers[i]
     var foe=mob.kind
     var original=game.kit.coins
@@ -22,7 +24,7 @@ func duel(i,ambush):
     for j in 140:
         if travel.busy:break
         var p=mob.position
-        var v=Vector2(p.x-actor.position.x,p.z-actor.position.z).normalized()
+        var v=Vector2(p.x-field().here().x,p.z-field().here().z).normalized()
         for pair in [["move_right",v.x],["move_left",-v.x],["move_down",v.y],["move_up",-v.y]]:
             if pair[1]>.01:Input.action_press(pair[0],pair[1])
             else:Input.action_release(pair[0])
@@ -33,7 +35,8 @@ func duel(i,ambush):
     await arrive("BossArena")
     await frames(9)
     check(game.MAPS[place] in travel.title.text,"battle region name")
-    var a=current_scene
+    var a=battle()
+    check(a==travel.skirmish and current_scene==surface and travel.fades==fades,"embedded field fight")
     if not check(a.rules.species==foe and a.rules.weaknesses==stats.weak and game.wild_region==place,"habitat "+place):return
     check(a.rules.known.size()==stats.weak.size() and a.rules.bp==1+int(ambush),"opening advantage "+place)
     materials(a)
@@ -69,7 +72,8 @@ func duel(i,ambush):
     await arrive(place)
     bind_field()
     await frames(30)
-    check(actor.position.distance_to(game.respawn)<.24 and actor.is_on_floor(),"return "+place)
+    check(current_scene==surface and not travel.skirmish and travel.fades==fades,"world never changed")
+    check(field().here().distance_to(game.respawn)<.24 and actor.is_on_floor(),"return "+place)
     check(not field().roamers[i].visible and not travel.busy,"cooldown")
     check(not game.has("spirit") and not game.has("cleared") and not game.celebration,"separate flags")
     wins+=1
@@ -103,7 +107,7 @@ func run():
         await duel(0,true)
         var replacement=field().roamers[0]
         await frames(2130)
-        check(current_scene.name=="Main" and not replacement.visible,"no spawn on player")
+        check(district().name=="Main" and not replacement.visible,"no spawn on player")
         await reset_to(2.51,3.4)
         check(replacement.visible,"respawn when clear")
     print("Wild victories ",wins," ledger ",game.kit.defeated)

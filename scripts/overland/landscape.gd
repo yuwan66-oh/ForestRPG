@@ -200,6 +200,10 @@ func garden(id:String,x:float,z:float,w:float,d:float,count:int,y:=0.,s:=1.):
         var ground=Vector2(a.x,a.z)
         if deposits.size()==2 and minf(ground.distance_to(deposits[0]),ground.distance_to(deposits[1]))<1.6:continue
         if place in Fauna.WATCH and a.distance_to(Fauna.WATCH[place].at)<(3.22 if place in ["Main","Windward"] else 2.06):continue
+        if world.continent and (abs(a.x)>bounds.x or abs(a.z)>bounds.y):
+            var h=world.continent.terrain.altitude(a+world.position)
+            if not is_finite(h):continue
+            a.y=h-world.position.y-.023
         if not undergrowth.has(k):undergrowth[k]=[key,[]]
         undergrowth[k][1].append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*fac),a))
 
@@ -474,5 +478,6 @@ func _process(dt):
         if ob.global_position.distance_squared_to(head)<365.:
             var test=slot[2].intersects_segment(ob.to_local(cam.global_position),ob.to_local(head))
             blocked=test!=null
+        if world.continent and cam.panorama>.74 and hero.position.y>world.position.y+4.6:blocked=false
         if blocked or mesh.transparency>0.:
             mesh.transparency=move_toward(mesh.transparency,.81 if blocked else 0.,dt*5.41)

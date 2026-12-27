@@ -4,7 +4,7 @@ extends "res://checks/seven_pulse.gd"
 const Buttons=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_1,KEY_2,KEY_Q,KEY_7,KEY_8,KEY_X]
 
 func fight_step(k,n=0):
-    var a=current_scene
+    var a=battle()
     var r=a.rules
     if not check(r.reason(k)=="","usable "+str(k)):return
     for j in n:
@@ -40,7 +40,7 @@ func plan(r):
     return [0,0]
 
 func win_fight(limit=38):
-    var r=current_scene.rules
+    var r=battle().rules
     for i in limit:
         if r.state!="choose" or failed:break
         var move=plan(r)

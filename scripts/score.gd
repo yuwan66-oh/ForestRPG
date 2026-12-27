@@ -114,7 +114,7 @@ func apply_options():
     for pair in [[music_bus,music],[fx_bus,sounds]]:
         AudioServer.set_bus_mute(pair[0],pair[1]==0)
         AudioServer.set_bus_volume_db(pair[0],linear_to_db(maxf(.0001,pow(pair[1]/10.,1.35))))
-    apply_view(get_tree().current_scene)
+    apply_view(Travel.skirmish if Travel and Travel.skirmish else get_tree().current_scene)
 
 func apply_view(world):
     if not world:return
@@ -139,7 +139,7 @@ func retire(v:AudioStreamPlayer):
 
 func scene_music():
     if ending:return
-    var world=get_tree().current_scene
+    var world=Travel.skirmish if Travel and Travel.skirmish else get_tree().current_scene
     if not world:return
     apply_view(world)
     if world.name=="Overworld":
