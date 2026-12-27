@@ -65,7 +65,7 @@ def mirror():
         if src.relative_to(ROOT).parts[0] == 'assets':
             changed_assets = True
         shutil.copy2(src, target)
-    for name in ('journey', 'stag', 'arena', 'seven', 'eight', 'nine'):
+    for name in ('journey', 'stag', 'arena', 'seven', 'eight', 'nine', 'ten'):
         (QA/'checks'/name).mkdir(parents=True, exist_ok=True)
     return changed_assets
 

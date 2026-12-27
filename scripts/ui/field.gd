@@ -59,6 +59,8 @@ var orientation:=false
 var homing:=-1.
 
 var joined:=false
+var post
+const MAIL=preload("res://scripts/post/courier.gd")
 
 # The player, sun and lens are unique. Authored points remain local to their
 # sector, so items, HUD labels and old save positions share one conversion.
@@ -133,6 +135,8 @@ func _ready():
             roamers.append(roamer)
         sentinel=preload("res://scripts/seven/ranger.gd").new()
         sentinel.setup(self,2)
+    post=MAIL.new()
+    post.setup(self)
     pack=load("res://scripts/ui/pack.gd").new()
     pack.name="Pack"
     add_child(pack)
@@ -236,6 +240,7 @@ func identify():
     for id in objects:
         if id=="watch" and (not sentinel.visible or bells.active):continue
         if foundry and not foundry.available(id):continue
+        if id.begins_with("ten_") and not post.available(id):continue
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
         if extras.kinds.has(id) and absf(obj.pos.y-here().y)>.38:continue
@@ -281,7 +286,7 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
     var p:Vector3=objects[id].pos
     var diff=p-here()
     if diff.length()>.25:player.face(Vector2(diff.x,diff.z))
-    if id in ["elder","bard","baker","seven_fisher","seven_trader"]:
+    if id in ["elder","bard","baker","seven_fisher","seven_trader"] or id in MAIL.Roads.PEOPLE:
         cam.frame_pair(diff)
     var center=here().lerp(p,.57)+Vector3(0,1.07,-.07)
     if id=="camp":
@@ -290,6 +295,9 @@ func talk(id:String,label:String,lines:Array,focus=.56,art=""):
 
 func interact(id):
     if mode!="free" or Travel.busy or not objects.has(id):return
+    if id.begins_with("ten_"):
+        post.interact(id)
+        return
     if id=="zenith":
         open_tower()
         return
@@ -421,21 +429,27 @@ func advance():
     if chars<n:
         chars=float(n)
         return
+    if post.choosing():return
     page+=1
     if page==pages.size():
-        mode="free"
-        cam.emphasis=0.
-        cam.dialog_yaw=0.
-        lock(false)
-        Score.cue("return",-12.)
+        end_talk()
         if chosen=="elder" and Journey.has("guardian"):notify("已获称号  ·  森荫守护者")
         return
     Score.cue("page",-9.)
     waiting=.069
     chars=0.
 
+func end_talk():
+    mode="free"
+    cam.emphasis=0.
+    cam.dialog_yaw=0.
+    lock(false)
+    post.options=[]
+    Score.cue("return",-12.)
+
 func _process(delta):
     tick(delta)
+    post.step(delta)
     rewards.step(self,delta)
     if homing>=0.:
         if mode!="free" or Travel.busy or not player.can_act():homing=-1.
@@ -501,7 +515,8 @@ func _input(e):
     if not (pressed or click):return
     var ok=pressed and e.keycode in [KEY_E,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]
     if mode=="talk":
-        if ok or click or (pressed and e.keycode==KEY_ESCAPE):advance()
+        if post.choosing():post.respond(e,pressed,ok)
+        elif ok or click or (pressed and e.keycode==KEY_ESCAPE):advance()
         get_viewport().set_input_as_handled()
     elif mode=="free":
         if pressed and e.keycode==KEY_BACKSPACE and player.can_act() and place in Atlas.OUTDOORS:
@@ -527,6 +542,10 @@ func _input(e):
         if not player.can_act():return
         if cam.scenic and click:return
         if pressed and e.keycode==KEY_SPACE:return
+        if (pressed and e.keycode==KEY_L) or (click and post.link().has_point(e.position)):
+            get_viewport().set_input_as_handled()
+            post.read_book()
+            return
         if pressed and e.keycode==KEY_U and sentinel:
             get_viewport().set_input_as_handled()
             if extras.near_station() and not bells.active:refresh_wildlife(true)
@@ -602,6 +621,7 @@ func tips():
     for id in objects:
         if id=="watch" and (not sentinel.visible or bells.active):continue
         if foundry and not foundry.available(id):continue
+        if id.begins_with("ten_") and not post.available(id):continue
         if id in Journey.opened or not extras.available(id) or (id=="drowned" and Journey.has(id)):continue
         var obj=objects[id]
         var p=point(obj)
@@ -620,7 +640,9 @@ func tips():
         elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(here())<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
+            if nearby!="" and hint_rect(nearby).grow(16).has_point(q):continue
             var quest=id=="elder" and (not Journey.has("oath") or (Journey.has("cleared") and not Journey.has("guardian")))
+            if id.begins_with("ten_"):quest=post.expects(id)
             var c=GOLD if quest else ASH
             cut_panel(Rect2(q.x-14,q.y-10,28,20),Color("0b1725ed"),Color(c,.9),5,1.)
             if quest:text("!",q.x,q.y+6,17,GOLD,num,1)
@@ -642,6 +664,7 @@ func objective():
     cut_panel(MAP_LINK,Color("09151acb"),Color("c9a768ab"),6.)
     keycap("M",173,678,LIGHT,27)
     text("手记",197,684,16,PAPER)
+    post.shortcut()
     var guide=""
     if place in Atlas.OUTDOORS and not Travel.busy and ttl<=0 and Travel.title.modulate.a<.01:
         if joined:guide=world.continent.passes.hint()
@@ -677,6 +700,7 @@ func objective():
         cut_panel(g,Color("09151ad8"),Color("c9a768ab"),6.)
         text(guide,g.get_center().x,684,16,LIGHT,ui,1)
     var s=festival.goal() if festival else Journey.goal(place)
+    if place in Atlas.OUTDOORS and Journey.pin_id in MAIL.Roads.DEST:s=Journey.letters.goal(Journey)
     var width=clamp(ui.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+74,282,410)
     var x=1258-width
     cut_panel(Rect2(x,21,width,62),Color("09151acd"),Color("c9a768ab"),9.)
@@ -778,6 +802,7 @@ func dialogue():
     text(visible_chars.substr(wrap),282,650,21,PAPER)
     text("%d / %d"%[page+1,pages.size()],1133,563,16,ASH,num,2)
     var tip="继续" if page+1<pages.size() else "结束"
+    if post.choosing():tip="选定"
     if int(chars)<full.length():tip="显示"
     keycap("E",1085,651)
     text(tip,1112,657,16,ASH)
@@ -806,7 +831,9 @@ func parade():
 
 func _draw():
     if not world:return
-    if mode=="talk":dialogue()
+    if mode=="talk":
+        dialogue()
+        if post.choosing():post.responses()
     elif mode=="free":
         if homing>.06:
             cut_panel(Rect2(467,566,346,71),Color("0b1820ed"),RIM,8.)

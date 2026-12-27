@@ -1,6 +1,7 @@
 extends Sprite3D
 ## Small paper actors with hand-keyed poses. Idle frames share one boot anchor.
-const NAMES={"elder":"村长 · 榛伯","baker":"面包师 · 麦穗","host":"旅店老板 · 榆娘","bard":"吟游诗人 · 洛笛","spirit":"萤孢灵","seven_fisher":"老渔夫 · 苇叔","seven_trader":"旅商 · 艾露"}
+const Roads=preload("res://scripts/post/roads.gd")
+static var NAMES={"elder":"村长 · 榛伯","baker":"面包师 · 麦穗","host":"旅店老板 · 榆娘","bard":"吟游诗人 · 洛笛","spirit":"萤孢灵","seven_fisher":"老渔夫 · 苇叔","seven_trader":"旅商 · 艾露"}.merged(Roads.PEOPLE)
 const TIMING=[[.49,.23,.31,.27,.36,.085],[.44,.21,.31,.35,.08,.46],[.42,.31,.08,.26,.35,.31],[.24,.21,.23,.08,.24,.34]]
 const PlayerScript=preload("res://scripts/player.gd")
 var actor:=""

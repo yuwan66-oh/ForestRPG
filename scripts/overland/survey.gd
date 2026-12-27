@@ -93,7 +93,9 @@ const SERVICES={
 const LEGACY=["west","east","glen","camp"]
 const Spire=preload("res://scripts/growth/zenith.gd")
 const Guide=preload("res://scripts/seven/bestiary.gd")
+const Roads=preload("res://scripts/post/roads.gd")
 static func location(place:String,id:String)->Array:
+    if id in Roads.DEST and Roads.zone(id)==place:return ["mail",Roads.subject(id),Roads.DEST[id][2]]
     if not SITE.has(place):return []
     if id=="zenith" and place=="Main":return ["gate","西桥星盘",Spire.GATE]
     if id=="forge" and place=="Main":return ["forge","星铁锻造工坊",Atlas.SMITH]

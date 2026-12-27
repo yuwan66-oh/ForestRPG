@@ -1,0 +1,12 @@
+"""Stage 10 uses its own imports, profiles, screenshots and test reports."""
+import os
+from nine import runner, FULL as LEGACY
+
+runner.STAGE = "ten"
+runner.WORK = runner.ROOT.parent / "ForestRPG-10-work"
+runner.QA = runner.WORK / ("clean" if os.getenv("TEN_CLEAN") == "1" else "live")
+runner.RESULTS = runner.ROOT / "checks/ten"
+FULL = runner.FULL = LEGACY + "ten_people ten_route".split()
+
+if __name__ == "__main__":
+    runner.main()

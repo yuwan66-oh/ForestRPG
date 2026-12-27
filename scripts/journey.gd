@@ -7,6 +7,8 @@ const Geo=preload("res://scripts/overworld/geography.gd")
 const NAMES={"bread":"暖麦面包","dew":"星露草","wind":"林风护符","song":"旧歌残页","ember":"萤火祝福"}
 const ITEMS=["bread","dew"]
 const Growth=preload("res://scripts/growth/progression.gd")
+const Mailbag=preload("res://scripts/post/mailbag.gd")
+var letters=Mailbag.new()
 var hero=Growth.new()
 var result:={}
 var gains:=[]
@@ -87,6 +89,7 @@ func mount_field(world):
 func fresh(trial:=false,difficult:=false):
     relay.stop()
     zenith.stop()
+    letters=Mailbag.new()
     hero=Growth.new()
     result={}
     gains.clear()
@@ -240,7 +243,8 @@ func checkpoint():
 func snapshot(place:String,p:Vector3):
     if quick:return
     settle_growth()
-    saved={"growth":hero.snapshot(),"place":place,"x":p.x,"y":p.y,"z":p.z,"hp":hp,"mp":mp,"bag":bag.duplicate(),
+    letters.refresh_pin(self)
+    saved={"letters":letters.snapshot(),"growth":hero.snapshot(),"place":place,"x":p.x,"y":p.y,"z":p.z,"hp":hp,"mp":mp,"bag":bag.duplicate(),
            "flags":flags.duplicate(),"opened":opened.duplicate(),"medals":medals.duplicate(),"clock":clock,
            "pin_place":pin_place,"pin_id":pin_id,"bells":best_laps.duplicate(),"kit":kit.snapshot()}
     if place in Geo.HOME:save_world_point(saved,Geo.location(place,p))
@@ -423,6 +427,7 @@ func read_trip(path:String) -> bool:
 func resume_trip():
     if saved.is_empty():return
     fresh()
+    letters.restore(saved.get("letters",{}))
     kit.load_saved(saved.get("kit",{}))
     hero.restore(saved.get("growth",{}))
     if saved.get("inherited",false):
@@ -436,6 +441,7 @@ func resume_trip():
     medals=saved.get("medals",[]).duplicate()
     pin_id=str(saved.get("pin_id",""))
     pin_place=str(saved.get("pin_place",""))
+    letters.refresh_pin(self)
     var records=saved.get("bells",{})
     if records is Dictionary:
         for k in Atlas.OUTDOORS:
