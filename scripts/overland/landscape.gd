@@ -36,7 +36,8 @@ func prop(id:String,x:float,z:float,y:=0.,yaw:=0.,s:=1.) -> Node3D:
 
 func silhouette(ob,cent:Vector3,sides:Vector3):
     for m in ob.find_children("*","MeshInstance3D",true,false):
-        veils.append([ob,m,AABB(cent-.5*sides,sides),ob.position,0.])
+        var bounds_box=AABB(cent-.5*sides,sides)
+        veils.append([ob,m,bounds_box,bounds_box.grow(.48),0.])
 
 func illum(at:Vector3,color:String,intensity:float,span:float):
     var light=OmniLight3D.new()
@@ -349,7 +350,10 @@ func highlands():
 
 func grotto():
     for p in [[-34,-9,1.44],[-33.54,-14.92,1.16],[-36,-21.,1.74],[-19.91,-21.85,1.41],[-18.,-22.9,1.16],[-12.21,-23.2,1.51],[-9.41,-24.29,.97],[7.,-21.,1.39],[11.2,-22.51,.91],[15.,-25.31,1.54],[19.3,-25.11,1.], [33.96,-24.14,.81],[35.,-19.42,1.48],[34.,-9.,.91],[-35.,21.,1.62],[-18.,24.11,1.11],[5.64,22.15,1.3],[10.,27.,1.29],[26.,23.15,1.17],[33.2,16.3,1.23]]:
-        crag(p[0],p[1],p[2])
+        # A pass east of the western rune stair lets the stepping stones
+        # lead all the way to the northern saddle. Leave the climb intact.
+        var shift=3.64 if world.continent and is_equal_approx(p[0],-19.91) else 0.
+        crag(p[0]+shift,p[1],p[2])
     for p in [[-29.,7.86],[-34.41,17.3],[-31.6,19.4],[-20.,20.1],[-18.,12.],[-7.1,6.8],[6.26,7.36],[10.67,16.47],[15.6,22.3],[21.6,18.5],[31.,14.6],[29.12,6.43],[-30.2,-8.4],[-17.,-8.7],[-14.97,-17.2],[-10.1,-21.3],[8.4,-19.6],[20.21,-9.81],[34.,-14.11],[28.,-7.1]]:
         spires(p[0],p[1],rng.randf()<.59,rng.randf_range(.56,1.46))
         garden("bells",p[0],p[1],5.91,4.01,23)
@@ -476,8 +480,12 @@ func _process(dt):
         var mesh=slot[1]
         var blocked=false
         if ob.global_position.distance_squared_to(head)<365.:
-            var test=slot[2].intersects_segment(ob.to_local(cam.global_position),ob.to_local(head))
-            blocked=test!=null
+            var eye=ob.to_local(cam.global_position)
+            var at=ob.to_local(head)
+            # Begin clearing a little before a shoulder touches the silhouette.
+            blocked=slot[3].intersects_segment(eye,at)!=null
+            if blocked and world.continent and slot[2].intersects_segment(eye,at)!=null:
+                cam.landmark_cover=maxf(cam.landmark_cover,.89-.57*smoothstep(.66,.96,mesh.transparency))
         if world.continent and cam.panorama>.74 and hero.position.y>world.position.y+4.6:blocked=false
         if blocked or mesh.transparency>0.:
-            mesh.transparency=move_toward(mesh.transparency,.81 if blocked else 0.,dt*5.41)
+            mesh.transparency=move_toward(mesh.transparency,(.961 if world.continent else .81) if blocked else 0.,dt*(9.31 if blocked else 5.41))

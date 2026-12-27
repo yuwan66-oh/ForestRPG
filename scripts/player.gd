@@ -319,6 +319,10 @@ func _physics_process(delta:float):
     var breeze=Journey.Growth.Stars.BREEZE in Journey.hero.nodes
     var pace=RUN*(1.12 if breeze else 1.) if running else speed
     var horizontal=direction*pace
+    # At the summit V can turn the camera to face the neighbouring district.
+    # Right remains screen right even when the view is looking south.
+    if mainland and absf(mainland.cam.rotation.y)>.001:
+        horizontal=horizontal.rotated(-mainland.cam.rotation.y)
     if ground_kind=="ice" and is_on_floor():
         # Retain momentum when the stick is released. Turning or braking
         # actively has more grip than coasting. Dry banks stop the glide.

@@ -15,6 +15,7 @@ var dialog_yaw:=0.
 var foliage=[]
 var clearing:=false
 var cover:=0.
+var landmark_cover:=0.
 @onready var player = $"../Player"
 @onready var village = get_parent()
 var focus: Vector3
@@ -111,7 +112,8 @@ func reveal_landmark(delta):
                 fading[tree]=pair
                 clearing=true
             else:fading.erase(tree)
-    cover=move_toward(cover,soft if clearing else 0.,delta*12.)
+    cover=move_toward(cover,maxf(soft if clearing else 0.,landmark_cover),delta*12.)
+    landmark_cover=0.
     outline.material_override.set_shader_parameter("soft_cover",cover)
 
 func distance():
@@ -121,7 +123,7 @@ func snap():
     altitude=maxf(0.,player.position.y)
     panorama=0.
     rotation.y=0.
-    vista=0.
+    vista=11. if scenic else 0.
     emphasis=0.
     dialog_yaw=0.
     focus = target()

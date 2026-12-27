@@ -19,6 +19,7 @@ func enter(place:="Main",point=null):
     if not changes and not scene_changed.is_connected(count_changes):scene_changed.connect(count_changes)
     travel.change(Atlas.PATH[place],false,point)
     await arrive("Overworld")
+    if failed:return
     world=current_scene
     bind_field()
     await frames(6)

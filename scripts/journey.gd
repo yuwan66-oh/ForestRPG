@@ -391,7 +391,10 @@ func read_trip(path:String) -> bool:
             var p=Vector3(data.world_x,data.world_y,data.world_z)
             if not Geo.BOUNDS.grow(.4).has_point(Vector2(p.x,p.z)) or p.y<-.56 or p.y>16.:return false
             if p.distance_to(Geo.location(data.place,point))>.002 or Geo.region(p,data.place)!=data.place:return false
-            point=p-Geo.HOME[data.place]
+            # ConfigFile parses decimal scalars as doubles. Restore both
+            # validated Vector3 snapshots at their original float precision.
+            # Subtracting a 180 m offset would lose low bits of a local spawn.
+            save_world_point(data,p)
         else:
             var limit=Atlas.EXTENT.get(data.place,Vector2(10,8))
             if absf(data.x)>limit.x or absf(data.z)>limit.y or height<-.12 or height>8.:return false

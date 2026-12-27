@@ -10,6 +10,7 @@ const SKY=["ambient_light_color","ambient_light_energy","background_color","tone
     "glow_hdr_threshold","volumetric_fog_albedo","volumetric_fog_density"]
 var palette={}
 var env:Environment
+var sky:ProceduralSkyMaterial
 var sun:DirectionalLight3D
 var weights:Dictionary={}
 var last_position=Vector3.INF
@@ -38,6 +39,16 @@ func bind(root):
     var node=root.get_node("WorldEnvironment")
     node.environment=node.environment.duplicate()
     env=node.environment
+    # The ambient source is explicit. No realtime reflections are needed to
+    # recolour the sky dome over matte, pixel-painted surfaces.
+    sky=ProceduralSkyMaterial.new()
+    sky.sky_curve=.24
+    sky.ground_curve=.25
+    sky.sun_angle_max=5.
+    env.sky=Sky.new()
+    env.sky.sky_material=sky
+    env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+    env.background_mode=Environment.BG_SKY
     env.volumetric_fog_length=44.
     env.volumetric_fog_detail_spread=2.
     env.volumetric_fog_ambient_inject=.13
@@ -68,6 +79,10 @@ func update(root,force=false):
         if k=="fog_density" or k=="volumetric_fog_density":
             env[k]=out[k]*(1.-wide*.7)
         else:env[k]=out[k]
+    sky.sky_top_color=out.background_color.darkened(.23)
+    sky.sky_horizon_color=out.background_color.lerp(out.fog_light_color,.62)
+    sky.ground_horizon_color=sky.sky_horizon_color
+    sky.ground_bottom_color=out.ambient_light_color.darkened(.51)
     env.volumetric_fog_enabled=Score.quality==2
     sun.rotation_degrees=out.angle
     sun.light_color=out.sun

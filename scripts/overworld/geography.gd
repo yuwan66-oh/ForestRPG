@@ -44,6 +44,11 @@ static func region(p:Vector3,previous:="")->String:
         if d<nearest:
             key=id
             nearest=d
+    # Fern Pass meanders between two high ridges. While following the divide
+    # keep the last banner until the traveller steps onto the other plateau.
+    # The weather and music still follow the true position throughout.
+    if previous!=key and previous in ["Ridge","Windward"] and key in ["Ridge","Windward"]:
+        if distance_to(key,p)>=-.14:return previous
     return key
 
 static func weights(p:Vector3)->Dictionary:

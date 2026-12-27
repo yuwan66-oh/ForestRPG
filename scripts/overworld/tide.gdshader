@@ -7,15 +7,22 @@ void vertex(){
 void fragment(){
     vec2 p=floor(coast*12.)/12.;
     float t=floor(TIME*14.)/14.;
-    float far_swell=sin(p.y*2.3+p.x*.47+t*.61);
-    float a=sin(p.y*15.+cos(p.x*3.7+t)+t*1.33);
-    float b=cos(p.x*4.3+p.y*3.7+t);
-    float crest=step(1.62,a+b+.23*far_swell);
-    float glow=pow(.5+.5*sin(.7*p.x+1.8*far_swell),6.);
-    float sunset=smoothstep(37.,90.,p.y);
-    vec3 water=mix(vec3(.026,.114,.175),vec3(.057,.261,.32),.45+.32*far_swell+.12*a);
-    water=mix(water,vec3(.27,.105,.116)+glow*vec3(.47,.13,.03),sunset*.93);
-    ALBEDO=water+crest*mix(vec3(.18,.46,.39),vec3(.94,.48,.14),sunset);
+    // Keep horizontal broken highlights in the far view. At the tower a
+    // whole wave can fit into one pixel, so retire the small ripples early.
+    float distance_mix=smoothstep(.085,.31,length(fwidth(coast)));
+    float swell=sin(p.y*1.12+sin(p.x*.42-t*.22)+t*.61);
+    float drift=sin(p.x*.49+p.y*.52+swell+cos(.11*p.x+t*.15));
+    float stroke=sin(p.y*4.18+drift+swell+t*.97);
+    float small=sin(p.y*13.2+cos(p.x*2.1+t)+t*1.33);
+    float crest=step(.91,stroke)*smoothstep(.1,.87,drift+.33*swell);
+    crest+=step(1.53,small+drift)*(1.-distance_mix)*.7;
+    float sun=pow(.5+.5*sin(.183*p.x+swell*.47+drift*.3),5.);
+    float sunset=smoothstep(28.,81.,p.y);
+    float shade=.42+.12*swell+.14*drift+.09*stroke+.065*small*(1.-distance_mix);
+    vec3 water=mix(vec3(.026,.114,.175),vec3(.057,.261,.32),shade);
+    water=mix(water,vec3(.057,.075,.124)+shade*vec3(.124,.11,.134)+sun*vec3(.37,.13,.032),sunset);
+    vec3 glint=mix(vec3(.137,.32,.37),vec3(.82,.37,.093),sunset);
+    ALBEDO=water+crest*glint*(.51+.49*sun)*(1.-distance_mix*.51);
     ROUGHNESS=1.;
     METALLIC=0.;
     SPECULAR=0.;

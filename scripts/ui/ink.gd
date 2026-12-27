@@ -16,6 +16,7 @@ const ICONS={
     "lamp":preload("res://assets/ui/lamp.png"),"song":preload("res://assets/ui/song.png")
 }
 const FOUR=[Color("72deb3"),Color("ffb277"),Color("9edaff"),Color("e3aeff")]
+static var shared_faces=[]
 var serif=SystemFont.new()
 var brush=SystemFont.new()
 var ui=SystemFont.new()
@@ -26,11 +27,20 @@ var text_bounds=[]
 func _ready():
     texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    # One face cache for all district HUDs: switching fields must not resolve
+    # four new Chinese fallback families in the middle of a physics frame.
+    mouse_filter=MOUSE_FILTER_IGNORE
+    if shared_faces:
+        ui=shared_faces[0]
+        serif=shared_faces[1]
+        brush=shared_faces[2]
+        num=shared_faces[3]
+        return
     ui.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","SimHei"])
     serif.font_names=PackedStringArray(["STZhongsong","SimSun","Noto Serif CJK SC"])
     brush.font_names=PackedStringArray(["STKaiti","KaiTi","STZhongsong","SimSun","Noto Serif CJK SC"])
     num.font_names=PackedStringArray(["Georgia","Cambria","Times New Roman"])
-    mouse_filter=MOUSE_FILTER_IGNORE
+    shared_faces=[ui,serif,brush,num]
 
 func tick(delta):
     clock+=delta

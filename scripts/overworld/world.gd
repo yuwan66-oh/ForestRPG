@@ -89,7 +89,6 @@ func select(id:String,announce:=true):
     visits+=1
     if announce:
         region_pending=true
-        Score.scene_music()
         Travel.caption_at(id)
 
 func step_at(at:Vector3)->String:
@@ -123,7 +122,9 @@ func lookout()->Vector2:
     # Perches gaze toward the next actual skyline. Never put a model in the
     # camera or substitute a painted backdrop.
     var p=player.position-Geo.HOME[region]
-    var lift=smoothstep(2.3,5.46,p.y)
+    # A jump on a narrow ledge must not swing the view around mid-flight.
+    var footing=player.last_ground-Geo.HOME[region].y if player.airborne else p.y
+    var lift=smoothstep(2.3,5.46,footing)
     match region:
         "Windward":return Vector2(lift,.14)
         "Ridge":return Vector2(lift,2.54)

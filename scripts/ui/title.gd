@@ -176,7 +176,7 @@ func _draw():
     text(hint,298,650 if order.size()>=6 else 633,15,ASH,ui,1)
     text("森 荫 镇",1202,658,18,PAPER,serif,2)
     rule(1077,1200,670,Color(GOLD,.82))
-    text("星穹与炉火     /    08",1200,689,15,LIGHT,serif,2,1)
+    text("山海同途     /    09",1200,689,15,LIGHT,serif,2,1)
     if confirm_new:
         draw_rect(Rect2(0,0,1280,720),Color("051019c4"))
         cut_panel(Rect2(350,252,580,213),INK,GOLD,15)
