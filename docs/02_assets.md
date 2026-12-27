@@ -1,5 +1,38 @@
 # 02 素材路径清单
 
+## 9.0 · 山海同途
+
+六地共用一个地形、材质和手记坐标系。所有生成脚本均读取仓库内相对路径。常规试玩只需要提交的运行时资源，无需本地重制资产。
+
+| 内容 | 源文件与生成过程 | 运行时 |
+| --- | --- | --- |
+| 海岸、分水岭、溪流与大路 | [continent.py](../blender/continent.py) 从 `geography.gd` 与 `atlas.gd` 读取六地原点、范围和水道，定义 21 段道路折线与起伏。`nine.py` 烘焙为 [nine.blend](../blender/nine.blend) | [nine_land.glb](../assets/models/nine_land.glb) 含 45 块干地与岸壁。地面 74,288 个三角形同时构成碰撞。海面用 [tide.gdshader](../scripts/overworld/tide.gdshader) |
+| 连续地表 | [paint_nine.py](../blender/paint_nine.py) 读取原六块地表，沿弯路与不规则边缘混色，用像素色块过渡。`blender/nine_art/IXEarth.png` 为 4352 × 3488，每米 16 像素 | `assets/models/nine_land_IXEarth.png`、`nine_land_SixBasalt.png`。脚步音色也从地表采样 |
+| 红旗与石灯 | [nine_markers.py](../blender/nine_markers.py) 用木、岩、金边和色块纹理组装 [nine_markers.blend](../blender/nine_markers.blend) | `assets/models/nine_pennant.glb`、`nine_cairn.glb` 及同前缀的像素贴图 |
+| 林带、花田和旅灯位置 | [plant_nine.py](../blender/plant_nine.py) 按地形与道路留白生成 [pass_data.gd](../scripts/overworld/pass_data.gd) | [passes.gd](../scripts/overworld/passes.gd) 额外布置 466 组林木、菌伞或晶簇，355 片花草，34 旗与 9 盏灯。复用真树干、弯曲叶卡和既有植被 |
+| 手绘风格大陆图 | [paint_chart.py](../blender/paint_chart.py) 在同一个格网上画海岸、洼地、桥、道路、树木和地标 | [mainland.png](../assets/ui/nine/mainland.png) 为 792 × 478。地图纸张坐标 X −56～232、Z −123～113，包含外海留白。点位和人物由 [cartography.gd](../scripts/ui/cartography.gd) 叠加 |
+| 声音 | 沿用六地原创循环、灯会变奏、风声、水滴与提灯音效 | `assets/audio/journey/` 中的 `meadow`、`dusk`、`six_meadowwind`、`six_nocturne`、`seven_amber`、`seven_polar`、`seven_lanterns`，由 [soundscape.gd](../scripts/overworld/soundscape.gd) 调配 |
+
+### 在开发副本中重制地貌
+
+Python 3.11 以上版本安装根目录 [requirements.txt](../requirements.txt)。Blender 5.3.1 使用自带的 Python。以下命令会改写派生贴图、模型、源场景和布景清单。改动原点或水道后整组重建，使用新的验收标签。
+
+```powershell
+python -B blender/paint_nine.py
+python -B blender/plant_nine.py
+python -B blender/paint_chart.py
+& 'D:\Blender\blender.exe' --background --factory-startup --python-exit-code 1 --python blender/nine.py
+& 'D:\Blender\blender.exe' --background --factory-startup --python-exit-code 1 --python blender/nine_markers.py
+Copy-Item -LiteralPath blender/nine_art/IXEarth.png -Destination assets/models/nine_land_IXEarth.png
+python -B checks/nine_mesh.py
+python -B checks/nine.py rebuild9 --assets --prepare --headless nine_rig nine_paths nine_landings matte
+python -B checks/nine.py views9 --display nine_sights nine_atlas nine_walk
+```
+
+在 Godot 里使用 [cottage_import.gd](../scripts/cottage_import.gd) 统一处理 GLB 材质。Blender 输出的纹理采样器固定为 `9728`，导入 PNG 禁用 mipmaps 与有损压缩。第九章新增 18 份 `.import`，包括 3 个模型与 15 张贴图。保留模型提取贴图、导入参数和脚本 UID。不得改写 `assets/raw/` 中的六张 JPG。
+
+[第九章实机图](screenshots/v9/)保留 1280 × 720 原始帧。`frame-time.png` 是对应实测 CSV 的图表。开发机上的完整实录、时序、逐帧报告和页面保存在 `checks/nine/`，不进源码包。Windows 版内嵌资源、中文字体与授权说明由 [导出入口](../tools/windows_nine.py) 和 [打包脚本](../tools/pack_seven.py) 准备。
+
 ## 8.0 · 星穹与炉火
 
 沿用四向旅人、鹿神原画与动作、羽蛾、古鸮和六地所有场景。新武器改变提灯的发光颜色与光晕，保留角色轮廓。六张原始 JPG 和 `assets/raw/.gdignore` 保持原样。所有下列运行时素材和 35 份新的导入配置随分支提交。
