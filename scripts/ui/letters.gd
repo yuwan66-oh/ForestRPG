@@ -30,6 +30,7 @@ var tip:=""
 var age:=0.
 var pointing:=""
 var archive:=false
+const CONCERT=Rect2(580,606,233,34)
 const BOOKMARK=Rect2(838,606,275,34)
 const TRACE=Rect2(198,500,260,53)
 const HOME=Rect2(510,500,260,53)
@@ -155,6 +156,10 @@ func _input(e):
     get_viewport().set_input_as_handled()
     if archive:
         bookmark_action(e,key,click)
+        return
+    if (key and e.keycode==KEY_J) or (click and e.button_index==MOUSE_BUTTON_LEFT and CONCERT.has_point(e.position)):
+        hide()
+        post.listen()
         return
     if (key and e.keycode==KEY_B) or (click and e.button_index==MOUSE_BUTTON_LEFT and BOOKMARK.has_point(e.position)):
         archive=true
@@ -321,6 +326,8 @@ func _draw():
     cut_panel(ACT,SEAL if can else Color("cfb688"),NOTE,7)
     text(action(),ACT.get_center().x,574,18,PAPER if can else TONE,ui,1,0)
     text("A D  切换页签      W S  选择      E  确认      L  收起",128,623,15,ASH)
+    cut_panel(CONCERT,BOOK,TEAL if m.count("part",6)>0 else RIM,5.)
+    text("J    采风与合奏    ·    %d / 6"%m.count("part",6),696,629,16,LIGHT,ui,1)
     cut_panel(BOOKMARK,BOOK,GOLD if m.count("mail",12)>=3 else RIM,5.)
     text("B     书库与书签" if m.has("library") else "B     书库的线索    ·    %d / 3"%mini(3,m.count("mail",12)),975,629,16,LIGHT,ui,1)
     if archive:bookmark()

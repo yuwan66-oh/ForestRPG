@@ -28,6 +28,7 @@ var effects:Array[AudioStreamPlayer]=[]
 var next_fx:=0
 var last_sound:=""
 var landscape
+var players
 var quiet:=false
 var audible:=DisplayServer.get_name()!="headless" or OS.has_feature("movie")
 var ending:=false
@@ -250,6 +251,14 @@ func awaken(on:=true):
     if blend and blend.is_valid():blend.kill()
     blend=create_tween()
     blend.tween_method(set_rise,rise,1.0 if on else 0.0,1.12).set_trans(Tween.TRANS_SINE)
+
+func ensemble(host:Node,mask:int):
+    if ending or (not players and not mask):return
+    if not players:
+        players=preload("res://scripts/post/orchestra.gd").new()
+        add_child(players)
+        players.setup(self)
+    players.play(host,mask)
 
 func cue(id:String,db:float=-5.0,pitch:float=1.0):
     if ending:return

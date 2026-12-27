@@ -2,6 +2,7 @@ extends RefCounted
 ## Short, non-blocking street conversations. Avoid the upper status bars,
 ## any interact prompt and the player's head. Give each speaker a rest.
 const Roads=preload("res://scripts/post/roads.gd")
+const Company=preload("res://scripts/post/company.gd")
 const STREET={
     "ten_scribe":["信封里的水还没干。","那一封，会是给谁的呢？","折夜又飞过我家啦。"],
     "ten_boat":["当心脚下，桨油滑！","一把旧桨，六个名字。","谁要搭下一班船？"],
@@ -29,6 +30,8 @@ var past={}
 var local_ids=[]
 
 func bind(f):
+    for key in Company.JOBS:
+        if key in f.objects:local_ids.append(key)
     for id in STREET:
         if id in f.objects:local_ids.append(id)
 
@@ -62,7 +65,7 @@ func step(f,m,delta):
     var i=Roads.SIDES.find(chosen)
     var index=int(m.has("letter"))+int(m.has("end"))
     if i>=0:index=int(m.has("start%d"%i))+int(m.has("done%d"%i))
-    phrase=STREET[chosen][index]
+    phrase=Company.SPEECH[Company.slot(chosen)] if chosen in Company.JOBS else STREET[chosen][index]
     if i>=0 and m.has("won%d"%i):phrase=["再来盘邮路棋吧！","这回我可有新招了。"][i%2]
     if m.companion==1 and chosen=="ten_paws":phrase="煤球，常回来吃饭呀！"
     if chosen=="ten_scribe" and m.bonus():phrase="有你的信，旅人！"

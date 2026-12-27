@@ -173,6 +173,7 @@ func available(id)->bool:
 
 func pulse():
     if Journey.quick:return
+    f.post.band.hear()
     if doorway and not m.has("library") and f.pulse.reaches(base("ten_folio")) and m.count("mail",12)>=3:
         m.grant(Journey,"library",77,25,{},1)
         f.notify("发现秘境    ·    无址书库     E   翻开旧书")
@@ -190,6 +191,8 @@ func pulse():
     refresh()
 
 func hint()->String:
+    var tune=f.post.band.hint()
+    if tune!="":return tune
     if doorway and not m.has("library") and f.pulse.reaches(doorway.position-Vector3.UP*2.):
         return "G   让三封信照亮书页" if m.count("mail",12)>=3 else "旧书的锁    ·    漂流信笺 %d / 3"%m.count("mail",12)
     if gate and not available(hidden) and f.pulse.reaches(gate.position):return "旧邮路  ·  G   唤醒"+Roads.subject(hidden)

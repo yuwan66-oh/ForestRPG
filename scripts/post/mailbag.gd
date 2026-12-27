@@ -2,12 +2,13 @@ extends RefCounted
 ## Save only durable facts. Derive the next task and its destination, never
 ## persist menu state, a half-answered question or a pending reward.
 const Roads=preload("res://scripts/post/roads.gd")
+const Company=preload("res://scripts/post/company.gd")
 const NEED=["cleared","mem_wind","mem_tide"]
 const HINT=["ten_arch","ten_find_wind","ten_find_tide"]
 const TASKS=["ten_soot0","ten_rod","ten_lyre","ten_kite","ten_lens","ten_fox"]
 const EVENTS=["letter","boat","ask0","ask1","ask2","seal0","seal1","seal2","bell","wing","end","nightwatch",
     "grove","hollow","promise","public","soot0","soot1","soot2","soup","shelter","chords","mooring","flight","mirror",
-    "fleece","fox","postlude","library","rainpage","tollpage","bound","lampgift"]
+    "fleece","fox","postlude","library","rainpage","tollpage","bound","lampgift","encore"]
 var marks:={}
 var ink:=-1
 var companion:=0
@@ -25,7 +26,7 @@ func snapshot()->Dictionary:
 func restore(data):
     if not data is Dictionary or data.get("edition")!=1 or not data.get("marks") is Array:return
     var allow=EVENTS.duplicate()
-    for i in 6:allow.append_array(["start%d"%i,"done%d"%i,"won%d"%i])
+    for i in 6:allow.append_array(["start%d"%i,"done%d"%i,"won%d"%i,"met%d"%i,"air%d"%i,"part%d"%i])
     for i in 12:allow.append_array(["mail%d"%i,"seen%d"%i])
     for key in data.marks:
         if key is String and key in allow:marks[key]=true
@@ -117,7 +118,11 @@ func refresh_pin(game):
     # Keep independent map markers intact. Only advance a tracked letter.
     var key=game.pin_id
     if not key in Roads.DEST:return
-    if key=="ten_folio":return
+    if key in ["ten_folio","ten_stage"]:return
+    var slot=Company.slot(key)
+    if slot>=0:
+        pin(game,Company.where(self,slot))
+        return
     if key=="ten_scribe" and bonus():return
     if key.begins_with("ten_mail"):
         if has(key.substr(4)):pin(game,"")
@@ -137,6 +142,7 @@ func refresh_pin(game):
 func goal(game)->String:
     var key=game.pin_id
     if key not in Roads.DEST:return ""
+    if Company.slot(key)>=0 or key=="ten_stage":return Company.objective(self,key)
     if key.begins_with("ten_mail"):return "靠近漂流信笺，用 G 照亮邮戳"
     if key.begins_with("ten_soot"):return "跟着煤球找回丢失的毛线"
     match key:

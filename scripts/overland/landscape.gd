@@ -175,6 +175,7 @@ func waymarker(row):
 func lightpost(x,z,y=0.,s=1.):
     var l=world.place("lantern",x,z,0,s)
     l.position.y=y
+    if world.continent:silhouette(l,Vector3(0,1.56,0),Vector3(1.04,3.14,1.04))
     world.obstacle(l,Vector3(.23,2.87,0),Vector3(0,1.435,0),true)
     illum(Vector3(x,y+2.5*s,z+.12),"ffa453",2.25,3.91)
 
@@ -197,6 +198,10 @@ func garden(id:String,x:float,z:float,w:float,d:float,count:int,y:=0.,s:=1.):
         var fac=s*rng.randf_range(.76,1.24)
         var yaw=rng.randf_range(-PI,PI)
         # Keep the same random stream for the rest of the landscape.
+        # The temporary concert deck unfolds towards the water from the
+        # music rest. Leave its whole footprint clear, even on the far shore
+        # approach. Skip only after consuming the seeded placement samples.
+        if place=="Harbor" and absf(a.x+1.)<5.5 and a.z>16.67 and a.z<24.98:continue
         var deposits=Map.VEINS.get(place,[])
         var ground=Vector2(a.x,a.z)
         if deposits.size()==2 and minf(ground.distance_to(deposits[0]),ground.distance_to(deposits[1]))<1.6:continue
@@ -486,6 +491,12 @@ func _process(dt):
             blocked=slot[3].intersects_segment(eye,at)!=null
             if blocked and world.continent and slot[2].intersects_segment(eye,at)!=null:
                 cam.landmark_cover=maxf(cam.landmark_cover,.89-.57*smoothstep(.66,.96,mesh.transparency))
+            # A close-up can swing a post in front of the speaker. Check
+            # their sightline too, excluding the object being inspected.
+            if not blocked and world.continent and cam.inspect_at!=null and cam.emphasis>.07:
+                var q=cam.inspect_at
+                if ob.global_position.distance_squared_to(q)>.32:
+                    blocked=slot[3].intersects_segment(eye,ob.to_local(q+Vector3.UP*1.09))!=null
         if world.continent and cam.panorama>.74 and hero.position.y>world.position.y+4.6:blocked=false
         if blocked or mesh.transparency>0.:
             mesh.transparency=move_toward(mesh.transparency,(.961 if world.continent else .81) if blocked else 0.,dt*(9.31 if blocked else 5.41))

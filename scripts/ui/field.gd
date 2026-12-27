@@ -639,7 +639,7 @@ func tips():
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(here())<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling","ten_folio","ten_left","ten_right","ten_core","ten_exit","ten_wing"]) and obj.pos.distance_to(here())<11.4:
+        elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling","ten_folio","ten_left","ten_right","ten_core","ten_exit","ten_wing","ten_stage"]) and obj.pos.distance_to(here())<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             if nearby!="" and hint_rect(nearby).grow(16).has_point(q):continue

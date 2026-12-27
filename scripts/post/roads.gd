@@ -6,7 +6,9 @@ const PEOPLE={
     "ten_pilot":"风筝师 · 栖风","ten_diver":"采珠人 · 澈","ten_warden":"守钟人 · 冬弦",
     "ten_paws":"毛线铺 · 小桃","ten_cook":"夜摊掌勺 · 海盐","ten_reed":"采音师 · 青栎",
     "ten_flock":"追风童子 · 阿朔","ten_glass":"磨镜师 · 昙","ten_nurse":"巡山医师 · 北枝",
-    "ten_binder":"装订师 · 岚页","ten_cat":"煤球"
+    "ten_binder":"装订师 · 岚页","ten_cat":"煤球",
+    "ten_song0":"短琴手 · 木扣","ten_song1":"吹笛人 · 蒲苗","ten_song2":"竖琴师 · 弦月",
+    "ten_song3":"弦琴师 · 苍叔","ten_song4":"鼓手 · 焰","ten_song5":"摇铃人 · 铃莓"
 }
 const CAST=["ten_scribe","ten_boat","ten_scout","ten_pilot","ten_diver","ten_warden"]
 const SIDES=["ten_paws","ten_cook","ten_reed","ten_flock","ten_glass","ten_nurse"]
@@ -35,6 +37,19 @@ const INKS=[
     ["归巢","每场战斗首次低于半血时回复 25% 生命",12]
 ]
 const DEST={
+    "ten_song0":["Main","短琴手木扣",Vector3(-22.52,0,-7.53)],
+    "ten_song1":["ForestTrail","吹笛人蒲苗",Vector3(19,0,0)],
+    "ten_song2":["Windward","竖琴师弦月",Vector3(4,0,7)],
+    "ten_song3":["Tidevault","弦琴师苍叔",Vector3(-22,0,9)],
+    "ten_song4":["Harbor","鼓手焰",Vector3(-17,0,3)],
+    "ten_song5":["Ridge","摇铃人铃莓",Vector3(15,0,24)],
+    "ten_air0":["Main","麦浪",Vector3(20.81,0,-4)],
+    "ten_air1":["ForestTrail","桥下水声",Vector3(0,0,9.7)],
+    "ten_air2":["Windward","星轨",Vector3(9,5.76,-31.67)],
+    "ten_air3":["Tidevault","空谷回音",Vector3(18,2.8,23.89)],
+    "ten_air4":["Harbor","灯塔潮汐",Vector3(18.42,5.77,25.65)],
+    "ten_air5":["Ridge","冰下游鱼",Vector3(7.52,0,5.83)],
+    "ten_stage":["Harbor","湖岸琴台",Vector3(-1,0,25)],
     "ten_folio":["Main","无址书库",Vector3(14.19,0,11.76)],
     "ten_scribe":["Main","邮差笺禾",Vector3(-3.24,0,4.92)],
     "ten_paws":["Main","小桃",Vector3(-14.18,0,-4.4)],

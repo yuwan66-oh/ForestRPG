@@ -11,6 +11,9 @@ var sites
 var puzzle
 var bindery=preload("res://scripts/post/bindery.gd").new()
 var duel
+var band
+var recital
+const Company=preload("res://scripts/post/company.gd")
 var voices=preload("res://scripts/post/voices.gd").new()
 var subject:=""
 var side:=-1
@@ -27,6 +30,8 @@ func setup(field):
         if Roads.zone(id)!=f.place:continue
         f.person(id,Roads.DEST[id][2],1.93)
         f.objects[id].label=Roads.subject(id)
+    band=preload("res://scripts/post/troupe.gd").new()
+    band.setup(f)
     voices.bind(f)
 
 func available(id)->bool:
@@ -35,6 +40,8 @@ func available(id)->bool:
 
 func expects(id)->bool:
     if Journey.quick:return false
+    if id in Company.JOBS:return not m.has("part%d"%Company.slot(id))
+    if id=="ten_stage":return m.count("part",6)==6 and not m.has("encore")
     var i=Roads.SIDES.find(id)
     if i>=0:return m.next_side(Journey,i)==id
     if id in Roads.WITNESS:return m.phase()==2 and not m.has("seal%d"%Roads.WITNESS.find(id))
@@ -79,6 +86,7 @@ func interact(id):
         f.notify("试炼不会写入旅程   ·   在冒险中接取委托")
         return
     if id in bindery.INDOORS or id=="ten_folio":bindery.meet(self)
+    elif id in Company.JOBS or id=="ten_stage":Company.meet(self,id)
     elif id in Roads.CAST:Story.main(self,id)
     elif side>=0:errand(side)
     else:visit(id)
@@ -225,7 +233,16 @@ func track(id:String):
     Journey.checkpoint()
     f.notify("已追踪    ·    "+f.Atlas.NAMES[Roads.zone(id)]+"    "+Roads.subject(id)+"    ·    L 信册")
 
+func listen(live:bool=false,track_id:int=-1):
+    if not recital:
+        recital=load("res://scripts/ui/recital.gd").new()
+        f.add_child(recital)
+    recital.open(self,live,track_id)
+
 func resolve(action:String):
+    if action.begins_with("band_"):
+        Company.resolve(self,action,Journey,Score)
+        return
     if action.begins_with("arc_"):
         bindery.answer(self,action)
         return
