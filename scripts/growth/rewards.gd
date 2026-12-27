@@ -48,6 +48,9 @@ static func victory(h):
             h.diamond(pt,1+i%3,Color(GILT,sin(PI*q)*.8))
     h.label("LEVEL UP!" if lit else "VICTORY",640,186,46,accent,h.number,1)
     var small=h.rules.enemy+"   ·   "+str(h.rules.turn)+" 回合"
+    if h.rules.ray:
+        small="折夜    ·    %d 回合    ·    卸下 %d 枚邮印"%[h.rules.turn,h.rules.seals]
+        if h.rules.seals>=3:small+="    ·    获得旅伴「小夜航」"
     h.label(small,640,219,18,h.PAPER,h.display,1)
     var dock=Vector2(373,325)
     h.draw_circle(dock,65,Color("183039"))

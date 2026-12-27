@@ -42,6 +42,18 @@ var region:=""
 var sentinel:=false
 var foe_rank:=0
 var owl:=false
+# The sky ray carries three receipts. A matching hit can deliver only one per
+# action, even for a six-hit lantern art. Merely previewing never consumes one.
+const LETTER_SIGNS=[2,0,1]
+var ray:=false
+var seals:=0
+var ink:=-1
+var raindrop:=false
+var medicine:=false
+var bread_boost:=false
+var refuge:=false
+var sheltered:=0
+var restored_mana:=0
 var beats:=0
 var cycles:=0
 var quiet:=false
@@ -105,7 +117,12 @@ func configure(trip:Dictionary):
     region=trip.get("region","")
     sentinel=not species.is_empty() and region in Guide.WATCH and trip.get("sentinel",false)
     warm=trip.get("warm",false) or not species.is_empty()
-    owl=trip.get("owl",false) and not warm
+    ray=trip.get("sky_mail",false) and not warm
+    var postal=trip.get("post",{})
+    ink=postal.get("ink",-1)
+    raindrop=postal.get("chords",false)
+    medicine=postal.get("medicine",false)
+    owl=trip.get("owl",false) and not warm and not ray
     elite=trip.get("elite",false) and not warm and not owl
     hard=trip.get("hard",false) and not warm and not elite and not owl
     baked=trip.get("baked",false)
@@ -132,7 +149,14 @@ func configure(trip:Dictionary):
     fed=2 if gear.get("fed",false) else 0
     if "watch" in kit:bp=mini(MAX_BP,bp+1)
     protected_by_wind=trip.get("wind",false)
-    if owl:
+    if ink==0:bp=mini(MAX_BP,bp+1)
+    if ray:
+        max_stag=3360
+        armor=6
+        weaknesses=[0,2,1]
+        enemy="夜航鳐"
+        short_name="折夜"
+    elif owl:
         max_stag=1960
         armor=5
         weaknesses=[1,2,7]
@@ -239,6 +263,8 @@ func begin(which:int) -> bool:
     guarding=which==GUARD
     reflected=0
     regrew=0
+    sheltered=0
+    restored_mana=0
     action_size=count_hits(which,spent)
     pending=action_size
     if which==FEAST:meals-=1
@@ -286,6 +312,7 @@ func on_pitch(element:int)->bool:
 
 # The forecast and the resolution share the per-hit shield calculation.
 func sign_element()->int:
+    if ray:return LETTER_SIGNS[seals%3]
     if not vault or owl:return -1
     return [0,1,2,7][posmod(turn+vault-2,4 if level>=2 else 3)]
 
@@ -294,12 +321,18 @@ func segment(which:int,i:int,serial:int,ward:int,can_chime:bool)->Dictionary:
     var weak=element in weaknesses
     var matched=can_chime and on_pitch(element)
     var chip=1+int(matched) if weak else int(which==METEOR and i==0)
-    var sigil=can_chime and vault>0 and not attuned and sign_element()==element
-    if sigil:chip+=1
+    var sigil=can_chime and (vault>0 or ray) and not attuned and sign_element()==element
+    if sigil:
+        chip+=1
+        if ray and seals%3==2:chip=maxi(chip,ward)
     var cracks=ward>0 and chip>=ward
     var power=hit_power(which,i,serial)
     if ward==0:power=roundi(power*(2.5 if Stars.CRACK in nodes else 2.))
     if ward==0 and staff>=4:power=roundi(power*1.12)
+    if ink==2 and ward==0:power=roundi(power*1.15)
+    if ray:
+        if ward>0:power=roundi(power*.72)
+        if sigil:power+=110 if seals%3==2 else 48
     if vault>0 and ward>0:power=roundi(power*.74)
     if cracks and Stars.BRIGHT in nodes:power=roundi(power*1.6)
     return {"sigil":sigil,"chip":chip,"damage":power,"element":element,"matched":matched,"weak":weak}
@@ -346,7 +379,9 @@ func strike() -> Dictionary:
         mp+=action_healing
         hit.heal=action_healing
     elif skill in [3,BREAD]:
-        action_healing=mini(max_hp-hp,88 if skill==BREAD else heal_power(spent))
+        var extra=medicine and skill==BREAD and not bread_boost
+        action_healing=mini(max_hp-hp,(118 if extra else 88) if skill==BREAD else heal_power(spent))
+        if extra:bread_boost=true
         hp+=action_healing
         hit.heal=action_healing
     else:
@@ -357,7 +392,11 @@ func strike() -> Dictionary:
         hit.chip=slice.chip
         if element==1 and Stars.SOLAR in nodes:burn=2
         hit.sigil=slice.sigil
-        if hit.sigil:attuned=true
+        if hit.sigil:
+            attuned=true
+            if ray:
+                seals+=1
+                if seals%3==0:bp=mini(MAX_BP,bp+1)
         hit.echo=slice.matched
         if hit.echo:
             quiet=true
@@ -389,7 +428,7 @@ func strike() -> Dictionary:
                 hit.breaks=true
                 breaks+=1
                 gained_hp=mini(max_hp-hp,12) if baked else 0
-                gained_mp=mini(max_mp-mp,8*int(moon)+12*int("moon" in kit))
+                gained_mp=mini(max_mp-mp,8*int(moon)+12*int("moon" in kit)+5*int(raindrop and breaks==1))
                 hp+=gained_hp
                 mp+=gained_mp
                 stunned=true
@@ -397,12 +436,16 @@ func strike() -> Dictionary:
                 charging=false
         check_health()
         if pending==0:fed=maxi(0,fed-1)
+    if pending==0 and ink==1 and skill in [1,2,THUNDER,AURORA]:
+        restored_mana=mini(max_mp-mp,3)
+        mp+=restored_mana
     if pending==0 and state=="acting":
         state="response"
     return hit
 
 func intent() -> Dictionary:
     var skill=next_attack()
+    if ray and attuned:skill.damage=roundi(skill.damage*.5)
     if vault:
         var pressure=1.+maxi(turn-7,0)*.18
         skill.damage=roundi(skill.damage*Zenith.STRIKES[vault-1]*pressure*(.5 if attuned else 1.))
@@ -421,6 +464,11 @@ func parry(amount:int)->Dictionary:
 
 func next_attack() -> Dictionary:
     if stunned: return {"kind":"skip","name":"眩晕","damage":0}
+    if ray:
+        if charging:return {"kind":"burst","name":"星海倒悬","damage":128 if phase==1 else 172}
+        if (phase==1 and turn%4==3) or (phase==2 and stage_step%3==0):return {"kind":"charge","name":"长夜引潮","damage":0}
+        if turn%2==1:return {"kind":"hit","name":"掠海回风","damage":59 if phase==1 else 75,"melee":true}
+        return {"kind":"hit","name":"流星来信","damage":63 if phase==1 else 82}
     if owl:
         if quiet:return {"kind":"mute","name":"钟声中断","damage":0}
         if charging:return {"kind":"burst","name":"零点寒潮","damage":96 if phase==1 else 124}
@@ -481,6 +529,10 @@ func respond() -> Dictionary:
             ember_used=true
             rekindled=true
         if hp>0:
+            if ink==3 and not refuge and hp*2<max_hp:
+                refuge=true
+                sheltered=ceili(max_hp*.25)
+                hp+=sheltered
             if "moss" in kit or coat>=4:
                 var healing=8*int("moss" in kit)+[0,0,0,0,12,20][coat]
                 regrew=mini(healing,max_hp-hp)

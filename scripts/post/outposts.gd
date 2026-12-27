@@ -245,6 +245,16 @@ func follow(p:Vector3,delta:float):
             passenger=Folk.new().configure("ten_cat")
             add_child(passenger)
         elif partner==2:passenger=model("kite",p,.81)
+        elif partner==3:
+            passenger=Sprite3D.new()
+            passenger.texture=preload("res://assets/characters/folk/ten_little.png")
+            passenger.hframes=8
+            passenger.pixel_size=.03125
+            passenger.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+            passenger.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+            passenger.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            passenger.shaded=false
+            add_child(passenger)
     if not passenger:return
     if not passenger.visible or trail.is_empty() or trail.back().distance_to(p)>3.5:
         trail=[p]
@@ -275,6 +285,15 @@ func follow(p:Vector3,delta:float):
         target.y+=absf(sin(t*14.))*.114 if moving else 0.
         passenger.position=passenger.position.lerp(target,1.-exp(-delta*16.))
         passenger.shadow.visible=absf(target.y-p.y)<.1 and not f.player.airborne
+    elif partner==3:
+        var idle=path_length<.2 or p.distance_to(target)<.55
+        var bob=.19*sin(t*2.1) if Score.motion else 0.
+        var offset=Vector3(-1.16 if idle else -.36,1.78+bob,-.14)
+        target+=offset
+        passenger.frame=int(t*(8.5 if Score.motion else 3.))%8
+        if absf(target.x-passenger.position.x)>.17:passenger.flip_h=target.x<passenger.position.x
+        passenger.position=passenger.position.lerp(target,1.-exp(-6.*delta))
+        passenger.rotation.z=.085*cos(t*1.8) if Score.motion else 0.
     else:
         passenger.position=passenger.position.lerp(target+Vector3(.71,2.24+.28*cos(t*2.1),.03),1.-exp(-7.*delta))
         passenger.rotation.z=.32*sin(t*2.31)

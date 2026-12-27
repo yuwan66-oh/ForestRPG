@@ -51,7 +51,7 @@ func run():
         await frames(6)
         await shot("book%d"%i)
         var b=field().post.book
-        for j in (12 if i==2 else 6):
+        for j in [6,6,12,7][i]:
             check(b.tab==i,"travel tabs")
             b.select_item(j)
             var data=b.details()

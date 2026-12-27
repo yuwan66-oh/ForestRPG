@@ -211,6 +211,7 @@ func change(path:String, at_gate:=false, spawn=null, look:=Vector2.DOWN, restori
         if path==ARENA and Journey.encounter=="spirit":title.text="林间遭遇"
         if path==ARENA and Journey.encounter=="owl":title.text="星钟之巅  ·  霜冠古鸮"
         if path==ARENA and Journey.encounter=="moth":title.text="秘守  ·  月潮羽蛾"
+        if path==ARENA and Journey.encounter=="ray":title.text="夜航灯台  ·  折夜"
         if path==ARENA and Journey.relay.active:
             title.text="苍林连战   ·   第 %d 战    %s"%[Journey.relay.leg+1,Journey.relay.NAMES[Journey.relay.leg]]
         if path==ARENA and Journey.zenith.active:

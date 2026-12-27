@@ -361,14 +361,36 @@ func forecast_clock():
     var clue="用"+rules.ELEMENTS[el]+("打断    护盾 −2" if here else "应对蓄势")
     label("本次攻击伤害翻倍" if rules.shield==0 else clue,591,113,15,accent)
 
+func mail_emblem(p:Vector2):
+    var q=Vector2(17,11)
+    plate(Rect2(p-q,q*2.),Color("642f35"),GOLD,3)
+    path([p-q,p+Vector2(0,4),p+Vector2(17,-11)],GOLD,2.)
+    diamond(p+Vector2(0,3),4,PAPER)
+
+func mail_order():
+    plate(Rect2(497,63,365,70),INK,Color("d2a560"),9)
+    var n=rules.seals%3
+    for i in 3:
+        var which=rules.LETTER_SIGNS[i]
+        var c=GOLD if i==n else (SEA if i<n else MUTE)
+        var x=553+i*121
+        if i==n:plate(Rect2(x-42,68,92,30),Color("573622"),c,6)
+        skill_icon(which,Vector2(x-24,84),.52,c)
+        label(rules.ELEMENTS[which],x-6,90,16,c)
+        if i<2:label("›",x+63,91,20,MUTE,font,1)
+    var note="依次盖印减伤一半  ·  三印破盾 +1 BP" if not rules.attuned else "已投递 %d 枚   ·   这一击受伤减半"%rules.seals
+    label(note,679,120,16,GOLD if not rules.attuned else SEA,font,1)
+
 func boss_panel():
     plate(Rect2(24,18,450,101),INK,Color("a48756"),13)
     if rules.warm:
         skill_icon(3,Vector2(59,43),.98,SEA)
+    elif rules.ray:mail_emblem(Vector2(59,45))
     elif rules.owl:moon_dial(Vector2(59,46))
     else:mark_stag(Vector2(59,50))
     label(rules.enemy,89,53,27,PAPER,display)
     var badge_text="林间精灵" if rules.warm else ("觉醒" if rules.phase==2 else "守护者")
+    if rules.ray:badge_text="折夜 · 迎曦" if rules.phase==2 else "折夜 · 巡空"
     if rules.owl:badge_text="子夜" if rules.phase==2 else "钟塔守卫"
     if rules.foe_rank>0:
         badge_text="Lv.%d   "%rules.foe_rank+("偷袭 +1 BP" if Journey.ambush else ("守望精英" if rules.sentinel else "巡游兽"))
@@ -551,7 +573,7 @@ func provisions():
             label("减伤 68% 并反击" if id==rules.GUARD else "%s %d 段"%[sub,rules.count_hits(id,rules.boost)],1205,y+6,16,SEA if allow else c,font,2)
         else:
             label("× %d"%n,1030,y+7,18,c,number,2)
-            label(["恢复 88 HP","恢复 24 MP","回满 HP  ·  增伤"][j],1204,y+6,16,(SEA if not j else Color("8bd6ff")) if allow else c,font,2)
+            label(["恢复 118 HP" if rules.medicine and not rules.bread_boost else "恢复 88 HP","恢复 24 MP","回满 HP  ·  增伤"][j],1204,y+6,16,(SEA if not j else Color("8bd6ff")) if allow else c,font,2)
     var issue=rules.reason(entry(selection))
     var note="进攻增伤 30%，持续两次进攻" if selection==2 else "确认使用后，敌人将行动"
     if lamp_menu:
@@ -637,23 +659,27 @@ func results():
     diamond(Vector2(640,196),29,accent,false)
     if not win:diamond(Vector2(640,196),9,RED,false)
     elif rules.warm:skill_icon(3,Vector2(640,196),.92,SEA)
+    elif rules.ray:mail_emblem(Vector2(640,196))
     elif rules.owl:moon_dial(Vector2(640,196))
     else:mark_stag(Vector2(640,199))
     for s in [-1,1]:
         line(Vector2(640+58*s,246),Vector2(640+137*s,246),GOLD.darkened(.42))
     var region="苍 苔 秘 谷" if rules.elite else ("荧 光 林 道" if rules.warm else "古 树 遗 迹")
     var relay=Journey.relay
+    if rules.ray:region="夜 航 灯 台"
     if rules.owl:region="星 钟 之 巅"
     if rules.species!="":region=Journey.MAPS[Journey.wild_region]
     if relay.active:region="苍林连战   ·   第 %d 战"%[relay.leg+1]
     label(region,640,254,17,MUTE,display,1)
     var title="萤孢灵的赠礼" if rules.warm else "苍林重归宁静"
+    if rules.ray:title="夜航归来"
     if rules.owl:title="古钟重鸣"
     if rules.species!="":title="巡游告捷"
     if rules.elite:title="月潮的余音"
     if relay.active:title=("连战告捷" if relay.last() else rules.enemy+"   ·   胜")
     label(title if win else "旅人已倒下",640,325,42,GOLD if win else RED,display,1)
     var gift="星露草 ×1    ·    萤火祝福，战斗初始 BP +1" if rules.warm else "胜利   ·   已解锁「觉醒鹿神」"
+    if rules.ray:gift="卸下 %d 枚邮印    ·    最快归航 %d 回合"%[rules.seals,Journey.letters.best]
     if rules.owl:gift=Journey.warm_reward
     if rules.species!="":gift="林币 +%d     星辉 +%d     巡游印记 +1   ·   回镇交付"%[rules.Guide.SPECIES[rules.species].gold,3 if Journey.kit.defeated.get(rules.species,0)==1 else 1]
     elif rules.warm:gift="林币 +22  ·  星辉 +2  ·  星露草 +1  ·  初始 BP +1"
@@ -681,6 +707,7 @@ func choices(win):
             var shift=3.*sin(result_age*4.) if Score.motion else 0.
             for s in [-1,1]:diamond(button(i).get_center()+Vector2(s*(97+shift),0),4.,GOLD)
         var primary="继续前进" if rules.warm and win else "R   重新挑战"
+        if rules.ray and win:primary="R   返回灯台"
         if rules.owl and win:primary="返回钟塔"
         if rules.elite and win:primary="返回秘谷"
         if relay.active:primary="R   下一战" if win and not relay.last() else "R   再战三关"
@@ -703,6 +730,7 @@ func _draw():
     if cinematic<.5 and outcome=="":
         boss_panel()
         order_panel()
+        if rules.ray and not current_enemy:mail_order()
         if rules.owl and active:forecast_clock()
         if rules.vault:ZenithUI.indicator(self)
         if Journey.relay.active:

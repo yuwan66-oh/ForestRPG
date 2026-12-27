@@ -263,6 +263,9 @@ func begin_battle():
             "moon":has("moth"),"baked":has("baked"),"pairs":floori(book.shards()*.5),"north":has("orrery"),
             "verse":has("verse"),"ember":has("spirit"),"wind":has("wind")}
         if zenith.active:zenith.inject(battle_start)
+        if not quick and not zenith.active and not relay.active:
+            battle_start.sky_mail=encounter=="ray"
+            battle_start.post={"ink":letters.ink,"chords":letters.has("done2"),"medicine":letters.has("done5")}
         won_before=false
     retrying=false
     return battle_start
@@ -285,7 +288,19 @@ func victory(rules):
     if relay.active:
         if relay.record:save_profile()
         return
-    if rules.owl:
+    if rules.ray:
+        var first=letters.grant(self,"wing")
+        var best_time=letters.best==0 or rules.turn<letters.best
+        if best_time:letters.best=rules.turn
+        if rules.seals>=3:letters.grant(self,"nightwatch")
+        if first:
+            result=hero.grant(355,{"prism":2,"bell":3})
+            result.merge(kit.award(207,9),true)
+            if result.levels>0:rest()
+            letters.pin(self,"ten_scribe")
+        warm_reward="夜航鳐已归航    ·    将信交还给笺禾" if first else "重温夜航    ·    最佳 %d 回合"%letters.best
+        snapshot("Ridge",respawn)
+    elif rules.owl:
         relay.frost=true
         var first=not has("owl")
         mark("owl")
@@ -340,7 +355,7 @@ func close_battle(won:bool):
     if not won and not won_before:
         rest()
         warm_reward="炉火旅店收留了你   ·   体力和魔力已回满"
-    celebration=won_before and encounter not in ["spirit","moth","owl"] and not Guide.SPECIES.has(encounter)
+    celebration=won_before and encounter not in ["spirit","moth","owl","ray"] and not Guide.SPECIES.has(encounter)
     encounter=""
     sentinel=false
     ambush=false

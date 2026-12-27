@@ -114,7 +114,13 @@ func open_secret():
     puzzle.open(self,subject)
 
 func night_flight():
-    say(["灯芯里藏着一缕银白色的风。守钟人说，那是夜航鳐留下的呼吸。"],[],"夜航灯台")
+    if not m.has("bell"):
+        say(["灯芯里藏着一缕银白色的风。守钟人说，那是夜航鳐留下的呼吸。","有人把笺禾的名字刻在了灯座上。她是森荫镇的邮差。"],[],"夜航灯台")
+        return
+    var first="槐音留下的三枚印正在发光。折夜绕着灯台盘旋，像是还在等一个人喊它的名字。"
+    if m.has("wing"):first="折夜从云海中探出头来。最快归航用了 %d 回合。可以重温，首胜奖励只发放一次。"%m.best
+    say([first,"先用光芒，再敲击，最后用火焰。每回合只认一枚邮印，盖印当回合受伤减半。","三印齐，余盾尽碎，还能取回 1 BP。带着这三枚印归来，会有一尾小夜航在信册里等你。"],
+        [[("再次起航" if m.has("wing") else "举灯，呼唤折夜")+"   ·   建议 Lv.12","wing"],["先准备一下","back"]],"夜航灯台  ·  雪岭上空")
 
 func errand(i:int):
     if not m.has("start%d"%i):
@@ -209,9 +215,14 @@ func track(id:String):
     f.notify("已追踪    ·    "+f.Atlas.NAMES[Roads.zone(id)]+"    "+Roads.subject(id)+"    ·    L 信册")
 
 func resolve(action:String):
-    if action=="secret":
+    if action=="wing":
         f.end_talk()
-        open_secret()
+        Journey.checkpoint()
+        Journey.encounter="ray"
+        Journey.respawn=f.here()
+        f.mode="travel"
+        f.lock(true)
+        Travel.change(Travel.ARENA)
         return
     if action=="back":
         f.end_talk()
@@ -247,7 +258,7 @@ func resolve(action:String):
             Score.cue("rest",-5.)
         Journey.checkpoint()
         say(["一只纸鸟飞过喷泉。有人跟着她读，有人在偷偷抹眼睛。书信在钟声里翻飞，像一场迟到了十年的雪。" if m.has("public") else "笺禾把信折成小小一方，放进贴着胸口的口袋里。邮筒底下，亮起一盏只照见两双靴子的灯。",
-            "第七封信，已送达。六处委托、十二封漂流信笺，仍在等你。"],[],"终章  ·  "+("六地同灯" if m.has("public") else "只给你听"))
+            "第七封信，已送达。邮筒里还有一封给你的回信。" if m.bonus() else "第七封信，已送达。走完六处委托，找齐十二封漂流信，再回到这里吧。"],[],"终章  ·  "+("六地同灯" if m.has("public") else "只给你听"))
         return
     if action=="postlude":
         m.grant(Journey,"postlude",120,360,{"prism":3},12)

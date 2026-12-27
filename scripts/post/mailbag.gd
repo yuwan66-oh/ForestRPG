@@ -5,7 +5,7 @@ const Roads=preload("res://scripts/post/roads.gd")
 const NEED=["cleared","mem_wind","mem_tide"]
 const HINT=["ten_arch","ten_find_wind","ten_find_tide"]
 const TASKS=["ten_soot0","ten_rod","ten_lyre","ten_kite","ten_lens","ten_fox"]
-const EVENTS=["letter","boat","ask0","ask1","ask2","seal0","seal1","seal2","bell","wing","end",
+const EVENTS=["letter","boat","ask0","ask1","ask2","seal0","seal1","seal2","bell","wing","end","nightwatch",
     "grove","hollow","promise","public","soot0","soot1","soot2","soup","shelter","chords","mooring","flight","mirror",
     "fleece","fox","postlude"]
 var marks:={}
@@ -31,7 +31,7 @@ func restore(data):
     if data.get("best") is int and has("wing"):best=clampi(data.best,0,9999)
 
 func can_bring(id:int)->bool:
-    return id==0 or (id==1 and has("done0")) or (id==2 and has("done3"))
+    return id==0 or (id==1 and has("done0")) or (id==2 and has("done3")) or (id==3 and has("nightwatch"))
 
 func can_wear(id:int)->bool:
     return id==-1 or (id>=0 and id<Roads.INKS.size() and count("mail",12)>=Roads.INKS[id][2])
@@ -125,7 +125,7 @@ func goal(game)->String:
         "ten_arch":return "平息苍林鹿神，替桥头留下灯火"
         "ten_find_wind":return "到风车下拾起先行者的信"
         "ten_find_tide":return "读懂北岸石壁上的空舟"
-        "ten_scribe":return "把第七封信交回笺禾" if has("wing") else "与邮差笺禾谈谈"
+        "ten_scribe":return "回镇拆开旅人的回信" if bonus() else ("把第七封信交回笺禾" if has("wing") else "与邮差笺禾谈谈")
         "ten_lyre","ten_kite","ten_lens":return "在"+Roads.subject(key)+"用 G 唤醒旧邮路"
         "ten_tail":return "逐层跃上云笺渡，取下尾穗"
         "ten_wing":return "前往夜航灯台，唤醒折夜"

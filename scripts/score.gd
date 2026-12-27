@@ -18,6 +18,7 @@ var theme:=""
 var battle:AudioStreamSynchronized
 var lunar:AudioStreamSynchronized
 var tower:AudioStreamSynchronized
+var flight:AudioStreamSynchronized
 var weather:AudioStreamPlayer
 var rise:=0.0
 var blend:Tween
@@ -41,7 +42,7 @@ func _ready():
     AudioServer.add_bus_effect(0,limiter)
     for n in 8: effects.append(voice("Foley"))
     for id in ["meadow","dusk","antlers","crown","brook","fireplace","six_meadowwind","six_nocturne","six_luna","six_eclipse","six_drops","six_wind",
-        "seven_amber","seven_polar","seven_hours","seven_strike","seven_lanterns"]:
+        "seven_amber","seven_polar","seven_hours","seven_strike","seven_lanterns","ten_flight","ten_squall"]:
         var stream=load(AUDIO+id+".ogg")
         stream.loop=true
         bank[id]=stream
@@ -57,6 +58,10 @@ func _ready():
     tower.stream_count=2
     tower.set_sync_stream(0,bank.seven_hours)
     tower.set_sync_stream(1,bank.seven_strike)
+    flight=AudioStreamSynchronized.new()
+    flight.stream_count=2
+    flight.set_sync_stream(0,bank.ten_flight)
+    flight.set_sync_stream(1,bank.ten_squall)
     set_rise(0)
     load_options()
     get_tree().scene_changed.connect(scene_music)
@@ -151,7 +156,7 @@ func scene_music():
             ambient.stream=bank.brook
             ambient.volume_db=-80.
             if audible:ambient.play()
-            if theme not in THEMES.values() or theme in ["antlers","six_luna","seven_hours"]:
+            if theme not in THEMES.values() or theme in ["antlers","six_luna","seven_hours","ten_flight"]:
                 retire(current)
                 current=null
             landscape=preload("res://scripts/overworld/soundscape.gd").new()
@@ -165,6 +170,7 @@ func scene_music():
     if song=="seven_amber" and Journey.has("starlit") and Journey.has("cape") and Journey.has("chart_table"):song="seven_lanterns"
     if song=="antlers" and Journey.encounter=="moth":song="six_luna"
     if song=="antlers" and Journey.encounter=="owl":song="seven_hours"
+    if song=="antlers" and Journey.encounter=="ray":song="ten_flight"
     retire(ambient)
     retire(weather)
     weather=null
@@ -182,7 +188,7 @@ func scene_music():
         ambient.stream=bank.fireplace if name_id in ["HearthInn","Bakehouse","SnowInn","Watchroom"] else bank.brook
         ambient.volume_db=-80
         if audible:ambient.play()
-    if song in ["antlers","six_luna","seven_hours"]:
+    if song in ["antlers","six_luna","seven_hours","ten_flight"]:
         if blend and blend.is_valid():blend.kill()
         set_rise(1. if Journey.hard else 0.)
     play_theme(song)
@@ -198,6 +204,7 @@ func play_theme(song):
             "antlers":current.stream=battle
             "six_luna":current.stream=lunar
             "seven_hours":current.stream=tower
+            "ten_flight":current.stream=flight
             _:current.stream=bank[theme]
         current.volume_db=-80
         if audible:current.play()
@@ -236,6 +243,8 @@ func set_rise(x:float):
     lunar.set_sync_stream_volume(1,linear_to_db(maxf(.0001,x)))
     tower.set_sync_stream_volume(0,-1.6*x)
     tower.set_sync_stream_volume(1,linear_to_db(maxf(.0001,x)))
+    flight.set_sync_stream_volume(0,-1.33*x)
+    flight.set_sync_stream_volume(1,linear_to_db(maxf(.0001,x)))
 
 func awaken(on:=true):
     if blend and blend.is_valid():blend.kill()

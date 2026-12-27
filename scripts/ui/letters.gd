@@ -85,7 +85,7 @@ func action()->String:
     if item<4:
         if not m.can_wear(item):return "还需 %d 封信笺"%(Roads.INKS[item][2]-m.count("mail",12))
         return "卸下印记" if m.ink==item else "盖上这枚印记"
-    if not m.can_bring(item-3):return "完成对应委托后相伴"
+    if not m.can_bring(item-3):return "三印归航后相伴" if item==6 else "完成对应委托后相伴"
     return "暂别旅伴" if m.companion==item-3 else "邀请同行"
 
 func ready_action()->bool:
@@ -106,7 +106,7 @@ func confirm():
         tip="印记已取下" if m.ink==-1 else "已加盖「"+Roads.INKS[item][0]+"」"
     else:
         m.companion=0 if m.companion==item-3 else item-3
-        tip="旅伴回家了" if m.companion==0 else ("煤球" if m.companion==1 else "纸鸢")+"伴你同行"
+        tip="旅伴回家了" if m.companion==0 else ["煤球","纸鸢","小夜航"][m.companion-1]+"伴你同行"
     age=2.1
     Score.cue("page",-8.,1.2)
     Journey.checkpoint()
@@ -117,7 +117,7 @@ func select_tab(i):
     select_item(memory[tab])
 
 func select_item(i):
-    item=posmod(i,12 if tab==2 else 6)
+    item=posmod(i,rows())
     memory[tab]=item
     tip=""
     Score.cue("letter",-8.,1.14)
@@ -130,7 +130,10 @@ func seal_select(i):
 
 func tab_box(i):
     return Rect2(395+i*162,82,152,51)
+func rows():return [6,6,12,7][tab]
+
 func row_box(i):
+    if tab==3:return Rect2(121,203+i*54,398,48)
     if tab==2:return Rect2(121+(i%2)*203,205+floori(i/2.)*62,195,55)
     return Rect2(121,205+i*62,398,55)
 func seal_box(i):
@@ -160,7 +163,7 @@ func _input(e):
         else:
             for i in 4:
                 if tab_box(i).has_point(e.position):select_tab(i)
-            for i in (12 if tab==2 else 6):
+            for i in rows():
                 if row_box(i).has_point(e.position):select_item(i)
             if tab==0 and item==2:
                 for i in 3:
@@ -176,7 +179,7 @@ func title_at(i)->String:
         0:return CHAPTERS[i] if i<=m.phase() else "尚未拆封"
         1:return Roads.TALES[i]
         2:return Roads.STAMPS[i][0] if m.has("mail%d"%i) else f.Atlas.NAMES[f.Atlas.OUTDOORS[i>>1]]
-    return Roads.INKS[i][0] if i<4 else ["黑猫 · 煤球","报春纸鸢"][i-4]
+    return Roads.INKS[i][0] if i<4 else ["黑猫 · 煤球","报春纸鸢","小夜航"][i-4]
 
 func status(i)->String:
     match tab:
@@ -190,7 +193,7 @@ func place()->String:
     if tab==0:return Roads.zone(Roads.WITNESS[witness] if item==2 else SENDER[item])
     if tab==1:return Roads.zone(Roads.SIDES[item])
     if tab==2:return f.Atlas.OUTDOORS[item>>1]
-    return f.Atlas.OUTDOORS[[4,1,3,5,0,2][item]]
+    return f.Atlas.OUTDOORS[[4,1,3,5,0,2,5][item]]
 
 func details()->Array:
     if tab==0:
@@ -210,6 +213,7 @@ func details()->Array:
         var dir=("西" if v.x<0 else "东")+("北" if v.z<0 else "南")
         return ["在"+f.Atlas.NAMES[place()]+"的"+dir+"方，收听提灯的回声。\n看见封蜡闪光时按 G 显影，再用 E 拾取。","完成磨镜师的委托后，可追踪未找到的信笺"]
     if item<4:return [Roads.INKS[item][1]+"。\n一枚印记仅在冒险战斗中生效，可随时更换。","收集 %d 封漂流信笺    ·    当前 %d / 12"%[Roads.INKS[item][2],m.count("mail",12)]]
+    if item==6:return ["它从天河尽头游来，腹下系着一封信。\n那是折夜写给你的。","与折夜交手时卸下三枚邮印，胜利后相伴"]
     return [("踩着自己的影子跟着你。\n赶路时偶尔会抄近路，一转身就在脚边。" if item==4 else "把风的颜色系在背后。\n风筝沿着走过的路，在空中画出弧线。"),"完成「"+Roads.TALES[0 if item==4 else 3]+"」后相伴    ·    同时一位旅伴"]
 
 func small_portrait(id:String,p:Vector2):
@@ -255,7 +259,7 @@ func _draw():
     text("关闭",1116,114,16,PAPER,ui,1)
     text(["第七封信","六地委托","漂流信笺","印记与旅伴"][tab],128,187,20,GOLD,serif)
     text(["邮印    %d / 3"%m.count("seal",3),"完成    %d / 6"%m.count("done",6),"收录    %d / 12"%m.count("mail",12),"印记    %d / 4"%mini(4,floori(m.count("mail",12)/3.))][tab],513,186,16,TEAL,ui,2)
-    for i in (12 if tab==2 else 6):
+    for i in rows():
         var r=row_box(i)
         var p=r.get_center()
         var active=i==item
@@ -269,7 +273,7 @@ func _draw():
         elif tab==2:envelope(Vector2(r.position.x+24,p.y),m.has("mail%d"%i))
         else:
             draw_circle(Vector2(154,p.y),15,SEAL if active else Color("23505a"))
-            text(["晨","月","照","归","猫","鸢"][i],154,p.y+6,17,LIGHT,serif,1)
+            text(["晨","月","照","归","猫","鸢","鳐"][i],154,p.y+6,17,LIGHT,serif,1)
         text(title_at(i),r.position.x+(47 if tab==2 else 66),p.y+7,17 if tab==2 else 19,LIGHT if active else PAPER)
         text(s,r.end.x-18,p.y+6,16,c,ui,2)
     cut_panel(Rect2(553,162,605,450),Color("dcc192"),Color("966446"),8)

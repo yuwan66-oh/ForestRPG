@@ -175,6 +175,10 @@ func shrine():
 
 func _ready():
     rng.seed=850
+    if Journey.encounter=="ray":
+        roof=preload("res://scripts/post/night_roost.gd").new()
+        roof.setup(self)
+        return
     if Journey.encounter=="owl":
         roof=preload("res://scripts/seven/clock_roof.gd").new()
         roof.setup(self)

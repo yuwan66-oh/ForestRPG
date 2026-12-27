@@ -47,10 +47,11 @@ func _ready():
         wick.position=Vector3(-.77,1.25,.07)
         player.add_child(wick)
     if not rules.warm:
-        if rules.owl:motion=preload("res://scripts/battle/owl.gd").new()
+        if rules.ray:motion=preload("res://scripts/post/sky_ray.gd").new()
+        elif rules.owl:motion=preload("res://scripts/battle/owl.gd").new()
         elif rules.elite:motion=load("res://scripts/battle/moth.gd").new()
         else:motion=StagMotion.new()
-        motion.name="FrostOwl" if rules.owl else ("MoonMoth" if rules.elite else "StagMotion")
+        motion.name="NightFlight" if rules.ray else "FrostOwl" if rules.owl else ("MoonMoth" if rules.elite else "StagMotion")
         add_child(motion)
         motion.setup(self)
     hud.rules=rules
@@ -114,7 +115,7 @@ func leave(retry:bool):
         else:
             Journey.fresh()
             await travel.change(travel.TITLE)
-    elif won and retry and rules.owl:
+    elif won and retry and (rules.owl or rules.ray):
         Journey.close_battle(true)
         await travel.change(travel.RIDGE,false,Journey.respawn,Vector2.UP)
     elif won and retry and not rules.species.is_empty():
@@ -196,7 +197,7 @@ func sunrise(start:Vector3,end:Vector3):
         cam.shake=.112 if final else .052
         blink(deer,Color(2.64,2.25,1.92))
         if hit.sigil:skyfall()
-        var note="星印" if hit.sigil else ("会心" if hit.critical else (("破防 ×2.5" if rules.Stars.CRACK in rules.nodes else "破防 ×2") if hit.double and i==0 else ""))
+        var note=("投递" if rules.ray else "星印") if hit.sigil else ("会心" if hit.critical else (("破防 ×2.5" if rules.Stars.CRACK in rules.nodes else "破防 ×2") if hit.double and i==0 else ""))
         floating(str(hit.damage),boss,Color("ffe29a") if hit.double or final else Color.WHITE,final or hit.double,i,note)
         if hit.reveal:
             hud.flip(hit.slot)
@@ -212,7 +213,10 @@ func sunrise(start:Vector3,end:Vector3):
     hud.cinematic=0.
 
 func skyfall():
-    Score.cue("eight_node",-6.,1.46)
+    if rules.ray:
+        Score.cue("ten_stamp",-4.)
+        fx.ring(boss.position+Vector3.UP*1.74,Color("ffd271"),3.24,.69)
+    else:Score.cue("eight_node",-6.,1.46)
     fx.ring(player.position+Vector3.UP*.38,Color("a1e8ff"),2.74,.64)
     fx.scatter(player.position+Vector3.UP*.49,Color("aecfff"),24,.067,1.84,.59)
 
@@ -251,7 +255,10 @@ func awaken():
     fx.gale(boss.position,true)
     fx.ring(boss.position+Vector3.UP*.11,Color("9b68fc"),5.18,1.09)
     fx.bless(boss.position,Color("65fce8"))
-    if rules.owl:
+    if rules.ray:
+        Score.cue("ten_wing",-3.,.77)
+        hud.announce("折夜 · 晨昏交界",1.53)
+    elif rules.owl:
         Score.cue("seven_owl",-5.,.81)
         hud.announce(rules.enemy+" · 子夜",1.49)
     else:hud.announce(rules.enemy+(" · 绯月" if rules.elite else " · 觉醒"),1.49)
@@ -361,7 +368,7 @@ func ordinary(which:int,start:Vector3,end:Vector3):
             blink(deer,Color(2.53,2.16,1.91))
             var note="弱点" if hit.reveal else ("破防 ×2" if hit.double and index==0 else "")
             if hit.sigil:
-                note="星印  −1"
+                note=("三印归位" if rules.seals%3==0 else "盖印") if rules.ray else "星印  −1"
                 skyfall()
             elif hit.echo:
                 note="对钟  −2"
@@ -380,6 +387,8 @@ func ordinary(which:int,start:Vector3,end:Vector3):
             await wait(.105 if rules.pending>0 else .4)
 
 func finish_action():
+    if rules.restored_mana:
+        floating("+%d MP"%rules.restored_mana,player,Color("9be6f8"),false,0,"月航")
     if rules.state=="victory":
         await settle(true)
         return
@@ -388,6 +397,11 @@ func finish_action():
         await motion.rise()
     if rules.phase_intro_pending and rules.shield>0:await awaken()
     await enemy_turn()
+    if rules.sheltered:
+        fx.bless(player.position,Color("b0ffe6"))
+        floating("+%d"%rules.sheltered,player,Color("ffe7a2"),true,1,"归巢")
+        Score.cue("ten_drop",-5.)
+        await wait(.43)
     if rules.rekindled:
         Score.cue("eight_rise",-4.)
         hud.announce("不屈灯火",.88)
@@ -437,6 +451,7 @@ func enemy_turn():
     hud.current_enemy=true
     hud.message=rules.enemy+"   ·   "+skill.name
     var tint=Color("69efce") if rules.phase==1 else Color("bd8bff")
+    if rules.ray:tint=Color("73e3ff") if rules.phase==1 else Color("ff9562")
     if rules.owl:tint=Color("91deff") if rules.phase==1 else Color("ed8eff")
     if not rules.species.is_empty():tint=Color(rules.Guide.SPECIES[rules.species].tint)
     if rules.sentinel:tint=Color(rules.Guide.WATCH[rules.region].tint)
@@ -449,6 +464,9 @@ func enemy_turn():
     else:cam.cast(false)
     if skill.kind=="charge":
         motion.roar(false)
+        if rules.ray:
+            event="storm"
+            Score.cue("ten_wing",-3.,.82)
         if rules.owl:
             event="toll"
             Score.cue("seven_toll_e",-3.)
@@ -476,7 +494,12 @@ func enemy_turn():
     else:
         if motion:
             motion.casting()
-            if rules.owl:
+            if rules.ray:
+                start=boss.position+Vector3(1.15,2.76,.15)
+                fx.scatter(start,tint,26,.095,2.14,.7)
+                fx.ring(start,tint,3.61,.7)
+                Score.cue("ten_wing",-7.,1.44 if not strong else .66)
+            elif rules.owl:
                 start=boss.position+Vector3(.18,2.96,.24)
                 fx.scatter(start,tint,33,.098,2.49,.63)
                 fx.ring(start,tint,3.36,.59)
@@ -584,6 +607,18 @@ func settle(won:bool):
     elif won and Journey.relay.active:
         fx.ring(boss.position+Vector3.UP*.16,Color("ffc15a"),5.91,.74)
         await wait(.94)
+    elif won and rules.ray:
+        event="delivered"
+        hud.cinematic=1.
+        hud.message="折夜卸下了最后一封信"
+        Score.cue("ten_dawn",-4.)
+        Score.awaken(false)
+        stage.create_tween().tween_property(stage,"phase",1.,1.63)
+        fx.bless(player.position,Color("ffdba1"),true)
+        fx.ring(player.position+Vector3.UP*.1,Color("ffaf68"),5.4,1.39)
+        hud.announce("夜航终有归期",1.48)
+        await wait(2.08)
+        hud.cinematic=0.
     elif won and rules.owl:
         hud.cinematic=1.
         event="firstlight"

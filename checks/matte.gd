@@ -159,6 +159,10 @@ func run():
     await load_at(travel.ARENA)
     visit(current_scene)
     verify(shaders.has("res://scripts/seven/clocksky.gdshader"),"clock aurora")
+    game.encounter="ray"
+    await load_at(travel.ARENA)
+    visit(current_scene)
+    verify(shaders.has("res://scripts/post/night_sky.gdshader"),"night flight stars")
     game.encounter="moth"
     await load_at(travel.ARENA)
     visit(current_scene)
