@@ -28,6 +28,8 @@ var passenger
 var partner:=0
 var trail:=[]
 var path_length:=0.
+var doorway
+var volume
 var box_light
 var loan:=0.
 
@@ -62,6 +64,13 @@ func setup(field):
         f.record(id,where,"拾起信笺",1.92,2.24,paper)
         letters[id]=[j,paper,l]
     if f.place=="Main":
+        var portal=base("ten_folio")
+        var gatepost=model("doorway",portal)
+        f.world.obstacle(gatepost,Vector3(.93,2.61,0),Vector3(0,1.31,0),true)
+        veil(gatepost,Vector3(2.12,3.54,1.53),1.77)
+        f.record("ten_folio",portal,"翻开旧书",2.32,3.61,gatepost)
+        doorway=lantern(portal+Vector3(0,2.02,.41),"8edcff",1.48,3.2)
+        volume=model("leaf",portal+Vector3.UP*1.14,.83)
         var box=model("post",Vector3(-4.26,0,4.09),.88,12)
         f.world.obstacle(box,Vector3(.37,1.7,0),Vector3(0,.85,0),true)
         veil(box,Vector3(1.15,1.98,1.06),1.)
@@ -164,6 +173,10 @@ func available(id)->bool:
 
 func pulse():
     if Journey.quick:return
+    if doorway and not m.has("library") and f.pulse.reaches(base("ten_folio")) and m.count("mail",12)>=3:
+        m.grant(Journey,"library",77,25,{},1)
+        f.notify("发现秘境    ·    无址书库     E   翻开旧书")
+        Score.cue("ten_dawn",-7.)
     for id in letters:
         var j=letters[id][0]
         if f.pulse.reaches(base(id)) and m.grant(Journey,"seen%d"%j):
@@ -177,6 +190,8 @@ func pulse():
     refresh()
 
 func hint()->String:
+    if doorway and not m.has("library") and f.pulse.reaches(doorway.position-Vector3.UP*2.):
+        return "G   让三封信照亮书页" if m.count("mail",12)>=3 else "旧书的锁    ·    漂流信笺 %d / 3"%m.count("mail",12)
     if gate and not available(hidden) and f.pulse.reaches(gate.position):return "旧邮路  ·  G   唤醒"+Roads.subject(hidden)
     for id in letters:
         var j=letters[id][0]
@@ -191,6 +206,7 @@ func refresh():
         a[1].visible=not m.has("mail%d"%a[0])
         a[1].scale=Vector3.ONE*(.9 if seen else .48)
         a[2].visible=a[1].visible
+    if doorway:f.objects.ten_folio.label="进入无址书库" if m.has("library") else "翻开旧书"
     if gate:
         for n in bells:n.visible=available(hidden)
         for l in chimes:l.visible=available(hidden)
@@ -206,6 +222,9 @@ func _process(delta):
         follow(local,delta)
         if box_light and m.has("end") and not ended:celebrate()
     if local.length_squared()>7000.:return
+    if volume:
+        volume.position.y=1.12+(.66+.13*sin(t*1.97) if m.has("library") else .0)
+        doorway.light_energy=2.24+.39*sin(3.2*t) if m.has("library") else .67
     for id in letters:
         var a=letters[id]
         if not a[1].visible:continue

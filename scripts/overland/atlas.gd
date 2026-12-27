@@ -1,10 +1,10 @@
 extends RefCounted
 ## One coordinate system for physical terrain, the illustrated map, savegame validation and tests.
 const NAMES={"Main":"森荫镇","ForestTrail":"荧光林道","Windward":"微风高地","Tidevault":"苍苔秘谷","HearthInn":"炉火旅店","Bakehouse":"麦香工坊",
-    "Harbor":"琥珀湖畔","Ridge":"霜星雪岭","Watchroom":"守灯人的小屋","SnowInn":"雪松驿站"}
+    "Harbor":"琥珀湖畔","Ridge":"霜星雪岭","Watchroom":"守灯人的小屋","SnowInn":"雪松驿站","Archive":"无址书库"}
 const PATH={"Main":"res://main.tscn","ForestTrail":"res://scenes/forest_trail.tscn","Windward":"res://scenes/windward.tscn","Tidevault":"res://scenes/tidevault.tscn","HearthInn":"res://scenes/hearth_inn.tscn","Bakehouse":"res://scenes/bakehouse.tscn",
     "Harbor":"res://scenes/harbor.tscn","Ridge":"res://scenes/ridge.tscn",
-    "Watchroom":"res://scenes/watchroom.tscn","SnowInn":"res://scenes/snow_inn.tscn"}
+    "Watchroom":"res://scenes/watchroom.tscn","SnowInn":"res://scenes/snow_inn.tscn","Archive":"res://scenes/archive.tscn"}
 const OUTDOORS=["Main","ForestTrail","Windward","Tidevault","Harbor","Ridge"]
 const SEASONS=["Harbor","Ridge"]
 const EXTENT={"Main":Vector2(40,31),"ForestTrail":Vector2(36,27),"Windward":Vector2(44,34),"Tidevault":Vector2(40,30),"Harbor":Vector2(42,32),"Ridge":Vector2(44,34)}

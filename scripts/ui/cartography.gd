@@ -8,7 +8,7 @@ const Roads=preload("res://scripts/overworld/passes.gd")
 const PAPER_MAP=preload("res://assets/ui/nine/mainland.png")
 const PAPER_METRES=Rect2(-56,-123,288,236)
 const MID=Vector2(.5,.5)
-const DOORS={"HearthInn":Vector3(-9,0,-5),"Bakehouse":Vector3(8,0,-6),"Watchroom":Vector3(-19,0,-14),"SnowInn":Vector3(-7,0,15.7)}
+const DOORS={"Archive":preload("res://scripts/post/roads.gd").DEST.ten_folio[2],"HearthInn":Vector3(-9,0,-5),"Bakehouse":Vector3(8,0,-6),"Watchroom":Vector3(-19,0,-14),"SnowInn":Vector3(-7,0,15.7)}
 const DOT={"box":Color("ffc15e"),"harvest":Color("a2ef99"),"shard":Color("fff3a8"),"rune":Color("8bf5ff"),"light":Color("ff9861"),"elite":Color("e5a7ff"),"camp":Color("ffab62"),"echo":Color("a3d3ff"),"craft":Color("ffc47b"),"scope":Color("ffc37c"),"way":Color("66f2dd"),
     "room":Color("fab377"),"vista":Color("ffd482"),"bell":Color("92f3ff"),"mural":Color("c396ff"),"veil":Color("ffb658"),"owl":Color("ffabe2")}
 var field

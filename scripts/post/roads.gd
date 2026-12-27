@@ -6,7 +6,7 @@ const PEOPLE={
     "ten_pilot":"风筝师 · 栖风","ten_diver":"采珠人 · 澈","ten_warden":"守钟人 · 冬弦",
     "ten_paws":"毛线铺 · 小桃","ten_cook":"夜摊掌勺 · 海盐","ten_reed":"采音师 · 青栎",
     "ten_flock":"追风童子 · 阿朔","ten_glass":"磨镜师 · 昙","ten_nurse":"巡山医师 · 北枝",
-    "ten_cat":"煤球"
+    "ten_binder":"装订师 · 岚页","ten_cat":"煤球"
 }
 const CAST=["ten_scribe","ten_boat","ten_scout","ten_pilot","ten_diver","ten_warden"]
 const SIDES=["ten_paws","ten_cook","ten_reed","ten_flock","ten_glass","ten_nurse"]
@@ -35,6 +35,7 @@ const INKS=[
     ["归巢","每场战斗首次低于半血时回复 25% 生命",12]
 ]
 const DEST={
+    "ten_folio":["Main","无址书库",Vector3(14.19,0,11.76)],
     "ten_scribe":["Main","邮差笺禾",Vector3(-3.24,0,4.92)],
     "ten_paws":["Main","小桃",Vector3(-14.18,0,-4.4)],
     "ten_soot0":["Main","黑猫 · 面包香",Vector3(5.8,0,-0.3)],

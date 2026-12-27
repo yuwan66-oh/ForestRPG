@@ -20,10 +20,11 @@ const BAKE="res://scenes/bakehouse.tscn"
 const HARBOR="res://scenes/harbor.tscn"
 const RIDGE="res://scenes/ridge.tscn"
 const WATCH="res://scenes/watchroom.tscn"
+const ARCHIVE="res://scenes/archive.tscn"
 const LODGE="res://scenes/snow_inn.tscn"
 const GATES = {"AltarGate": ARENA}
 const TITLES = {TOWN: "森荫镇", TRAIL: "荧光林道", ARENA: "古树遗迹", TITLE:"",INN:"炉火旅店",HIGH:"微风高地",CAVE:"苍苔秘谷",BAKE:"麦香工坊",
-    HARBOR:"琥珀湖畔",RIDGE:"霜星雪岭",WATCH:"守灯人的小屋",LODGE:"雪松驿站"}
+    HARBOR:"琥珀湖畔",RIDGE:"霜星雪岭",WATCH:"守灯人的小屋",LODGE:"雪松驿站",ARCHIVE:"无址书库"}
 var busy := false
 var shade := ColorRect.new()
 var title := Label.new()

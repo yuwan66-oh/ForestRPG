@@ -7,11 +7,12 @@ const HINT=["ten_arch","ten_find_wind","ten_find_tide"]
 const TASKS=["ten_soot0","ten_rod","ten_lyre","ten_kite","ten_lens","ten_fox"]
 const EVENTS=["letter","boat","ask0","ask1","ask2","seal0","seal1","seal2","bell","wing","end","nightwatch",
     "grove","hollow","promise","public","soot0","soot1","soot2","soup","shelter","chords","mooring","flight","mirror",
-    "fleece","fox","postlude"]
+    "fleece","fox","postlude","library","rainpage","tollpage","bound","lampgift"]
 var marks:={}
 var ink:=-1
 var companion:=0
 var best:=0
+var aurora:=false
 var pack:=[0,1,2,3]
 var scores:=[0,0,0,0,0,0]
 
@@ -19,7 +20,7 @@ func has(id:String)->bool:
     return marks.has(id)
 
 func snapshot()->Dictionary:
-    return {"edition":1,"marks":marks.keys(),"ink":ink,"companion":companion,"best":best,"pack":pack.duplicate(),"scores":scores.duplicate()}
+    return {"edition":1,"marks":marks.keys(),"ink":ink,"companion":companion,"best":best,"pack":pack.duplicate(),"scores":scores.duplicate(),"aurora":aurora}
 
 func restore(data):
     if not data is Dictionary or data.get("edition")!=1 or not data.get("marks") is Array:return
@@ -32,6 +33,7 @@ func restore(data):
     if data.get("companion") is int and can_bring(data.companion):companion=data.companion
     if data.get("best") is int and has("wing"):best=clampi(data.best,0,9999)
 
+    aurora=has("lampgift") and data.get("aurora",false)==true
     if valid_pack(data.get("pack")):pack=data.pack.duplicate()
     if data.get("scores") is Array and data.scores.size()==6:
         for i in 6:
@@ -115,6 +117,7 @@ func refresh_pin(game):
     # Keep independent map markers intact. Only advance a tracked letter.
     var key=game.pin_id
     if not key in Roads.DEST:return
+    if key=="ten_folio":return
     if key=="ten_scribe" and bonus():return
     if key.begins_with("ten_mail"):
         if has(key.substr(4)):pin(game,"")
@@ -137,6 +140,7 @@ func goal(game)->String:
     if key.begins_with("ten_mail"):return "靠近漂流信笺，用 G 照亮邮戳"
     if key.begins_with("ten_soot"):return "跟着煤球找回丢失的毛线"
     match key:
+        "ten_folio":return "去镇东南，用 G 照亮书页" if not has("library") else "前往镇东南的无址书库"
         "ten_rod":return "钓一条普通鱼或准备两块面包"
         "ten_fox":return "在雪岭战胜霜狐或备两份绒毛"
         "ten_arch":return "平息苍林鹿神，替桥头留下灯火"

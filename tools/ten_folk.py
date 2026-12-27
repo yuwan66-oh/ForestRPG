@@ -30,6 +30,7 @@ FOLK = [
     ('flock', night, rose, blue, 'straw', 'flag', False, -1),
     ('glass', silver, iris, brass, 'veil', 'mirror', True, 1),
     ('nurse', snow, blue, rose, 'fur', 'salve', True, 0),
+    ('binder', fawn, mint, brass, 'owl', 'library', True, 0),
 ]
 
 
@@ -127,6 +128,17 @@ def head(i, hair, hue, cap, age):
         oval(1,15,19,4,fawn)
         for x in [-12,-5,2,9]:l(oak[2],x,14,x-1,16)
         gem(-10,11,4,rose)
+    elif cap=='owl':
+        p(night[1],-15,14,-15,4,-6,8,0,6,8,8,15,3,15,15,8,17,-8,17)
+        p(mint[1],-14,10,-13,7,-6,11,0,8,6,11,13,6,13,12,0,17)
+        l(brass[2],-13,15,0,18,13,15,w=2)
+        gem(0,12,4,brass)
+        gem(0,12,2,mint)
+        for x in [-4,5]:
+            g.d.arc((g.ox+x-4,g.oy+19,g.ox+x+4,g.oy+27),0,359,g.col(brass[3]))
+            l(ice[4],x-2,22,x,20)
+        l(brass[2],-10,21,-9,31)
+        gem(-9,31,2,rose)
     elif cap=='veil':
         p(iris[0],-14,17,-9,7,0,4,10,7,14,17,0,10)
         p(iris[2],-13,16,-8,7,0,4,7,7,13,16,0,10)
@@ -219,6 +231,18 @@ def resident(role,hair,coat,hem,cap,prop,robe,age,i):
         l(cream[3],-8,49,18,26)
         oval(17,27,4,3,oak)
         oval(9,35,3,3,skin)
+    elif prop=='library':
+        y=39+wind//2
+        p(oak[0],-12,y,-2,y+2,11,y,12,y+10,0,y+12,-12,y+9)
+        p(cream[3],-12,y-2,-1,y,10,y-2,11,y+5,0,y+8,-11,y+5)
+        l(oak[2],0,y,0,y+7)
+        l(oak[2],-10,y+1,-3,y+2)
+        l(oak[2],2,y+3,8,y+1)
+        l(rose[2],-1,y+4,0,y+12,2,y+13,w=2)
+        oval(-10,y+8,3,2,skin)
+        oval(10,y+8,3,2,skin)
+        l(oak[1],9,y+4,19,y-11,w=2)
+        feather(15,y-9,ice,wind//2)
     elif prop=='mirror':
         l(brass[2],14,44,19,25+wind,w=3)
         oval(19,25+wind,7,9,brass)

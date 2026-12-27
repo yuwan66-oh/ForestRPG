@@ -587,7 +587,7 @@ func _input(e):
                 open_atlas(pressed and e.keycode==KEY_R)
                 if pressed and e.keycode==KEY_H:chart.overview()
             return
-        if pressed and e.keycode==KEY_V and not cam.room:
+        if pressed and e.keycode==KEY_V and (not cam.room or place=="Archive"):
             cam.scenic=not cam.scenic
             get_viewport().set_input_as_handled()
             return
@@ -639,7 +639,7 @@ func tips():
         elif (id in Journey.REWARDS or extras.kinds.get(id)=="box") and obj.pos.distance_to(here())<5.3:
             rhomb(p,6,GOLD,true)
             rhomb(p,3,LIGHT)
-        elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling"]) and obj.pos.distance_to(here())<11.4:
+        elif (id in Folk.NAMES or id in ["zenith","forge","ore_0","ore_1","door","camp","leave","notice","baked","shop_exit","bake","waypoint","keeper","lodge","passage","stove","charts","sun_wall","winter_wall","owl","angling","ten_folio","ten_left","ten_right","ten_core","ten_exit","ten_wing"]) and obj.pos.distance_to(here())<11.4:
             var q=p-Vector2(0,13+sin(clock*2.+obj.pos.x)*1.8)
             if q.y<72 and q.x>895:continue
             if nearby!="" and hint_rect(nearby).grow(16).has_point(q):continue
@@ -649,7 +649,7 @@ func tips():
             var c=GOLD if quest else ASH
             cut_panel(Rect2(q.x-14,q.y-10,28,20),Color("0b1725ed"),Color(c,.9),5,1.)
             if quest:text("!",q.x,q.y+6,17,GOLD,num,1)
-            elif id in ["door","leave","baked","shop_exit","keeper","lodge","passage"]:
+            elif id in ["door","leave","baked","shop_exit","keeper","lodge","passage","ten_folio","ten_exit"]:
                 knob(q,Color(c,.93),1 if id in ["door","baked","keeper","lodge"] else -1)
             elif id=="zenith":text("Y",q.x,q.y+6,15,GOLD,num,1)
             elif id=="forge":text("F",q.x,q.y+6,15,GOLD,num,1)
@@ -746,7 +746,7 @@ func tracking():
     var at:Vector3=d[2]
     var msg=d[1]
     if place not in Atlas.OUTDOORS:
-        at=Vector3(0,0,4.6)
+        at=Vector3(0,0,6.74 if place=="Archive" else 4.6)
         msg="前往南门"
     elif place!=region and joined:
         at+=world.continent.Geo.HOME[region]-world.position

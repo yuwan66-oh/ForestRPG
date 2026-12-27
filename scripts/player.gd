@@ -120,15 +120,20 @@ func _process(delta):
     lantern.position=p
     var local_light=mainland.light_mix if mainland else Vector3(float(get_parent().name=="Tidevault"),float(get_parent().name=="Harbor" and Journey.has("starlit")),float(get_parent().name=="ForestTrail"))
     var tier=Journey.hero.forge.worn[0]
-    if staff_tier!=tier:
-        staff_tier=tier
+    var display_tier=-tier if Journey.letters.aurora else tier
+    if staff_tier!=display_tier:
+        staff_tier=display_tier
         lantern.light_color=Color(Smith.COLORS[tier-1])
         tune_wick(sheen,tier)
+        if display_tier<0:
+            lantern.light_color=Color("86ebf9")
+            sheen.material_override.set_shader_parameter("light_color",Vector3(.28,1.69,1.4))
+            sheen.material_override.set_shader_parameter("aureole",1.)
     lantern.omni_range=2.45+2.31*local_light.x+1.06*local_light.y+.39*(tier-1)
     lantern.light_energy=energy*(.43+local_light.dot(Vector3(2.26,.55,.55)))*(1.+.12*(tier-1))
     sheen.position=p
     sheen.scale=Vector3.ONE*energy*(1.+.12*(tier-1))
-    if tier==5:sheen.material_override.set_shader_parameter("swing",clock if Score.motion else 0.)
+    if tier==5 or display_tier<0:sheen.material_override.set_shader_parameter("swing",clock if Score.motion else 0.)
 
 static func tune_wick(lamp:MeshInstance3D,tier:int):
     var colors=[Vector3(1.21,.63,.07),Vector3(1.4,.81,.18),Vector3(1.83,.54,.11),Vector3(.26,1.04,1.73),Vector3(1.72,1.14,.26)]

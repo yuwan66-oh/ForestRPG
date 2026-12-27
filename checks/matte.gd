@@ -152,7 +152,7 @@ func run():
         visit(current_scene)
     verify(shaders.has("res://scripts/overland/pulse.gdshader"),"pulse material")
     verify(shaders.has("res://scripts/seven/shoal.gdshader"),"shoal water")
-    for path in [travel.LODGE,travel.WATCH,travel.BAKE]:
+    for path in [travel.LODGE,travel.WATCH,travel.BAKE,travel.ARCHIVE]:
         await load_at(path)
         visit(current_scene)
     game.encounter="owl"

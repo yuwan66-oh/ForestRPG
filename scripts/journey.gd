@@ -169,6 +169,7 @@ func loot(id,receipt:Dictionary={})->bool:
     return true
 
 func goal(place):
+    if place=="Archive":return preload("res://scripts/post/bindery.gd").goal(letters)
     if place=="Harbor":
         if not has("chart_table"):return "到市集西北方的守灯人小屋读海图"
         if not has("cape"):return "过西桥，向东登上海岬灯塔"

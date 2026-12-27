@@ -9,6 +9,7 @@ var choice:=0
 var book
 var sites
 var puzzle
+var bindery=preload("res://scripts/post/bindery.gd").new()
 var duel
 var voices=preload("res://scripts/post/voices.gd").new()
 var subject:=""
@@ -16,6 +17,9 @@ var side:=-1
 
 func setup(field):
     f=field
+    if f.place=="Archive":
+        f.world.populate(f)
+        return
     if f.place not in f.Atlas.OUTDOORS:return
     sites=preload("res://scripts/post/outposts.gd").new()
     sites.setup(f)
@@ -26,7 +30,8 @@ func setup(field):
     voices.bind(f)
 
 func available(id)->bool:
-    return sites.available(id)
+    if f.place=="Archive":return f.world.available(id)
+    return sites!=null and sites.available(id)
 
 func expects(id)->bool:
     if Journey.quick:return false
@@ -73,7 +78,8 @@ func interact(id):
     if Journey.quick:
         f.notify("试炼不会写入旅程   ·   在冒险中接取委托")
         return
-    if id in Roads.CAST:Story.main(self,id)
+    if id in bindery.INDOORS or id=="ten_folio":bindery.meet(self)
+    elif id in Roads.CAST:Story.main(self,id)
     elif side>=0:errand(side)
     else:visit(id)
 
@@ -89,6 +95,7 @@ func visit(id):
         for ink in Roads.INKS:
             if total==ink[2]:receipt+=" 解锁「"+ink[0]+"」。按 L，在印记页加盖。"
         lines.append(note[2]+"。"+receipt)
+        if total==3:lines.append("书页里亮起一张门票。按 L 再按 B，查阅无址书库的线索。")
         say(lines,[],note[0])
     elif id in sites.SOOT:
         var n=sites.SOOT.find(id)
@@ -219,6 +226,9 @@ func track(id:String):
     f.notify("已追踪    ·    "+f.Atlas.NAMES[Roads.zone(id)]+"    "+Roads.subject(id)+"    ·    L 信册")
 
 func resolve(action:String):
+    if action.begins_with("arc_"):
+        bindery.answer(self,action)
+        return
     if action=="duel":
         f.end_talk()
         if not duel:

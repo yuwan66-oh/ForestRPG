@@ -3,7 +3,7 @@ extends Node
 ## together. Only their gains change when the stag awakens.
 const OPTIONS="user://lantern_options.cfg"
 const AUDIO="res://assets/audio/journey/"
-const THEMES={"Main":"meadow","Title":"meadow","HearthInn":"meadow","Bakehouse":"meadow",
+const THEMES={"Archive":"ten_pages","Main":"meadow","Title":"meadow","HearthInn":"meadow","Bakehouse":"meadow",
     "Harbor":"seven_amber","Watchroom":"seven_amber","Ridge":"seven_polar","SnowInn":"seven_polar",
     "ForestTrail":"dusk","Windward":"six_meadowwind","Tidevault":"six_nocturne","BossArena":"antlers"}
 var music:=8
@@ -42,7 +42,7 @@ func _ready():
     AudioServer.add_bus_effect(0,limiter)
     for n in 8: effects.append(voice("Foley"))
     for id in ["meadow","dusk","antlers","crown","brook","fireplace","six_meadowwind","six_nocturne","six_luna","six_eclipse","six_drops","six_wind",
-        "seven_amber","seven_polar","seven_hours","seven_strike","seven_lanterns","ten_flight","ten_squall"]:
+        "seven_amber","seven_polar","seven_hours","seven_strike","seven_lanterns","ten_flight","ten_squall","ten_pages"]:
         var stream=load(AUDIO+id+".ogg")
         stream.loop=true
         bank[id]=stream
@@ -156,7 +156,7 @@ func scene_music():
             ambient.stream=bank.brook
             ambient.volume_db=-80.
             if audible:ambient.play()
-            if theme not in THEMES.values() or theme in ["antlers","six_luna","seven_hours","ten_flight"]:
+            if theme not in THEMES.values() or theme in ["ten_pages","antlers","six_luna","seven_hours","ten_flight"]:
                 retire(current)
                 current=null
             landscape=preload("res://scripts/overworld/soundscape.gd").new()
@@ -183,9 +183,9 @@ func scene_music():
         if audible:weather.play()
         var target=.262 if name_id in ["Windward","Tidevault","Ridge","Harbor"] else .103
         weather.create_tween().tween_property(weather,"volume_linear",target,.85)
-    if name_id in ["Title","Main","ForestTrail","HearthInn","Windward","Tidevault","Bakehouse","Harbor","SnowInn","Watchroom"]:
+    if name_id in ["Title","Main","ForestTrail","HearthInn","Windward","Tidevault","Bakehouse","Harbor","SnowInn","Watchroom","Archive"]:
         ambient=voice("Foley")
-        ambient.stream=bank.fireplace if name_id in ["HearthInn","Bakehouse","SnowInn","Watchroom"] else bank.brook
+        ambient.stream=bank.fireplace if name_id in ["HearthInn","Bakehouse","SnowInn","Watchroom","Archive"] else bank.brook
         ambient.volume_db=-80
         if audible:ambient.play()
     if song in ["antlers","six_luna","seven_hours","ten_flight"]:
@@ -226,7 +226,7 @@ func _process(delta):
         if world.name=="Overworld":p-=world.Geo.HOME[id]
         if id=="ForestTrail":
             target=.49*smoothstep(12.,2.,abs(p.z-6))
-        elif id in [&"HearthInn",&"Bakehouse",&"SnowInn",&"Watchroom"]:
+        elif id in [&"HearthInn",&"Bakehouse",&"SnowInn",&"Watchroom",&"Archive"]:
             target=.45
         elif id=="Tidevault":target=.4*smoothstep(14.,2.,abs(p.z))
         elif id=="Harbor":target=.48*smoothstep(17.,4.,abs(p.z-13.))

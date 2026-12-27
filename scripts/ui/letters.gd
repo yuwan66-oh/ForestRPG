@@ -29,6 +29,12 @@ var witness:=0
 var tip:=""
 var age:=0.
 var pointing:=""
+var archive:=false
+const BOOKMARK=Rect2(838,606,275,34)
+const TRACE=Rect2(198,500,260,53)
+const HOME=Rect2(510,500,260,53)
+const COLOR=Rect2(822,500,260,53)
+const BACK=Rect2(974,164,108,36)
 var memory=[0,0,0,0]
 var art:={}
 
@@ -37,6 +43,7 @@ func _ready():
     hide()
 
 func open(owner_post):
+    archive=false
     post=owner_post
     f=post.f
     m=post.m
@@ -146,6 +153,13 @@ func _input(e):
     var click=e is InputEventMouseButton and e.pressed
     if not (key or click):return
     get_viewport().set_input_as_handled()
+    if archive:
+        bookmark_action(e,key,click)
+        return
+    if (key and e.keycode==KEY_B) or (click and e.button_index==MOUSE_BUTTON_LEFT and BOOKMARK.has_point(e.position)):
+        archive=true
+        Score.cue("letter",-8.)
+        return
     if key:
         match e.keycode:
             KEY_L,KEY_ESCAPE,KEY_TAB:close()
@@ -307,3 +321,75 @@ func _draw():
     cut_panel(ACT,SEAL if can else Color("cfb688"),NOTE,7)
     text(action(),ACT.get_center().x,574,18,PAPER if can else TONE,ui,1,0)
     text("A D  切换页签      W S  选择      E  确认      L  收起",128,623,15,ASH)
+    cut_panel(BOOKMARK,BOOK,GOLD if m.count("mail",12)>=3 else RIM,5.)
+    text("B     书库与书签" if m.has("library") else "B     书库的线索    ·    %d / 3"%mini(3,m.count("mail",12)),975,629,16,LIGHT,ui,1)
+    if archive:bookmark()
+
+func bookmark_action(e,key,click):
+    var code=e.keycode if key else KEY_NONE
+    var p=e.position if click and e.button_index==MOUSE_BUTTON_LEFT else Vector2(-1,-1)
+    if code in [KEY_L,KEY_TAB] or EXIT.has_point(p):close()
+    elif code in [KEY_ESCAPE,KEY_B] or BACK.has_point(p) or (click and e.button_index==MOUSE_BUTTON_RIGHT):
+        archive=false
+        Score.cue("page",-9.)
+    elif code in [KEY_E,KEY_ENTER,KEY_KP_ENTER] or TRACE.has_point(p):
+        if f.place=="Archive":return
+        var on=Journey.pin_id=="ten_folio"
+        m.pin(Journey,"" if on else "ten_folio")
+        Journey.checkpoint()
+        close()
+        f.notify("已取消追踪" if on else "已标记书库    ·    森荫镇东南方")
+    elif code==KEY_R or HOME.has_point(p):
+        if not can_return():return
+        close()
+        Score.cue("find",-8.)
+        Travel.change(Travel.TOWN,false,Vector3(-3.94,0,6.58),Vector2.UP)
+    elif code==KEY_C or COLOR.has_point(p):
+        if not m.has("lampgift"):return
+        m.aurora=not m.aurora
+        Journey.checkpoint()
+        Score.cue("letter",-7.)
+
+func can_return()->bool:
+    return m.has("bound") and f.place in f.Atlas.OUTDOORS and not f.player.recovering and not f.player.airborne and f.player.is_on_floor() and not Travel.busy and not f.bells.active
+
+func bookmark():
+    draw_rect(Rect2(0,0,1280,720),Color("020d16d9"))
+    cut_panel(Rect2(156,138,968,445),Color("0e252f"),GOLD,14.)
+    cut_panel(Rect2(164,146,952,429),Color.TRANSPARENT,Color(RIM,.6),11.,1.)
+    text("无 址 书 库",204,201,29,LIGHT,serif)
+    text("森荫镇东南    ·    一册无人签收的书",417,196,17,ASH)
+    cut_panel(BACK,INK,RIM,6.)
+    text("B   合上",1028,188,16,ASH,ui,1)
+    rule(195,1084,221,RIM)
+    var clues=[
+        "在大陆各处寻找闪光的信笺，按 G 显影，E 拾取。",
+        "带上三封信，去镇子东南的书台按 G。"
+    ]
+    if m.has("library"):
+        clues=["沿两侧书堆向北跳，阅读两页残信。两页集齐时，正中的书堆会升起。",
+            "到星钟下按 E，按先后顺序还原涨水夜的记忆。"]
+    if m.has("bound"):
+        clues=["这本书替每个没有地址的旅人，留下了一页回家的路。",
+            "在室外站稳，用「归页」回到镇上邮筒。不消耗林币或物资。"]
+    if m.count("won",6)==6 and not m.has("lampgift"):clues[1]="棋印已齐。与书库里的装订师岚页交谈，领取星墨灯芯。"
+    text(clues[0],208,274,22,PAPER,serif)
+    text(clues[1],208,313,22,PAPER,serif)
+    var charms=["漂流信笺","残页","棋印"]
+    var progress=[m.count("mail",12),int(m.has("rainpage"))+int(m.has("tollpage")),m.count("won",6)]
+    var links=[("取消追踪" if Journey.pin_id=="ten_folio" else "E   追踪书库") if f.place!="Archive" else "已在书库",
+        ("R   归页回镇" if can_return() else "室外站稳后可回镇") if m.has("bound") else "解开星钟后可回镇",
+        ("C   换回原色" if m.aurora else "C   换上星墨") if m.has("lampgift") else "集齐棋印找岚页"]
+    for i in 3:
+        var rect=[TRACE,HOME,COLOR][i]
+        var x=rect.position.x
+        var max_count=[12,2,6][i]
+        var n=progress[i]
+        var status=[f.place!="Archive",can_return(),m.has("lampgift")][i]
+        text(charms[i],x+4,393,18,GOLD,serif)
+        text("%02d  /  %02d"%[n,max_count],x+255,393,18,PAPER,num,2)
+        for j in max_count:
+            var w=256./max_count
+            cut_panel(Rect2(x+3+j*w,414,w-4,18),TEAL if n>j else INK,TEAL if n>j else RIM,4.,1.)
+        cut_panel(rect,Color("473622") if status else INK,GOLD if status else RIM,7.)
+        text(links[i],x+130,533,18,LIGHT if status else ASH,ui,1)

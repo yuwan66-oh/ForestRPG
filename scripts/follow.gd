@@ -40,6 +40,9 @@ func target() -> Vector3:
         eye-=Vector3(sin(rotation.y),0,cos(rotation.y))*panorama*23.
         return eye.lerp(interest,emphasis)
     var point=Vector3(clampf(player.position.x,low.x,high.x),(.98 if room else 1.25)+altitude,clampf(player.position.z-1.0,low.y,high.y))
+    if village.name=="Archive":
+        point=Vector3(clampf(point.x,-2.93,2.93),2.85+.48*altitude,clampf(point.z,-2.21,.41))
+        point=point.lerp(Vector3(0,2.36,-.71),clampf(vista/9.,0.,1.))
     if village.name=="Ridge":
         # Raise the focus (never the pitch) so the clock finial fits in scenic view.
         var belfry=smoothstep(17.,23.,-player.position.z)*(1.-smoothstep(2.,7.,absf(player.position.x)))
@@ -117,6 +120,7 @@ func reveal_landmark(delta):
     outline.material_override.set_shader_parameter("soft_cover",cover)
 
 func distance():
+    if village.name=="Archive":return 24.8-zoom*6.31+vista*.87
     return (20.6 if room else DISTANCE)-zoom*4.65+vista+panorama*65.
 
 func snap():
@@ -163,6 +167,10 @@ func _process(delta):
     attributes.dof_blur_near_distance=(15.8 if room else 14.5)-zoom*3.68+vista*.84+panorama*41.
     attributes.dof_blur_far_distance=(23.6 if room else 24.5)-zoom*6.2+vista*1.46+panorama*137.
     attributes.dof_blur_amount=(.044 if room else .033)+zoom*.021
+    if village.name=="Archive":
+        attributes.dof_blur_near_distance=16.3+vista*.36-zoom*5.21
+        attributes.dof_blur_far_distance=28.38+vista*.98-zoom*6.97
+        attributes.dof_blur_amount=.029+zoom*.023
     var sprite = player.sprite
     var mat = outline.material_override
     mat.set_shader_parameter("art",sprite.sprite_frames.get_frame_texture(sprite.animation,sprite.frame))
