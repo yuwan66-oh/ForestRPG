@@ -24,5 +24,13 @@ func run():
         await stand(id,p-Geo.HOME[id],32)
         check(is_equal_approx(cam.rotation_degrees.x,-29.),"field pitch")
         await shot(row[0])
+    await stand("Ridge",Vector3(0,0,-3.38))
+    await key(KEY_V)
+    await frames(122)
+    var crown=world.zones.Ridge.frontier.clock_face.global_position+Vector3.UP*7.25
+    var y=cam.unproject_position(crown).y
+    check(is_equal_approx(cam.rotation_degrees.x,-29.) and y>54 and y<260 and cam.is_position_in_frustum(crown),"whole clock in frame "+str(y))
+    check(cam.unproject_position(actor.global_position).y<652.,"hero also fits")
+    await shot("ice_panorama")
     save_report("lookouts",views)
     done("SIGHTS")

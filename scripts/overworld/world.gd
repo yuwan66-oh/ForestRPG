@@ -127,7 +127,11 @@ func lookout()->Vector2:
     var lift=smoothstep(2.3,5.46,footing)
     match region:
         "Windward":return Vector2(lift,.14)
-        "Ridge":return Vector2(lift,2.54)
+        "Ridge":
+            # From the ice the tower should fit from the first step to the dial.
+            # At the top turn south to look back at the windmills.
+            var lake=1.-smoothstep(5.5,15.5,Vector2(p.x,p.z+4.).length())
+            return Vector2(lerpf(.68*lake,1.,lift),2.54*lift)
         "Harbor":return Vector2(lift*1.21,-.195)
     return Vector2(lift*.51,-.42)
 
