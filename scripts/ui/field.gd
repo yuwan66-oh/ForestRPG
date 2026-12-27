@@ -419,6 +419,7 @@ func interact(id):
             Journey.rest()
             refresh_wildlife(false)
             Journey.mark("camp")
+            if Journey.letters.has("done1"):Journey.kit.meals=maxi(Journey.kit.meals,1)
             Score.cue("rest",-6.)
             talk(id,"提灯旅人 · 旅途独白",["我把提灯挪近篝火。两簇火苗一高一低，像是隔着漫长的冬天，终于又见了面。","火星顺着风飘向北方。体力和魔力已回满，再往前就是那座石拱门。"],.95,"lamp")
     if id not in ["door","leave"]:Journey.checkpoint()
@@ -683,6 +684,8 @@ func objective():
     if pulse:
         pulse.hud()
         var context=pulse.affordance()
+        var secret=post.sites.hint()
+        if secret!="":context=secret
         if context!="":guide=context
     if bells and bells.near_start() and not bells.active:guide="C   风铃连跳    ·    "+bells.run[0]
     if bells and bells.active:guide="Shift   助跑      空格   跳跃      C   退出"

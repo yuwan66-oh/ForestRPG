@@ -296,6 +296,7 @@ func victory(rules):
         snapshot("Ridge",respawn)
     elif not rules.species.is_empty():
         var key=rules.species
+        if wild_region=="Ridge" and key=="fox" and letters.has("start5"):letters.grant(self,"fox")
         var gold=Guide.SPECIES[key].gold
         var first=not kit.defeated.has(key)
         kit.defeated[key]=mini(99999,kit.defeated.get(key,0)+1)

@@ -6,7 +6,7 @@ const NEED=["cleared","mem_wind","mem_tide"]
 const HINT=["ten_arch","ten_find_wind","ten_find_tide"]
 const TASKS=["ten_soot0","ten_rod","ten_lyre","ten_kite","ten_lens","ten_fox"]
 const EVENTS=["letter","boat","ask0","ask1","ask2","seal0","seal1","seal2","bell","wing","end",
-    "promise","public","soot0","soot1","soot2","soup","shelter","chords","mooring","flight","mirror",
+    "grove","hollow","promise","public","soot0","soot1","soot2","soup","shelter","chords","mooring","flight","mirror",
     "fleece","fox","postlude"]
 var marks:={}
 var ink:=-1
@@ -23,7 +23,7 @@ func restore(data):
     if not data is Dictionary or data.get("edition")!=1 or not data.get("marks") is Array:return
     var allow=EVENTS.duplicate()
     for i in 6:allow.append_array(["start%d"%i,"done%d"%i])
-    for i in 12:allow.append("mail%d"%i)
+    for i in 12:allow.append_array(["mail%d"%i,"seen%d"%i])
     for key in data.marks:
         if key is String and key in allow:marks[key]=true
     if data.get("ink") is int and can_wear(data.ink):ink=data.ink

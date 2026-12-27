@@ -7,19 +7,23 @@ var m:
 var options:=[]
 var choice:=0
 var book
+var sites
+var puzzle
 var subject:=""
 var side:=-1
 
 func setup(field):
     f=field
     if f.place not in f.Atlas.OUTDOORS:return
+    sites=preload("res://scripts/post/outposts.gd").new()
+    sites.setup(f)
     for id in Roads.CAST+Roads.SIDES:
         if Roads.zone(id)!=f.place:continue
         f.person(id,Roads.DEST[id][2],1.93)
         f.objects[id].label=Roads.subject(id)
 
-func available(_id)->bool:
-    return true
+func available(id)->bool:
+    return sites.available(id)
 
 func expects(id)->bool:
     if Journey.quick:return false
@@ -55,7 +59,9 @@ func read_book():
     book.open(self)
 
 func step(_dt):
-    pass
+    if sites and f.mode=="free" and sites.subjects:
+        for id in sites.subjects:
+            if sites.subjects[id].visible!=sites.available(id):sites.refresh_cats()
 
 func interact(id):
     subject=id
@@ -65,6 +71,50 @@ func interact(id):
         return
     if id in Roads.CAST:Story.main(self,id)
     elif side>=0:errand(side)
+    else:visit(id)
+
+func visit(id):
+    if not sites.available(id):return
+    if id in sites.letters:
+        var j=sites.letters[id][0]
+        if not m.grant(Journey,"mail%d"%j,32,18,{},1):return
+        var note=Roads.STAMPS[j]
+        var lines=Array(note[1].split("\n"))
+        var total=m.count("mail",12)
+        var receipt="已收录  ·  漂流信笺  %d / 12。"%total
+        for ink in Roads.INKS:
+            if total==ink[2]:receipt+=" 解锁「"+ink[0]+"」。按 L，在印记页加盖。"
+        lines.append(note[2]+"。"+receipt)
+        say(lines,[],note[0])
+    elif id in sites.SOOT:
+        var n=sites.SOOT.find(id)
+        if not m.grant(Journey,"soot%d"%n):return
+        say([sites.NOTES[n]],[],"黑猫 · 煤球")
+    elif id=="ten_tail":
+        if not m.grant(Journey,"flight",72,32,{"iron":1}):return
+        say(["尾穗抖了一下，钻出一颗灰扑扑的小脑袋。麻雀也跟着风筝学会了飞。","把羽毛带回给阿朔吧。他在风车道南边等你。"],[],"秘境  ·  云笺渡")
+    elif id=="ten_kite":
+        say(["四只浮舟由低到高，停在北方的半空。靠近第一艘，按住 Shift 助跑，用空格跳上去。"],[],"云笺渡")
+        return
+    elif id in ["ten_lyre","ten_lens"]:
+        open_secret()
+        return
+    elif id=="ten_wing":
+        night_flight()
+        return
+    else:return
+    Score.cue("find",-8.)
+    Journey.checkpoint()
+    if id not in sites.SOOT:sites.refresh()
+
+func open_secret():
+    if not puzzle:
+        puzzle=load("res://scripts/ui/chamber.gd").new()
+        f.add_child(puzzle)
+    puzzle.open(self,subject)
+
+func night_flight():
+    say(["灯芯里藏着一缕银白色的风。守钟人说，那是夜航鳐留下的呼吸。"],[],"夜航灯台")
 
 func errand(i:int):
     if not m.has("start%d"%i):
@@ -152,12 +202,17 @@ func respond(e,pressed,ok):
     resolve(action)
 
 func track(id:String):
+    sites.refresh()
     m.pin(Journey,id)
     f.end_talk()
     Journey.checkpoint()
     f.notify("已追踪    ·    "+f.Atlas.NAMES[Roads.zone(id)]+"    "+Roads.subject(id)+"    ·    L 信册")
 
 func resolve(action:String):
+    if action=="secret":
+        f.end_talk()
+        open_secret()
+        return
     if action=="back":
         f.end_talk()
         return
@@ -230,6 +285,7 @@ func finish_side(action:String):
     m.grant(Journey,"done%d"%side,75+side*12,60+side*6,{"iron":1},2)
     if side==0:m.companion=1
     if side==3:m.companion=2
+    sites.refresh()
     Journey.checkpoint()
     var lines=Story.REPLIES[side].duplicate()
     if side==1:lines.push_front("把面包撕开，撒上香草。今晚整条街都是麦香。" if m.has("shelter") else "鱼入锅时，第一声汽笛正好响起来。")

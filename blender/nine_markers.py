@@ -76,35 +76,36 @@ def lantern(x, z, s):
         prism('Spruce', (x+.227*s*cos(a), .227*s*sin(a), z+.18*s), .044*s, .044*s, s*.54, .89)
 
 
-# A stone base sunk into the hillside. A brass sun and two inset amber ribs.
-for k, z, w, h, r in [('Schist', -.32, 1.15, .51, .95), ('Gold', .19, .93, .06, 1.),
-                      ('Schist', .25, .86, .12, .87), ('Schist', .37, .66, .66, .93),
-                      ('Gold', 1.03, .79, .09, 1.), ('Schist', 1.12, .84, .11, .88)]:
-    prism(k, (0, 0, z), w, w, h, r, 8)
-for side in [-1, 1]:
-    prism('Amber', (side*.2, -.323, .51), .032, .041, .39)
-prism('Gold', (0, -.352, .51), .25, .061, .25, tilt=-pi/4.)
-lantern(0, 1.23, 1.05)
-emit('nine_cairn', 0)
+if __name__ == "__main__":
+    # A stone base sunk into the hillside. A brass sun and two inset amber ribs.
+    for k, z, w, h, r in [('Schist', -.32, 1.15, .51, .95), ('Gold', .19, .93, .06, 1.),
+                          ('Schist', .25, .86, .12, .87), ('Schist', .37, .66, .66, .93),
+                          ('Gold', 1.03, .79, .09, 1.), ('Schist', 1.12, .84, .11, .88)]:
+        prism(k, (0, 0, z), w, w, h, r, 8)
+    for side in [-1, 1]:
+        prism('Amber', (side*.2, -.323, .51), .032, .041, .39)
+    prism('Gold', (0, -.352, .51), .25, .061, .25, tilt=-pi/4.)
+    lantern(0, 1.23, 1.05)
+    emit('nine_cairn', 0)
 
-# A split swallowtail on a small wooden lintel. Individual strips curve in wind.
-prism('Schist', (0, 0, -.4), .63, .63, .82, .76, 8)
-prism('Spruce', (0, 0, .31), .197, .197, 3.23, .68, 8)
-for z in [.38, .66, 2.94, 3.29, 3.46]:
-    prism('Gold', (0, 0, z), .23, .23, .072, 1., 8)
-prism('Spruce', (-.67, 0, 3.12), .131, .163, 2.12, tilt=pi/2.)
-prism('Gold', (0, 0, 3.55), .24, .24, .33, .13, 8)
-for side in [.28, 1.21]:
-    prism('Gold', (side, 0, 2.89), .04, .04, .27)
-lantern(-.455, 2.29, .71)
-for j in range(11):
-    x = .27+.094*j
-    height = 1.22+.097*abs(j-5)
-    prism('Gold' if j in (0, 10) else 'Red', (x, 0, 2.96-height), .097, .052, height)
-    prism('Gold', (x, 0, 2.90-height), .097, .056, .069)
-    for k in range(9):
-        d = abs(j-5)+abs(k-4)
-        if d == 4 or d == 0:
-            prism('Cream', (x, -.035, 1.93+.093*k), .094, .031, .094)
-emit('nine_pennant', 3)
-bpy.ops.wm.save_as_mainfile(filepath=str(B/'nine_markers.blend'), compress=True, relative_remap=True)
+    # A split swallowtail on a small wooden lintel. Individual strips curve in wind.
+    prism('Schist', (0, 0, -.4), .63, .63, .82, .76, 8)
+    prism('Spruce', (0, 0, .31), .197, .197, 3.23, .68, 8)
+    for z in [.38, .66, 2.94, 3.29, 3.46]:
+        prism('Gold', (0, 0, z), .23, .23, .072, 1., 8)
+    prism('Spruce', (-.67, 0, 3.12), .131, .163, 2.12, tilt=pi/2.)
+    prism('Gold', (0, 0, 3.55), .24, .24, .33, .13, 8)
+    for side in [.28, 1.21]:
+        prism('Gold', (side, 0, 2.89), .04, .04, .27)
+    lantern(-.455, 2.29, .71)
+    for j in range(11):
+        x = .27+.094*j
+        height = 1.22+.097*abs(j-5)
+        prism('Gold' if j in (0, 10) else 'Red', (x, 0, 2.96-height), .097, .052, height)
+        prism('Gold', (x, 0, 2.90-height), .097, .056, .069)
+        for k in range(9):
+            d = abs(j-5)+abs(k-4)
+            if d == 4 or d == 0:
+                prism('Cream', (x, -.035, 1.93+.093*k), .094, .031, .094)
+    emit('nine_pennant', 3)
+    bpy.ops.wm.save_as_mainfile(filepath=str(B/'nine_markers.blend'), compress=True, relative_remap=True)

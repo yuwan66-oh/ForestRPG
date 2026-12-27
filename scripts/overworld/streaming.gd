@@ -17,6 +17,7 @@ func prepare(world):
         if id=="ForestTrail":items.append(zone)
         if zone.has_node("Weather"):items.append(zone.get_node("Weather"))
         if f.festival:items.append(f.festival)
+        if f.post and f.post.sites:items.append(f.post.sites)
         var sparks=zone.find_children("*","CPUParticles3D",true,false)
         for light in zone.find_children("*","Light3D",true,false):
             light.distance_fade_enabled=true

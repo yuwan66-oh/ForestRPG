@@ -218,7 +218,7 @@ func small_portrait(id:String,p:Vector2):
 
 func envelope(p:Vector2,lit:bool):
     var c=LIGHT if lit else RIM
-    draw_rect(Rect2(p-Vector2(13,9),Vector2(26,18)),c,lit,1.6)
+    draw_rect(Rect2(p-Vector2(13,9),Vector2(26,18)),c,lit,-1. if lit else 1.6)
     line([p+Vector2(-12,-8),p+Vector2(0,2),p+Vector2(12,-8)],RIM if lit else c,1.8)
     if lit:draw_circle(p+Vector2(0,1),4,SEAL)
 
