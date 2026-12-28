@@ -156,8 +156,8 @@ def main():
     parser.add_argument('--opts', nargs='*', default=[])
     args = parser.parse_args()
     if args.disable_vsync and (not args.real_time or not args.display or
-                               any(t not in ('seven_perf', 'eight_perf', 'nine_perf') for t in args.display)):
-        parser.error('--disable-vsync requires --real-time --display seven_perf, eight_perf or nine_perf')
+                               any(t not in ('seven_perf', 'eight_perf', 'nine_perf', 'ten_hotspots') for t in args.display)):
+        parser.error('--disable-vsync requires --real-time --display seven_perf, eight_perf, nine_perf or ten_hotspots')
     if not re.fullmatch(r'[\w-]+', args.label):
         parser.error('Use a short test label')
     dest = RESULTS/args.label
