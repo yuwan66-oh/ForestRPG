@@ -9,6 +9,7 @@ Pass the same --candidate NAME to each step to use a separate build
 under ForestRPG-Win64-10/candidates/NAME without changing the live ZIP.
 """
 import argparse
+import os
 import re
 import sys
 
@@ -37,6 +38,13 @@ def main():
         sys.path.insert(0,str(pack.SRC/'checks'))
         import ten
         cases=opts.tests or ['matte','nine_walk','nine_atlas','nine_saves','nine_landings','seven_trek','eight_journey','ten_journey','ten_lamps','ten_shelves','ten_archive','ten_retry']
+        if 'ten_afterword' in cases:
+            # Each mounted probe has its own private profile. Continue the
+            # unseeded title-to-ending run without editing that source save.
+            completed=pack.WORK/'mounted'/'ten_journey'/pack.PROFILE/'journey10_final.cfg'
+            if 'ten_journey' not in cases and not completed.is_file():
+                parser.error('Run mount ten_journey first')
+            os.environ['TEN_FINISHED_ROAD']=str(completed)
         probe.mounted(ten.FULL if opts.full else cases,opts.display)
     else:
         sys.path.insert(0,str(pack.SRC/'checks'))
