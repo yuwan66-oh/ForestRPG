@@ -12,8 +12,8 @@ from scipy.signal import resample_poly, correlate
 from fractions import Fraction
 
 win.KEYS['shift']=0x10
-def match(name,src,folder,items):
-    rec=folder/'pid.flac'
+def match(name,src,folder,items,recording='pid.flac'):
+    rec=folder/recording
     data,hz=sf.read(rec,dtype='float32',always_2d=True)
     assert hz==48000 and data.shape[1]==2
     y=resample_poly(data.mean(axis=1),1,4)
