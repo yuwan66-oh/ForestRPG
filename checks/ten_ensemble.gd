@@ -67,6 +67,10 @@ func stage():
     await approach("ten_stage",Vector3(.64,0,1.13))
     if failed:return
     var f=field()
+    var relief=f.objects.get("sun_wall",{}).get("node")
+    var curtain_up=func():return not relief or not relief.is_visible_in_tree()
+    var visible_before=relief.visible if relief else false
+    var unchanged=func():return f.objects.get("sun_wall",{}).get("node")==relief and (not relief or relief.visible==visible_before)
     await key(KEY_E)
     await finish_pages("overture")
     await key(KEY_1)
@@ -74,6 +78,7 @@ func stage():
     if not check(f.mode=="concert" and concert and concert.live and f.post.band.active,"raise curtain"):return
     var where=actor.position
     await frames(122)
+    check(curtain_up.call(),"sightline from the front")
     await shot("ensemble")
     await key(KEY_2)
     await frames(40)
@@ -96,6 +101,7 @@ func stage():
     await frames(62)
     check(is_equal_approx(cam.rotation_degrees.x,-29.) and actor.position.distance_to(where)<.08,"no forced displacement")
     check(not f.post.band.active and f.mode=="free" and actor.can_act() and score.players.mask==0 and not score.players.running,"dismissed")
+    check(unchanged.call(),"original mural after opening night")
     await approach("ten_stage",Vector3(-.64,0,-1.75))
     if failed:return
     where=actor.position
@@ -115,9 +121,11 @@ func stage():
             audited+=1
     check(audited>20,"foliage sample")
     print("Bandstand vegetation checked ",audited)
+    check(curtain_up.call(),"sightline from behind")
     await shot("matinee")
     await key(KEY_ESCAPE)
     await frames(44)
+    check(unchanged.call(),"original mural after replay")
     check(game.hero.xp==xp,"no repeat payout")
     check(actor.position.distance_to(where)<.08,"same seat on replay")
 

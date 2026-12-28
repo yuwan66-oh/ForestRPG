@@ -13,6 +13,7 @@ var destination:Vector3
 var target:Vector3
 var scorestand
 var scorelight
+var curtain_mural:Node3D
 var note
 var pulse_age=0.
 var time=0.
@@ -138,6 +139,13 @@ func _process(delta):
     if active:conduct(delta)
 
 func gather():
+    # The optional tide painting projects into the first two seats. Fold
+    # only an already visible apparition during live shows. No discovery,
+    # interaction, transform or save flag changes when the curtain drops.
+    var mural=f.objects.get("sun_wall",{}).get("node")
+    if mural and mural.visible:
+        curtain_mural=mural
+        mural.hide()
     # Unfold the deck beyond both the music rest and the listener, including
     # a player approaching from the water. Keep the actual player anchored.
     var base=scorestand.position+Vector3(0,0,-3.11)
@@ -199,6 +207,9 @@ func conduct(delta):
 
 func disperse():
     joint.hide()
+    if is_instance_valid(curtain_mural):
+        curtain_mural.show()
+        curtain_mural=null
     f.cam.emphasis=0.
     f.cam.dialog_yaw=0.
     active=false
