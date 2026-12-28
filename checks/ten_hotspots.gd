@@ -123,10 +123,19 @@ func library():
 func stage():
     await approach("ten_stage",Vector3(.64,0,1.13))
     if failed:return
+    # An intermediate legacy state. Reveal the tide painting with G but
+    # leave it unread throughout both the songbook and live performance.
+    var f=field()
+    if not check(not f.objects.has("sun_wall") and not game.has("sun_wall"),"undiscovered shore"):return
+    if not check(await wait_for(func():return f.pulse.cooldown<=0.,1500),"cooldown"):return
+    await key(KEY_G)
+    await real_wait(1.26)
+    if not check(game.has("shown_sun_wall") and f.objects.has("sun_wall"),"visible apparition"):return
+    var painting=f.objects.sun_wall.node
     await key(KEY_L)
     await key(KEY_J)
-    var f=field()
     if not check(f.mode=="concert" and f.post.recital.mask==63,"score"):return
+    check(painting.is_visible_in_tree(),"score leaves the tide painting in place")
     await begin("parts")
     for i in 6:
         await key(KEY_S)
@@ -138,6 +147,7 @@ func stage():
     await finish_pages()
     await key(KEY_1)
     if not check(f.mode=="concert" and f.post.recital.live,"band"):return
+    check(not painting.is_visible_in_tree(),"live show takes the stage")
     await begin("concert")
     await real_wait(4.1)
     await key(KEY_5)
@@ -153,6 +163,7 @@ func stage():
     await key(KEY_ESCAPE)
     await real_wait(.85)
     check(f.mode=="free" and actor.can_act(),"walk again")
+    check(painting.is_visible_in_tree() and not game.has("sun_wall"),"revealed, still unread after concert")
 
 func night():
     for id in ["letter","boat","seal0","seal1","seal2","bell"]:game.letters.grant(game,id)
