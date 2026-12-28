@@ -47,11 +47,17 @@ def git(*args):
 
 
 def repository():
-    parent='3f622c186e357540f3cac972fc842affb6b53425'
-    assert git('branch','--show-current')=='feat/stage-9'
-    heads={name:git('rev-parse',name) for name in ['main','feat/stage-7','feat/stage-8']}
-    assert list(heads.values())==['da2feaeab861a7071451a774da92d3ba61699502',
-        '723d397da564232e9d54a4dd63ad5d715f0be9b7',parent]
+    expected={'main':'da2feaeab861a7071451a774da92d3ba61699502',
+              'feat/stage-7':'723d397da564232e9d54a4dd63ad5d715f0be9b7',
+              'feat/stage-8':'3f622c186e357540f3cac972fc842affb6b53425'}
+    if pack.VERSION==10:
+        expected['feat/stage-9']='68affc2caec6100b30c9109c381768bf72e289fc'
+    assert pack.VERSION in (9,10)
+    branch=f'feat/stage-{pack.VERSION}'
+    parent=expected[f'feat/stage-{pack.VERSION-1}']
+    assert git('branch','--show-current')==branch
+    heads={name:git('rev-parse',name) for name in expected}
+    assert heads==expected
     assert git('merge-base',parent,'HEAD')==parent
     assert not git('status','--porcelain=v1','--untracked-files=all')
     assert not git('diff','--name-only',parent,'HEAD','--','assets/raw')
@@ -71,7 +77,7 @@ def repository():
     assert all(f.relative_to(ROOT).as_posix() in tracked for f in (ROOT/'scripts').rglob('*.uid'))
     png=runner.scan()
     assert png==sum(p.endswith('.png.import') for p in imports)
-    return dict(branch='feat/stage-9',commit=git('rev-parse','HEAD'),parents=heads,
+    return dict(branch=branch,commit=git('rev-parse','HEAD'),parents=heads,
         commits=int(git('rev-list','--count',parent+'..HEAD')),files=len(tracked),max_bytes=max(sizes.values()),
         clean=True,imports=len(imports),added_imports=len(imports.intersection(added)),
         lossless_png=png,originals=original)
@@ -133,7 +139,7 @@ def campaign(packed):
         xp=hero['xp'],gear=hero['forge']['worn'],tower=hero['best_tower'])
 
 
-def package():
+def package(extra_shots=()):
     meta=data(BASE/'package.json')
     build=data(BASE/'built.json')
     runtime=data(BASE/'runtime.json')
@@ -141,8 +147,10 @@ def package():
     assert {p.relative_to(ROOT).as_posix():digest(p) for p in pack.files()}==runtime
     assert meta['architecture']=='x86_64' and meta['sha256']==build['sha256']
     for name in ('scan','reimport','export'):log(BASE/(name+'.log'),False)
+    glyphs={9:1255,10:1557}[pack.VERSION]
+    assert data(BASE/'fonts.json')['codepoints']==glyphs
     for font in ('sans','serif'):
-        assert 'FONT '+font+' 1255 missing 0' in log(PE/'matte/run.log')
+        assert f'FONT {font} {glyphs} missing 0' in log(PE/'matte/run.log')
     z=pack.DELIVERY/meta['zip']
     assert digest(z)==meta['zip_sha'] and z.stat().st_size==meta['bytes']
     with ZipFile(z) as archive:
@@ -162,13 +170,14 @@ def package():
     for line in (pack.DELIVERY/'SHA256SUMS.txt').read_text('utf8').splitlines():
         want,key=line.split('  ',1)
         assert digest(pack.DELIVERY/key)==want
-    for name in ('title','nine_rig','nine_atlas','nine_sights','nine_walk'):
+    for name in ('title','nine_rig','nine_atlas','nine_sights','nine_walk')+tuple(extra_shots):
         log(PE/(name+'_render')/'run.log')
-    return dict(runtime_files=len(runtime),font_glyphs=1255,exe_bytes=build['bytes'],**meta)
+    return dict(runtime_files=len(runtime),font_glyphs=glyphs,exe_bytes=build['bytes'],**meta)
 
 
-def native(stamp,exe):
+def native(stamp,exe,extra_cases=()):
     cases='fresh old5h old6 backup6 old7 backup7 old8 backup8 height run Harbor Ridge Summit hard relay'.split()
+    cases+=list(extra_cases)
     runs=BASE/'native'
     if not stamp:
         stamp=next(d.name for d in sorted(runs.iterdir(),reverse=True) if (d/'result.json').exists()
@@ -188,7 +197,7 @@ def native(stamp,exe):
         for f in folder.rglob('*.log'):
             log(f,False)
     migrations={}
-    for case in ['old7','backup7','old8','backup8','height','run']:
+    for case in ['old7','backup7','old8','backup8','height','run']+(['old9','backup9'] if pack.VERSION==10 else []):
         d=data(root/case/'migration.json')
         assert d['unmodified'] and d['second_read']
         migrations[case]=d
@@ -205,9 +214,9 @@ def native(stamp,exe):
                 screenshots=len(list(root.rglob('*.png'))),probe_frames=len(frames),audio=sound)
 
 
-def performance(label):
+def performance(label,folder_prefix='timing-'):
     key='performance_'+label
-    d=OUT/('timing-'+label)
+    d=OUT/(folder_prefix+label)
     log(d/'nine_perf_render.log')
     metrics=data(d/(key+'.json'))
     with (d/(key+'.csv')).open(encoding='utf-8-sig') as f:

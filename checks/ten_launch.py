@@ -8,6 +8,7 @@ import ctypes
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import subprocess
@@ -32,7 +33,7 @@ def run(cwd, label, args):
     path = OUT / (label + '.log')
     print('>', label, flush=True)
     # START inherits a console handle, so keep this independent of any pipe.
-    with path.open('wb') as f:
+    with path.open('xb') as f:
         task = subprocess.run(args, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                               stdout=f, stderr=subprocess.STDOUT, timeout=3600,
                               creationflags=subprocess.CREATE_NO_WINDOW)
@@ -104,12 +105,19 @@ def launch(label, cwd, program, expected, options):
 
 
 def main():
+    global OUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--windows', action='store_true', help='Exercise both actual launchers')
+    parser.add_argument('--label',default='launcher',help='Unique log folder. Both modes can share the same label.')
     args = parser.parse_args()
+    if not re.fullmatch(r'[a-z0-9-]+',args.label):parser.error('Choose a lowercase label')
+    OUT=r.RESULTS / args.label
     assert os.name == 'nt' and __debug__
     r.protect()
     OUT.mkdir(parents=True, exist_ok=True)
+    names=['source.log','standalone.log','shortcuts.json'] if args.windows else ['prepare.log','smoke.log']
+    if OUT.resolve()!=OUT or any((OUT/n).exists() for n in names):
+        parser.error('Use a fresh --label to preserve earlier logs')
     r.mirror()
     for key in [LAUNCH, 'checks/smoke.ps1']:
         shutil.copy2(r.ROOT / key, r.QA / key)
