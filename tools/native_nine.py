@@ -1,10 +1,10 @@
-"""Black-box checks of the unmodified game extracted from the v9 ZIP.
+"""Black-box checks shared by the seamless-world Windows releases.
 
 All inputs go to the spawned process. Old QA fixtures are copied into private
 APPDATA roots. Verify their hashes again after the child exits.
 """
 from run_windows_seven import *
-assert VERSION == 9, 'Use tools/windows_nine.py native'
+assert VERSION in (9,10), 'Select the matching Windows release before testing'
 OLD7 = SRC.parent/'ForestRPG-Win64-7/work/mounted/seven_trek/LanternTraveler7'
 OLD8 = SRC.parent/'ForestRPG-Win64-8/work/mounted/eight_journey/LanternTraveler8'
 FIXTURES = {
@@ -68,7 +68,7 @@ def passage(w):
 
 
 def migration(home, case):
-    stage = 7 if case.endswith('7') else 8
+    stage = int(case[-1]) if case[-1].isdigit() else 8
     chosen = {'height': OLD8/'trek7_Summit.cfg', 'run': OLD8/'trek7_Harbor.cfg'}.get(case, FIXTURES[stage])
     for n in range(6, stage+1):
         box = home/f'LanternTraveler{n}'
@@ -128,7 +128,7 @@ def migration(home, case):
     delta={'coins':9,'stars':1} if case=='run' else {}
     for k in ['hp','mp','coins','level','stars']:
         assert read_scalar(body,k)==read_scalar(original,k)+delta.get(k,0), k
-    if stage==8:
+    if stage>=8:
         for token in ['xp','wins','made','worn','slots','nodes','ascents','receipts']:
             row = next(line for line in original.splitlines() if line.startswith('"'+token+'":'))
             assert row in body, (token, row)
@@ -136,6 +136,9 @@ def migration(home, case):
         assert read_scalar(body,'xp')>=3406
         for s in ['"slots": ["moon", "amber"]','"jade": 2','"scale": 2','"crown": 2','"regatta": true']:
             assert s in body, s
+    if stage>=9:
+        assert '"marks": []' in body and '"edition": 1' in body
+        assert max(abs(actual[i]-read_scalar(original,'world_'+k)) for i,k in enumerate('xyz'))<.045
     with win.Window(case+'_again', EXE, bare=True, home=home) as w:
         w.ready()
         w.key('enter',delay=3.55)
@@ -152,22 +155,26 @@ def migration(home, case):
     assert all(digest(p)==v for p,v in sources.items())
     put(dest/'migration.json', json.dumps(dict(source=chosen.name, sha256=digest(chosen),
         unmodified=True, world=actual, xp=read_scalar(after,'xp'), second_read=True),indent=2))
-    print(case, 'v'+str(stage), '-> 9', actual, 'PASS',flush=True)
+    print(case, 'v'+str(stage), '->', VERSION, actual, 'PASS',flush=True)
 
 
-def run(cases):
+def run(cases, additional=None):
+    additional = additional or {}
     meta=json.loads((BASE/'package.json').read_text('utf8'))
     assert digest(EXE)==meta['sha256']==digest(DELIVERY/PACKAGE/GAME)
     assert digest(DELIVERY/ZIP_NAME)==meta['zip_sha']
     stamp=time.strftime('%m%d_%H%M%S')
     win.E=BASE/'native'/stamp
-    cases=cases or CASES
-    assert len(cases)==len(set(cases)) and set(cases)<=set(CASES)
+    available=CASES+tuple(additional)
+    cases=cases or available
+    assert len(cases)==len(set(cases)) and set(cases)<=set(available)
     completed=[]
     for name in cases:
         home=win.QA/stamp/name
         assert not home.exists()
-        if name=='fresh':
+        if name in additional:
+            additional[name](home, name)
+        elif name=='fresh':
             boot(home)
         elif name in ('old5h','old6','backup6'):
             import_old(home,name)

@@ -64,7 +64,7 @@ def entered(w,name,minimum=40):
     delay. Two stable samples followed by a live capture make the recorded
     entry and the very next keypress observably belong to the new scene.
     """
-    if VERSION!=9:return w.shot(name)
+    if VERSION<9:return w.shot(name)
     previous=None
     for _ in range(80):
         image=w.frame()

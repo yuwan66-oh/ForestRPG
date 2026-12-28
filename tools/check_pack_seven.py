@@ -10,7 +10,7 @@ def stub(key):
     path=PROBE/(key+'.gd')
     data=(SRC/'checks'/(key+'.gd')).read_text('utf8')
     text=data.replace('res://checks/seven/',JS).replace('res://checks/journey/',JS)
-    text=text.replace('res://checks/eight/',JS).replace('res://checks/nine/',JS)
+    text=text.replace('res://checks/eight/',JS).replace('res://checks/nine/',JS).replace('res://checks/ten/',JS)
     text=text.replace('res://checks/arena','user://arena').replace('res://checks/stag/','user://stag/')
     text=re.sub(r'res://checks/([^"]+?\.gd)"',lambda m:(PROBE/m[1]).as_posix()+'"',text)
     if key=='matte':
@@ -66,7 +66,7 @@ def mounted(keys,show=False):
         if visual:flags+=['--bundled-fonts']
         if key=='battle':flags+=['--full']
         print('PE',label,flush=True)
-        p=subprocess.run([str(GODOT)]+flags,env=child(home),cwd=home,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=2400 if key in ("seven_trek","eight_journey") else 720,creationflags=subprocess.CREATE_NO_WINDOW)
+        p=subprocess.run([str(GODOT)]+flags,env=child(home),cwd=home,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=2400 if key in ("seven_trek","eight_journey","ten_journey") else 720,creationflags=subprocess.CREATE_NO_WINDOW)
         text=p.stdout.decode('utf8',errors='replace').replace('\r','')
         put(out/'run.log',text)
         bad=re.search(r'ERROR:|WARNING:|FAILED|leaked at exit|SCRIPT ERROR',text)

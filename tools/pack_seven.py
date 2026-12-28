@@ -13,10 +13,10 @@ VENDOR=Path(os.environ.get("LANTERN_VENDOR", OLD/'work/vendor')).resolve()
 def target(version, candidate=''):
     """Select the build before importing any ZIP or native test helpers."""
     global VERSION, SCHEMA, PROFILE, DEST, WORK, BASE, STAGE, BUILD, DELIVERY, PACKAGE, GAME, TITLE, ZIP_NAME, GUIDE
-    if version not in (7, 8, 9) or (version>=8 and 'check_pack_seven' in sys.modules):
+    if version not in (7, 8, 9, 10) or (version>=8 and 'check_pack_seven' in sys.modules):
         raise ValueError('Choose one release target before loading probes')
     VERSION=version
-    SCHEMA={7:2, 8:3, 9:4}[version]
+    SCHEMA={7:2, 8:3, 9:4, 10:4}[version]
     PROFILE=f'LanternTraveler{version}'
     DEST=SRC.parent/f'ForestRPG-Win64-{version}'
     # A named candidate gets its own stage, profiles, evidence and release.
@@ -35,9 +35,9 @@ def target(version, candidate=''):
     DELIVERY=home/'release'
     PACKAGE=f'提灯旅人 {version}'
     GAME=PACKAGE+'.exe'
-    TITLE='提灯旅人 · '+{7:'晚潮与霜钟',8:'星穹与炉火',9:'山海同途'}[version]
+    TITLE='提灯旅人 · '+{7:'晚潮与霜钟',8:'星穹与炉火',9:'山海同途',10:'第七封信'}[version]
     ZIP_NAME=f'Lantern-Traveler-{version}-Windows-x64.zip'
-    GUIDE=SRC/'tools'/{7:'windows_guide.txt',8:'windows_eight.txt',9:'windows_nine.txt'}[version]
+    GUIDE=SRC/'tools'/{7:'windows_guide.txt',8:'windows_eight.txt',9:'windows_nine.txt',10:'windows_ten.txt'}[version]
 
 target(7)
 GODOT=Path(os.environ.get('GODOT_CONSOLE',r'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'))
@@ -64,6 +64,8 @@ def files():
                 assert f.suffix in {'.png','.tres','.glb','.ogg','.wav','.import','.gd','.gdshader','.tscn','.uid'}
                 yield f
 def stage():
+    if VERSION<10 and (SRC/'scripts/post/roads.gd').exists():
+        raise RuntimeError('Use windows_ten.py on this branch. Build older releases from their own branches.')
     if VERSION<9 and (SRC/'scenes/overworld.tscn').exists():
         raise RuntimeError('Use windows_nine.py on this branch. Build older releases from their own branches.')
     for folder in [BASE,WORK,STAGE,BUILD]:folder.mkdir(exist_ok=True,parents=True)
