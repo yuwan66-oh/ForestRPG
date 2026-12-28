@@ -1,5 +1,76 @@
 # 02 素材路径清单
 
+## 10.0 · 第七封信
+
+本章新增 22 个 GLB、166 张运行时 PNG、9 道循环音轨、5 个短音效及对应的 202 份 `.import`。人物、场景、邮票和音乐都可以离线生成。已有原画由 `assets/raw/.gdignore` 隔离。场景导入仍通过 [cottage_import.gd](../scripts/cottage_import.gd) 处理像素材质。`docs/screenshots/v10` 中的截图用于阅读文档。
+
+### 人物和纸面
+
+| 文件 | 规格与用法 | 源脚本 |
+| --- | --- | --- |
+| `assets/characters/folk/ten_*.png` 中的十二位居民、装订师、煤球 | 432 × 72，每人六帧，含待机与动作变化 | [ten_folk.py](../tools/ten_folk.py) |
+| `assets/characters/folk/ten_song0.png` 至 `ten_song5.png` | 864 × 72，六位乐手各十二帧，行走和演奏共用一张图 | [ten_band.py](../tools/ten_band.py) |
+| `assets/characters/boss/ten_ray.png` | 2560 × 1536，每格 320 × 256。六行依次为巡航、施法、俯冲、晨曦、破防、风暴，每行八帧 | [ten_ray.py](../tools/ten_ray.py) |
+| `assets/characters/folk/ten_little.png` | 384 × 40，八帧幼鳐，独立的旅伴轮廓 | [ten_ray.py](../tools/ten_ray.py) |
+| `assets/ui/ten_cards.png` | 180 × 312，六地信笺风景 | [ten_cards.py](../tools/ten_cards.py) |
+| `assets/ui/ten_levels.png` | 1024 × 6，每道乐谱对应一行强度值，用于节奏显示 | [score_company.py](../tools/score_company.py) |
+
+邮票的图案、旋转后的镜面光路、棋盘与文字由游戏绘制。与落子有关的偏移量取自 [lamps.gd](../scripts/post/lamps.gd)，卡面与判定共用同一套形状。
+
+### 地图与放映资料
+
+[邮路图](mailmap.html)内嵌 `assets/ui/nine/mainland.png`、`assets/ui/ten_cards.png`、`assets/ui/lamp.png` 和 19 张居民图集。[页面模板](../tools/postal/atlas.html)、[排版](../tools/postal/atlas.css)与[交互](../tools/postal/atlas.js)保存在 `tools/postal/`。数字使用 Figtree，依 [SIL Open Font License](../tools/postal/OFL.txt) 随单页分发。中文用系统字体。[实走足迹](../tools/postal/footsteps.json)只保存公开测试路线上的时间和厘米坐标，不带玩家存档。
+
+20 张[实机原图](screenshots/v10/)来自本章测试。正式影片与可单独开关声部的放映页存放于本机的 `checks/ten/`，不随 Git 分发。玩家直接打开邮路图就能使用，无需影片。
+
+### 房间和道具
+
+Blender 源文件和建模脚本位于 `blender/`，运行时均为 `assets/models/ten_*.glb`。下表省略 `ten_` 前缀。模型内嵌纹理导入后会生成 142 张带模型名前缀的 PNG。请一并跟踪贴图和导入侧文件。
+
+| 建模脚本 | 保存的工程 | 导出的模型 |
+| --- | --- | --- |
+| [ten.py](../blender/ten.py) | `ten.blend` | post、letter、crane、kite、bell、beacon、spire、grove、mirror、moor、sled |
+| [ten_flight.py](../blender/ten_flight.py) | `ten_compass.blend` | compass，夜航灯台的黄铜星盘 |
+| [ten_archive.py](../blender/ten_archive.py) | `ten_archive.blend` | case、doorway、folio、iris、leaf、rose、tome |
+| [ten_company.py](../blender/ten_company.py) | `ten_company.blend` | bandstand、score、note |
+
+书库配套 [archive_sky.gdshader](../scripts/post/archive_sky.gdshader)，灯台使用 [night_sky.gdshader](../scripts/post/night_sky.gdshader)。查看远近景时同时检查舞台脚下阴影、护栏、悬空书页、琴台与岸边水面的相对高度。
+
+### 乐曲和音效
+
+所有文件位于 `assets/audio/journey/`。OGG 为 32 kHz 双声道，WAV 为 44.1 kHz 单声道。读入素材的实际采样率由引擎负责转换。
+
+| 曲目 | 文件 | 循环或触发 |
+| --- | --- | --- |
+| 《云端有信》 | `ten_flight.ogg` 与 `ten_squall.ogg` | 64 秒，夜航战与变奏对齐 |
+| 《灯落在第几页》 | `ten_pages.ogg` | 80 秒，书库五拍子与钟声 |
+| 《风寄归帆》 | `ten_tune0.ogg` 至 `ten_tune5.ogg` | 每声部 2,048,000 个立体声采样帧，64 秒循环。顺序为短琴、竹笛、竖琴、弦琴、手鼓、雪铃 |
+| 旧邮路 | `ten_drop.wav`、`ten_glass.wav`、`ten_stamp.wav`、`ten_wing.wav`、`ten_dawn.wav` | 对话、机关、投递与夜航演出 |
+
+### 在开发副本重制
+
+使用仓库根目录，Python 环境见 [README](../README.md#重制素材)。设置好 FFmpeg 和 Blender 5.3.1，先出人物与音乐，再导出模型并重新导入。已签收的项目和历史录制保留在原路径，重制工作放在新的副本中。
+
+```powershell
+python -B tools/ten_folk.py
+python -B tools/ten_band.py
+python -B tools/ten_cards.py
+python -B tools/ten_ray.py
+python -B tools/ten_sounds.py
+python -B tools/score_ten.py
+python -B tools/score_archive.py
+python -B tools/score_company.py
+foreach ($name in 'ten','ten_flight','ten_archive','ten_company') {
+    & 'D:\Blender\blender.exe' --background --factory-startup --python-exit-code 1 --python "blender/$name.py"
+    if ($LASTEXITCODE) { throw "Blender $name" }
+}
+.\Play.cmd --prepare
+python -B checks/ten.py assets10 --prepare --headless matte ten_people ten_shelves ten_promenade ten_ensemble
+```
+
+把 `assets/` 下实际出现的导入文件与 Git 索引核对。影视展示使用 [ten_movie.gd](../checks/ten_movie.gd) 和 [ten_movie.py](../checks/ten_movie.py)，放映页使用 [ten_gallery.py](../checks/ten_gallery.py)。`--collect` 只在已有对应独立版渲染记录时使用。
+
+
 ## 9.0 · 山海同途
 
 六地共用一个地形、材质和手记坐标系。所有生成脚本均读取仓库内相对路径。常规试玩只需要提交的运行时资源，无需本地重制资产。

@@ -1,5 +1,28 @@
 # 03 分阶段任务表
 
+## 10.0 · 第七封信
+
+开发分支 `feat/stage-10` 来自 `feat/stage-9` 的 `68affc2`。玩法入口见[邮路手册](06_story.md)，可在独立的测试档案中使用 [checks/ten.py](../checks/ten.py) 复测。下表列出关键场景和判定内容。
+
+| 里程碑 | 旅人能做什么 | 主要验证 |
+| --- | --- | --- |
+| 旧邮路 | 从喷泉接信，在三条线索中自由选路。途中换目标，旧冒险可直接认领已完成的条件 | `ten_people`、`ten_route`、`ten_steps`，读档、对话、选择取消、地标距离、路径和落脚点 |
+| 六地委托 | 追猫、准备食物、奏铃、跳纸船、转镜和照看霜狐，沿途收信与招募旅伴 | `ten_errands`、`ten_chambers`、`ten_collect`，替代交付、脉冲、重试、印记与重复领取 |
+| 雪岭夜航 | 投递三枚印记，打断风暴，选择谁能听到旧信 | `ten_rules`、`ten_ray`、`ten_retry`，回合试算、姿态、音轨、失败重试、重战、两种结局与尾声 |
+| 邮路棋与街谈 | 主动交谈、看见路人的回应、带四张邮票拜访六位棋友 | `ten_lamps`、`ten_table`、`ten_street`，棋形、合法落子、对手策略、首胜和遮挡 |
+| 无址书库 | 以信开门，沿三列书堆取页、校钟、装订，带书签回镇 | `ten_shelves`、`ten_archive`，九次实跳、高台读档、归页和星墨灯色 |
+| 故事长线 | 从标题页建立新旅程，经六地到雪岭，回镇读信后再次继续旅程 | `ten_cover`、`ten_journey`，连续游戏输入、跨区、战斗、通关和恢复 |
+| 风寄归帆 | 寻找散步的乐手，录下六地的声音，合奏、静音、拍照 | `ten_promenade`、`ten_ensemble`，六条路线、演奏帧、采集与奖励、同拍开关和舞台视线 |
+| 旧路线加测 | 第七章与第八章长线在原来所有条件满足后再走到书库，原路返回 | `seven_trek`、`eight_journey`、`nine_paths`、`nine_landings`、`nine_walk`、`nine_saves`，沿用原跳跃、战斗与探索断言 |
+| 第九章旧档续玩 | 继承满级档，沿邮路避开已完成的条件，换印、交信、六地谱曲、合奏、五次存读 | [ten_veteran](../checks/ten_veteran.gd) 使用有固定校验值的历史样本，核对旅程、装备、钱袋与新结局 |
+| 尾声后续玩 | 从本轮新档结局继续，赢遍六地、校钟、带星墨灯回镇、交错采风、奏完整曲 | [ten_afterword](../checks/ten_afterword.gd) 在独立测试点间定位，保留前程和奖励，源工程、包内无界面与渲染回放三方对照 |
+| 离线邮路图 | 按人名、线索、地区与旅程查漏，沿实走路线回看旅途 | [轨迹](../checks/ten_track.gd)、[地图数据](../checks/ten_atlas.py)及[浏览器交互](../checks/ten_map_browser.py)，校验 51 个落点与本机测试存档 |
+| 分场景测帧 | 两种画质各跑一次六地长线和八处独立场景，折夜战计到胜利 | [nine_perf](../checks/nine_perf.gd)、[ten_hotspots](../checks/ten_hotspots.gd)，逐帧复算均值与分位数 |
+| 交付 | Windows x64、20 张截图、实机短片和可重奏的离线放映页 | [独立版](../tools/windows_ten.py)、[启动器](../checks/ten_launch.py)、[离线页面](../checks/ten_pages.py)、[整合核对](../checks/ten_acceptance.py) |
+
+结果与本机证据位置见[第十章验收记录](04_progress.md#第十章验收记录)。后续增添对话时，先用旧旅程、新旅程两种进度触发同一人物，再检查两种送达方式和尾声。改动装配或战斗后需同时跑普通冒险、独立挑战、连战和深渊。
+
+
 ## 9.0 · 山海同途
 
 开发线为 `feat/stage-8` → `feat/stage-9`。新的开发起点见[连续大陆规范](01_spec.md#连续大陆与局部坐标)，从零运行的指令见 [README](../README.md#参与共创)。本机记录见[进度日志](04_progress.md#山海同途)。
@@ -49,7 +72,7 @@
 1. **先验证可运行性。** 从提交检出的工程在本机指定 `GODOT_CONSOLE`。运行 `.\Play.cmd --prepare` 和 `pwsh -NoProfile -File .\checks\smoke.ps1`。检查导入和 23 项冒烟测试，核对 `git status --short`。
 2. **验证成长规则和路线。** 执行 `python -B checks/eight.py check_story8 --prepare --full`，共 41 项。检查 6.0、7.0、8.0 内容，包含从标题出发的旧路线和完整成长路线。用 `python -B checks/eight.py check_play8 --display eight_journey` 观察整程画面。固定时钟不作为性能样本。
 3. **检查性能。** 独占图形负载时执行 `python -B checks/eight.py check_speed8 --display eight_perf --real-time`。每站先预热 96 帧，再采集 4 秒，统计高、标准画质各 26 站。用新标签追加 `--disable-vsync` 可在相同路线关闭同步复验。分别查看最慢站点、长帧和 95 分位帧时间。
-4. **独立交付。** 按 [README 的 Windows 步骤](../README.md#第八章模块与-windows-独立版)用同一份源码构建、压缩、解压。运行 `mount --full`、`mount --display` 和 `native` 三类测试，分别用无窗口模式、包内中文字体渲染和真正独立的 Windows 进程核对功能。需要历史样本的测试在本地验收机执行。
+4. **独立交付。** 按 [第八章的 Windows 脚本](../tools/windows_eight.py)用同一份源码构建、压缩、解压。运行 `mount --full`、`mount --display` 和 `native` 三类测试，分别用无窗口模式、包内中文字体渲染和真正独立的 Windows 进程核对功能。需要历史样本的测试在本地验收机执行。
 5. **发布前检查。** 逐一核查原图哈希、所有运行资源与 `.import`、`.uid` 文件，检查新增大文件、提交历史和引用。录像、二进制包、测试输出和存档不进入 Git。16 张精选截图在 [v8 图册](screenshots/v8/)，其余交付物详见[进度日志](04_progress.md#星穹与炉火)。
 
 [游玩指南](../PLAY.md) · [数值与配装](05_growth.md) · [项目规范](01_spec.md) · [资源入口](02_assets.md) · [全套验证](../checks/eight.py)
