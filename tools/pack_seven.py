@@ -254,6 +254,41 @@ def console(label,args):
         print(body[bad.start()-50:bad.start()+850] if bad else body[-1200:])
         raise RuntimeError(label,rc)
     print(label,'PASS')
+def compiled_pixels(root):
+    """Inspect the 4.7.2 caches, including sidecars rewritten during GLB extraction."""
+    image_root=root/'assets'
+    rows={}
+    for sidecar in sorted(image_root.rglob('*.png.import')):
+        rel=sidecar.relative_to(root)
+        source=SRC/rel
+        text=sidecar.read_text('utf8')
+        if text!=source.read_text('utf8') or 'mipmaps/generate=false' not in text or 'compress/mode=0' not in text:
+            raise ValueError(f'Unexpected pixel import settings: {rel}')
+        path=re.search(r'^path="res://(\.godot/imported/[^/"]+\.ctex)"$',text,re.M)
+        if not path:raise ValueError(f'No pixel payload: {rel}')
+        payload=root/path[1]
+        with payload.open('rb') as fp:
+            header=fp.read(72)
+        signature,version,w,h=struct.unpack_from('<4sIII',header)
+        if signature!=b'GST2' or version!=1:raise ValueError(f'Unexpected Godot format: {payload}')
+        with Image.open(sidecar.with_suffix('')) as original:
+            if (w,h)!=original.size:raise ValueError(f'Resized texture: {rel}')
+        live,levels=struct.unpack_from('<I4xI',header,36)
+        lossless=(live==2 and header[64:72]==b'WEBPVP8L') or (live==1 and header[57:60]==b'PNG')
+        if levels or not lossless:raise ValueError(f'Bad pixel data: {rel}, {levels} mip levels, lossless {lossless}')
+        if sidecar.name=='nine_land_IXEarth.png.import':
+            # Compare the actual continent inside the cache to its RGB source.
+            with Image.open(sidecar.with_suffix('')) as original, Image.open(io.BytesIO(payload.read_bytes()[56:])) as cached:
+                pixels=original.convert('RGB').tobytes()
+                if pixels!=cached.convert('RGB').tobytes():raise ValueError('Changed continent pixels')
+                if hashlib.md5(pixels,usedforsecurity=False).hexdigest() not in text:
+                    raise ValueError('Stale GLB image generator data')
+        rows[rel.as_posix()]=digest(payload)
+    if len(rows)<805 or not any(p.endswith('/nine_land_IXEarth.png.import') for p in rows):
+        raise ValueError('Incomplete Chapter 10 textures')
+    return rows
+
+
 def build():
     stage()
     console('scan',['--import'])
@@ -261,7 +296,13 @@ def build():
         put(f,f.read_text('utf8').replace('allow_system_fallback=true','allow_system_fallback=false'))
     assert len(list((STAGE/'assets/type').glob('*.ttf.import')))==2
     console('reimport',['--import'])
+    if VERSION>=10:
+        before=compiled_pixels(STAGE)
     console('export',['--export-release','Windows x64',BUILD/GAME])
+    if VERSION>=10:
+        assert before==compiled_pixels(STAGE),'Texture cache changed during export'
+        report('pixels.json',before)
+        print('Lossless full-size textures, no mipmaps',len(before),flush=True)
     pe=BUILD/GAME
     assert pe.is_file() and pe.stat().st_size>105000000
     with pe.open('rb') as f:
@@ -278,6 +319,8 @@ def build():
 def package():
     built=json.loads((BASE/'built.json').read_text('utf8'))
     assert digest(BUILD/GAME)==built['sha256'] and digest(BASE/'runtime.json')==built['runtime']
+    if VERSION>=10:
+        assert compiled_pixels(STAGE)==json.loads((BASE/'pixels.json').read_text('utf8'))
     expected=json.loads((BASE/'runtime.json').read_text('utf8'))
     assert expected=={p.relative_to(SRC).as_posix():digest(p) for p in files()},'Runtime files changed, rebuild before packaging'
     delivery=DELIVERY/PACKAGE

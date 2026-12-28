@@ -4,6 +4,37 @@ extends "res://checks/driver.gd"
 var counts={"models":0,"standard":0,"unshaded":0,"billboards":0,"lights":0,"particles":0,"multimesh":0,"issues":0}
 var shaders={}
 var images={}
+var pixels=0
+
+# Look at the imported payload, not just the desired settings in Git.
+# The same header is present in a cold import and inside the Win64 pack.
+# Godot 4.7.2 GST2 (v1): codec at 36, extra levels at 44, bytes at 56.
+func pixel_payloads(dir:String):
+    for file in ResourceLoader.list_directory(dir):
+        var path=dir+file
+        if file.ends_with("/"):
+            pixel_payloads(path)
+            continue
+        if not file.ends_with(".png"):continue
+        var cfg=ConfigFile.new()
+        if cfg.load(path+".import")!=OK:
+            verify(false,"missing import "+path)
+            return
+        var blob=FileAccess.open(cfg.get_value("remap","path",""),FileAccess.READ)
+        if not blob:
+            verify(false,"missing texture "+path)
+            return
+        var header=blob.get_buffer(72)
+        blob.close()
+        if header.size()!=72 or header.slice(0,4).get_string_from_ascii()!="GST2" or header.decode_u32(4)!=1:
+            verify(false,"unexpected texture header "+path)
+            return
+        verify(header.decode_u32(44)==0,path+" extra mipmap levels "+str(header.decode_u32(44)))
+        var kind=header.decode_u32(36)
+        var lossless=kind==2 and header.slice(64,72).get_string_from_ascii()=="WEBPVP8L"
+        lossless=lossless or (kind==1 and header.slice(57,60).get_string_from_ascii()=="PNG")
+        verify(lossless,path+" lossless encoding")
+        pixels+=1
 
 func verify(ok:bool,note:String):
     if not ok:counts.issues+=1
@@ -65,6 +96,10 @@ func visit(node:Node):
     for child in node.get_children():visit(child)
 
 func run():
+    pixel_payloads("res://assets/")
+    print("Compiled pixel textures ",pixels)
+    verify(pixels>=805,"compiled atlas coverage")
+    counts["textures"]=pixels
     var dir="res://assets/models/"
     for file in DirAccess.get_files_at(dir):
         if not file.ends_with(".glb"):continue
@@ -72,7 +107,7 @@ func run():
         visit(n)
         n.free()
         counts.models+=1
-    for path in [travel.TITLE,travel.OVERWORLD,travel.TOWN,travel.INN,travel.BAKE,travel.TRAIL,travel.HIGH,travel.CAVE,travel.HARBOR,travel.RIDGE,travel.WATCH,travel.LODGE,travel.ARENA]:
+    for path in [travel.TITLE,travel.OVERWORLD,travel.TOWN,travel.INN,travel.BAKE,travel.TRAIL,travel.HIGH,travel.CAVE,travel.HARBOR,travel.RIDGE,travel.WATCH,travel.LODGE,travel.ARCHIVE,travel.ARENA]:
         await load_at(path)
         visit(current_scene)
         print(path,"  ",counts.standard," total matte surfaces")
